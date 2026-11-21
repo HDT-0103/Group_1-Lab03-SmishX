@@ -1,0 +1,117 @@
+# ==============================================================================
+# SmishX-Paper .gitignore
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# Security & Secrets
+# ------------------------------------------------------------------------------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials.json
+secrets/
+
+# ------------------------------------------------------------------------------
+# Python & Bytecode
+# ------------------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# ------------------------------------------------------------------------------
+# Virtual Environments
+# ------------------------------------------------------------------------------
+venv/
+.venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+conda-env/
+
+# ------------------------------------------------------------------------------
+# Testing & Type Checking
+# ------------------------------------------------------------------------------
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+.mypy_cache/
+.ruff_cache/
+
+# ------------------------------------------------------------------------------
+# Node.js & Crawler
+# ------------------------------------------------------------------------------
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+crawler_proj/node_modules/
+crawler_proj/storage/
+
+# ------------------------------------------------------------------------------
+# OS Specific Files
+# ------------------------------------------------------------------------------
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+desktop.ini
+
+# ------------------------------------------------------------------------------
+# IDEs & Editors
+# ------------------------------------------------------------------------------
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.project
+.pydevproject
+.settings/
+
+# ------------------------------------------------------------------------------
+# Execution Outputs & Temporary Analysis Artifacts
+# ------------------------------------------------------------------------------
+output/
+analysis_output/
+analysis_results/
+screenshots/
+*.log
+
+# ------------------------------------------------------------------------------
+# Experiments (Track configurations and logs, ignore large raw dumps)
+# ------------------------------------------------------------------------------
+experiments/results/*
+!experiments/results/.gitkeep
+!experiments/results/*.md
+!experiments/results/*.json
+!experiments/results/*.csv
+experiments/results/raw_dumps/
+experiments/results/screenshots/
