@@ -1,6 +1,6 @@
 /* Editorial Cyber Intelligence: one signal field, distinct reading rhythms. */
 .home-page { overflow: clip; }
-.home-section { padding-block: 112px; }
+.home-section { padding-block: 96px; }
 .home-page h2 { font-size: clamp(2.5rem, 4vw, 3.5rem); font-weight: 500; line-height: 1.16; letter-spacing: -.045em; }
 .home-label { color: var(--brand); font-size: .8125rem; margin-bottom: 24px; }
 .home-text-link { display:inline-flex; gap:16px; align-items:center; text-decoration:none; font-size:.875rem; font-weight:500; padding-block:12px; }
@@ -22,13 +22,13 @@
 .sms-quote { font-size:clamp(1.3rem,2vw,1.6rem); line-height:1.8; letter-spacing:-.025em; }
 .sms-quote mark { color:inherit; background:transparent; text-decoration:underline; text-decoration-color:color-mix(in srgb,var(--border) 35%,transparent); text-underline-offset:6px; text-decoration-thickness:1px; transition:background-color 150ms,color 150ms; }
 .sms-quote mark[data-active='true'] { color:var(--brand); background:var(--hover); text-decoration-color:var(--brand); }
-.sms-fiction { font-size:.6875rem; margin-top:32px; color:var(--muted); }
+.sms-fiction { font-size:.75rem; margin-top:32px; color:var(--muted); }
 .message-observations { margin-top:44px; }
 .observation-controls { display:flex; gap:24px; border-bottom:1px solid color-mix(in srgb,var(--border) 35%,transparent); }
 .observation-controls button { min-height:44px; padding:8px 0; background:transparent; color:var(--muted); border:0; border-bottom:2px solid transparent; font-size:.8125rem; }
 .observation-controls button[aria-pressed='true'] { border-color:var(--brand); color:var(--brand); }
 .observation-detail { margin-top:20px; min-height:80px; color:var(--muted); font-size:.8125rem; max-width:56ch; }
-.problem-postscript { font-family:var(--font-display); font-size:clamp(1.6rem,2.8vw,2.3rem); line-height:1.5; font-weight:500; letter-spacing:-.035em; margin-top:64px; padding-left:calc(50% + 50px); }
+.problem-postscript { font-family:var(--font-display); font-size:clamp(1.6rem,2.8vw,2.3rem); line-height:1.5; font-weight:500; letter-spacing:-.035em; margin-top:48px; padding-left:calc(50% + 50px); }
 .problem-postscript span { color:var(--brand); }
 .home-engines { background:var(--surface); }
 .engine-intro { padding-bottom:64px; }
@@ -42,9 +42,9 @@
 .engine-description > p:not(.engine-name) { color:var(--muted); max-width:39ch; margin-block:24px; }
 .ml-chapter { padding-top:32px; padding-bottom:100px; }
 .ml-method { background:var(--bg); padding:28px 32px 32px; border-radius:4px; position:relative; }
-.method-caption { display:flex; justify-content:space-between; gap:24px; color:var(--muted); font-size:.6875rem; margin-bottom:32px; }
+.method-caption { display:flex; justify-content:space-between; gap:24px; color:var(--muted); font-size:.75rem; margin-bottom:32px; }
 .ml-input { position:relative; border-left:2px solid var(--brand); padding-left:24px; }
-.method-tag { font-size:.6875rem; color:var(--brand); }
+.method-tag { font-size:.75rem; color:var(--brand); }
 .ml-input > p { font-family:var(--font-display); font-size:2rem; line-height:1.35; letter-spacing:-.03em; margin-block:12px 24px; }
 .text-segments { display:flex; gap:8px; flex-wrap:wrap; max-width:350px; }
 .text-segments span { display:block; height:5px; background:var(--border); opacity:.3; }
@@ -53,7 +53,7 @@
 .feature-bridge span { width:1px; background:var(--border); opacity:.25; position:relative; }
 .feature-bridge span::after { content:''; position:absolute; bottom:0; left:-3px; width:7px; height:7px; border-radius:50%; background:var(--brand); }
 .ml-labels { padding:20px 24px; border:1px solid color-mix(in srgb,var(--border) 40%,transparent); border-radius:4px; background:var(--surface); }
-.ml-labels > span { display:block; color:var(--muted); font-size:.6875rem; margin-bottom:12px; }
+.ml-labels > span { display:block; color:var(--muted); font-size:.75rem; margin-bottom:12px; }
 .ml-labels > div { display:flex; gap:20px; flex-wrap:wrap; font-family:var(--font-code); font-size:.75rem; }
 .ml-labels > div span::before { content:''; display:inline-block; width:5px; height:5px; margin-right:8px; vertical-align:middle; background:currentColor; }
 .ml-labels > div span:nth-child(1) { color:var(--safe); }.ml-labels > div span:nth-child(2) { color:var(--advertisement); }.ml-labels > div span:nth-child(3) { color:var(--scam); }
@@ -61,14 +61,14 @@
 .agent-chapter .engine-chapter-grid { grid-template-columns:1.2fr 1fr; }
 .agent-method { padding:24px 0; }
 .agent-map { display:grid; justify-items:center; font-size:.875rem; }
-.agent-map span { display:block; font-size:.6875rem; color:var(--muted); margin-top:4px; }
+.agent-map span { display:block; font-size:.75rem; color:var(--muted); margin-top:4px; }
 .agent-source { text-align:center; padding:16px 32px; border:1px solid color-mix(in srgb,var(--border) 55%,transparent); border-radius:4px; position:relative; }
 .agent-source::after { content:''; position:absolute; height:24px; width:1px; background:var(--border); opacity:.5; top:100%; left:50%; }
 .agent-branches { width:100%; display:grid; grid-template-columns:1fr 1fr; margin-top:48px; position:relative; gap:24px; text-align:center; }
 .agent-branches::before { content:''; position:absolute; width:50%; height:24px; left:25%; top:-24px; border:1px solid var(--border); border-bottom:0; opacity:.5; }
 .agent-branches > div { padding:16px 8px; background:var(--surface); border-radius:4px; }
 .agent-explanation { margin-top:32px; padding-top:24px; width:70%; text-align:center; border-top:1px solid color-mix(in srgb,var(--border) 45%,transparent); color:var(--brand); }
-.agent-method > p { margin-top:32px; text-align:center; color:var(--muted); font-size:.6875rem; }
+.agent-method > p { margin-top:32px; text-align:center; color:var(--muted); font-size:.75rem; }
 .engine-readiness { border-top:1px solid color-mix(in srgb,var(--border) 30%,transparent); padding-top:32px; margin-top:48px; color:var(--muted); font-size:.75rem; }
 .journey-layout { display:grid; grid-template-columns:1fr 1.1fr; gap:120px; }
 .journey-intro { position:sticky; top:48px; align-self:start; }
@@ -81,13 +81,13 @@
 .journey-number { color:var(--brand); font-family:var(--font-code); font-size:.75rem; padding-top:4px; }
 .journey-steps h3 { font-size:1.35rem; font-weight:500; letter-spacing:-.025em; }
 .journey-steps li p { color:var(--muted); margin-top:16px; font-size:.9375rem; max-width:44ch; }
-.journey-disclaimer { color:var(--muted); font-size:.6875rem; padding-left:56px; }
+.journey-disclaimer { color:var(--muted); font-size:.75rem; padding-left:56px; }
 .home-research { background:var(--surface); }
 .research-heading { display:grid; grid-template-columns:1.2fr 1fr; column-gap:100px; align-items:end; }
 .research-heading .home-label { grid-column:1/-1; }
 .research-heading > p:last-child { color:var(--muted); max-width:42ch; }
 .research-index { margin-top:64px; }
-.research-entry { display:grid; grid-template-columns:180px 1fr 32px; align-items:center; padding:36px 8px; gap:32px; border-top:1px solid color-mix(in srgb,var(--border) 45%,transparent); text-decoration:none; transition:background-color var(--duration-normal); }
+.research-entry { display:grid; grid-template-columns:180px 1fr 32px; align-items:center; padding:36px 8px; gap:32px; border-top:1px solid color-mix(in srgb,var(--border) 45%,transparent); text-decoration:none; transition:background-color var(--duration-normal) var(--ease-out); }
 .research-entry:hover { background:var(--bg); }
 .research-project { font-family:var(--font-display); font-size:1.75rem; letter-spacing:-.04em; color:var(--brand); }
 .research-entry h3 { font-size:1.4rem; font-weight:500; letter-spacing:-.03em; }
@@ -114,7 +114,7 @@
   .problem-copy > p:not(.home-label) { max-width:45ch; font-size:.9375rem; }
   .sms-paper { padding:24px; margin-inline:4px 12px; }
   .sms-quote { font-size:1.3rem; }
-  .sms-fiction { font-size:.6875rem; }
+  .sms-fiction { font-size:.75rem; }
   .message-observations { margin-top:36px; }
   .observation-controls { gap:28px; }
   .observation-detail { min-height:100px; }
@@ -129,10 +129,10 @@
   .ml-method { padding:24px 20px; }
   .ml-input > p { font-size:1.75rem; }
   .feature-bridge { gap:44px; }
-  .ml-labels { padding:16px; }.ml-labels > div { gap:12px; font-size:.6875rem; }
+  .ml-labels { padding:16px; }.ml-labels > div { gap:12px; font-size:.75rem; }
   .agent-method { grid-row:2; padding-top:0; }
   .agent-branches { gap:12px; }
-  .engine-readiness { font-size:.6875rem; margin-top:24px; padding-top:24px; }
+  .engine-readiness { font-size:.75rem; margin-top:24px; padding-top:24px; }
   .journey-intro { position:static; }
   .journey-steps { padding-left:24px; }
   .journey-steps li { gap:16px; padding-bottom:32px; }

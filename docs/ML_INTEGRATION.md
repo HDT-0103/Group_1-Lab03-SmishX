@@ -1,0 +1,64 @@
+# Engine handoff — Phase 2 boundary
+
+[`AnalysisEngine`](../backend/app/engines.py) defines `get_info()`, `is_ready()` and async `analyze(MessageRequest) -> AnalysisResult`. `EngineRegistry` owns stable IDs `viguard-ml` and `smishx-agent`. The application has no pipeline imports or provider calls; both shipped adapters always remain not-ready and return 503 MODEL_NOT_READY.
+
+To enable either engine at the ML integration checkpoint, its research team must provide:
+
+- Trusted pipeline/interface, runtime and exact dependencies, version/integrity/provenance and inference instructions.
+- Input limits/preprocessing and verified Unicode examples; preserve training-serving behavior.
+- Native taxonomy/version and score semantics; SmishX labels are unknown until confirmed and must not be mapped to ViGuard labels.
+- Golden examples, output schema, errors, cancellation/timeout behavior and resource/call budgets.
+- SmishX provider/configuration, consent/privacy boundary and safe tools/egress before forwarding SMS or fetching URLs. Credentials remain server-only.
+- Evidence/trace summaries filtered by the adapter, only when supplied by real execution. No fabricated explanation, confidence or progress.
+
+ViGuard discovery labels Safe/Advertisement/Scam describe the planned product contract, not a validated artifact mapping. SmishX discovery labels are currently empty. Versions/taxonomy versions remain null. Merely setting an environment variable or adding a file cannot mark an engine ready; no untrusted model is deserialized.
+
+Research now reads `RESEARCH_ARTIFACT_PATH/{viguard|lab03}/research.json` using the Phase 5 contract below. The overview endpoint projects summary/version/protocol from that same release. Legacy unversioned `overview.json` is no longer imported. No production artifacts or release root are bundled/configured.
+
+Tests contain clearly named test-only engines and transport fixtures. They are never imported/registered by the production application. No live inference has been verified. Academic scope gate remains **OPEN**.
+
+## Pre-integration handoff checklist — P7.1 / partial P7.2
+
+Both handoffs are **PENDING**. Website polish does not enable an adapter or authorize Phase 6. Each research owner supplies a reviewed release with version/commit, integrity information, permissions and reproducible instructions:
+
+| Research team | Required deliverables before integration |
+|---|---|
+| ViGuard | Approved model artifact; the exact preprocessing and feature pipeline used at training time; pinned runtime dependencies; native label mapping/version and score semantics; inference entrypoint and verified input/output examples; evaluation aggregates with dataset/split/protocol; model and dataset provenance, licenses and publication permission. The model has not been trained yet. |
+| SmishX / Lab03 | Approved implementation/commit and inference entrypoint; pinned runtime dependencies; provider/model/configuration requirements and call budgets without credentials; native label semantics; actual evidence and public execution-event outputs mapped to the existing contracts (see Phase 4 limits); golden inference examples; paper versus group evaluation artifacts with protocol, provenance and publication permission. Approved integration and research artifacts are unavailable. |
+
+Evaluation exports use the existing Phase 5 schema below. Golden examples must be synthetic or explicitly cleared for use; do not include private SMS. Model files remain outside Git, provider secrets stay server-only, and public aggregate exports require owner review. Missing deliverables remain not-ready; academic approval and Design Quality approval are separate gates.
+
+## Phase 4 — Investigation contract limits
+
+Investigation now consumes the validated `AnalysisResult` already received by Scanner. It issues no new analysis or URL fetch. `EvidenceItem` remains flat (`id`, `kind`, `source`, `status`, nullable `summary`); graph edges mean only membership in this response. `available` is not independent verification. Unknown kinds and inert source strings are preserved; duplicate IDs remain separate items and ambiguous trace references are not joined.
+
+`ExecutionStep[]` supports public name/source/status/summary, nullable latency and evidence IDs. Display order is response array order, not a timestamped chronology. Before real integration, research teams must confirm stable unique IDs/reference rules, source provenance and collection/version metadata, verification semantics if available, safe public summaries, event ordering/timestamps and latency semantics. Semantic relationships or tool-specific events need an explicit approved contract extension backed by real outputs. Do not supply private reasoning/chain-of-thought. No such schema extension, provider call, event stream or research integration was added in Phase 4.
+
+## Phase 5 — Research artifact handoff
+
+One UTF-8 JSON aggregate export per project: `<release-root>/viguard/research.json` and `<release-root>/lab03/research.json`, maximum 1 MiB each. There is no arbitrary file/download endpoint, CSV import, dataset hosting or external source fetching. Export aggregates from the research repository; do not move training code, raw SMS, credentials or models into the web repository.
+
+Authoritative schema: [research_contracts.py](../backend/app/research_contracts.py), also embedded in [OpenAPI](../backend/openapi.json). Schema export and validation from repository root:
+
+```powershell
+backend/.venv/Scripts/python.exe backend/scripts/validate_research.py --schema
+backend/.venv/Scripts/python.exe backend/scripts/validate_research.py --root <approved-release-root> --project viguard
+backend/.venv/Scripts/python.exe backend/scripts/validate_research.py --root <approved-release-root> --project lab03
+backend/.venv/Scripts/python.exe backend/scripts/export_openapi.py --check
+```
+
+| Fields | Handoff requirements |
+|---|---|
+| `schema_version`, `artifact_version`, `project_id`, `summary`, `protocol`, `source_ids` | Schema `1.0`; independent project/version; truthful public summary and scope. IDs use letters, digits, `_`, `.`, `-`. |
+| `release` | `permission: "public_aggregate"`, `reviewed_by`, ISO calendar `reviewed_at`. Publisher attestation only; not academic approval or independent verification. |
+| `citations` | Unique `id`, attributable `title`, inspectable HTTPS `url`, exact `locator` such as section/table/export commit. All `source_ids` must resolve. Never invent a citation. |
+| `sections`, `datasets`, `models` | Sections use fixed keys (overview/methodology/features/threat_model/reproduction/contribution/limitations/reproducibility), public paragraphs, sources, optional name/value configuration. Dataset/model IDs, versions and `origin: paper|group`; dataset availability, optional size/annotation/quality/duplicates; model description/native labels. |
+| `distributions` | Class or feature histogram: dataset ID, population description, sample size, labeled count bins and sources. Totals must match the declared population. |
+| `evaluations` | Origin, dataset ID, split, sample size, protocol, sources; metric definitions (`id`, `name`, `definition`, `unit`, `averaging`, optional per-class label) and model rows referencing those metrics. Units: fraction/percent/count/ms. Missing scores remain absent, never inferred as zero. |
+| `confusion_matrix`, `error_analysis` | Matrix rows actual/columns predicted, explicit label order, square nonnegative integer counts, matching model labels and sample total. Aggregate error summaries reference an evaluation/model and sources; no raw examples. |
+
+Paper and group models/results stay separate. Original-paper evaluations require paper-origin dataset/model metadata; group reproduction may evaluate on a paper dataset with its own group model and explicit protocol. No cross-project performance join or label mapping is performed. Unknown data stays null/omitted; available sections can be delivered without numerical results. Reproduction configuration should name actual dependencies, hyperparameters/seeds, preprocessing, split and commands; record differences and limitations in sourced sections.
+
+The research owner reviews publication permission, provenance, safe free text, dataset approval and evaluation comparability before placing exports in an operator-controlled release root. Validation checks structure, references and aggregate consistency; it cannot establish scientific truth, permission or detect every private detail in prose. Review, validate, then publish the release atomically under a directory writable only by the operator and set `RESEARCH_ARTIFACT_PATH`; no release was published in Phase 5. Fixed filenames/allowlisted projects, bounded reads, regular-file/containment/symlink checks and sanitized errors protect the loader. Missing files return not-ready; invalid files return ARTIFACT_INVALID without contents/paths. CLI exits nonzero for either missing or invalid exports.
+
+Only `backend/tests/fixtures/research-viguard.json` and Playwright transport fixtures contain illustrative results, clearly TEST ONLY. They are not production templates, publications or approved research data. Current canonical workspace has no `docs/references/` or approved research exports; exact paper claims, ViGuard dataset/EDA approval and SmishX reproduction/new-dataset results remain pending handoff.

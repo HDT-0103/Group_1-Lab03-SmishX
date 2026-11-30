@@ -44,7 +44,7 @@ test('three distinct artworks share copy, respond to pointer, and keep CTA usabl
   await expect(page.getByTestId('hero-art')).toHaveAttribute('data-kind', 'liquid')
   await page.locator('.prototype-cta').click()
   await expect(page).toHaveURL(/\/scanner$/)
-  await expect(page.getByText('Placeholder — chưa triển khai')).toBeVisible()
+  await expect(page.getByText('Đã kết nối API v1')).toBeVisible()
   expect(errors).toEqual([])
 })
 

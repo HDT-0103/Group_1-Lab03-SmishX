@@ -1,6 +1,6 @@
 # ViGuard Intelligence — Roadmap
 
-25/11/2026 · Theo [Master Plan v1.1](MASTER_PLAN.md). Checklist chỉ tick khi có evidence; **ACCEPTED** cần Technical Lead/Project Owner xác nhận. P0/P1/P2 feature priorities khác Phase numbers. Không tự chuyển phase hoặc commit/push.
+30/11/2026 · Theo [Master Plan v1.1](MASTER_PLAN.md), với quyết định local-only release của Project Owner tại checkpoint này thay scope public cloud deployment. Technical Lead technically ACCEPTED implementation được hỗ trợ từ Phase 0–5 và P7.1 + partial P7.2. Development **PAUSED** chờ research handoff; Design Quality **PENDING**, academic gate **OPEN**. Chỉ cho phép một local checkpoint commit, không push/deploy. P0/P1/P2 feature priorities khác Phase numbers.
 
 ## Phase 0 — Discovery, Scope & Governance
 
@@ -41,41 +41,57 @@ Dependency: Phase 1 shortlist/wireframes; cho phép phần frontend bootstrap t�
 
 Gate: concept và motion foundation được duyệt với bằng chứng; thiếu browser verification ghi NOT RUN, chưa claim chất lượng đạt.
 
-Project Owner chuyển **P3.1 lên trước Phase 2** để nâng chất lượng Home thành visual baseline. Foundation kỹ thuật đã được chấp nhận; Phase 2 vẫn chưa bắt đầu. Drawer/loading/result/trace tiếp tục theo state và trang thực ở phase phù hợp. Academic gate vẫn OPEN.
+Project Owner chuyển **P3.1 lên trước Phase 2** để nâng chất lượng Home thành visual baseline. Phase 2 đã được Technical Lead ACCEPTED theo chỉ thị giao P3.2–P3.4. Drawer/trace tiếp tục theo trang thực ở phase phù hợp. Academic gate vẫn OPEN.
 
 ## Phase 2 — Technical Foundation
 
-- [ ] Hoàn thiện frontend đã bootstrap, backend FastAPI, routing/API client/health; project environment và dependencies khóa sau compatibility review/handoff.
-- [ ] API contracts, engine registry/adapters not-ready, independent errors/partial results, research schema/loader tối thiểu.
-- [ ] Lint/test/CI/config examples/README; verification local, not-ready behavior và privacy boundaries; Docker chỉ khi cần integration.
+- [x] P2.1: FastAPI + Python 3.12 `.venv`, dependencies pin; giữ frontend đã có và routing.
+- [x] P2.2: API v1/Pydantic/OpenAPI snapshot + generated TypeScript; health/discovery, analysis/compare, research overview schema/loader tối thiểu.
+- [x] P2.3: Registry và hai adapter not-ready độc lập; structured errors, timeout/capacity/cancellation cleanup, partial Compare; không có live inference.
+- [x] P2.4: Typed API client + Vite proxy; `/scanner` hiển thị kết nối/readiness thật và retry. Lint/tests/config/README và CI workflow đã bổ sung; GitHub CI chưa chạy. Chưa triển khai Scanner UI.
 
 Gate: contracts và foundation test được, không bịa inference. Reuse source cũ chỉ chọn lọc khi được giao; không di chuyển/sửa source chưa commit ở checkout cũ.
+
+30/11/2026: **ACCEPTED** bởi Technical Lead theo chỉ thị giao Scanner. Xem [STATUS](STATUS.md), [architecture](ARCHITECTURE.md), [API](API_CONTRACT.md), [handoff](ML_INTEGRATION.md). Backend/contracts giữ nguyên trong P3.2–P3.4; academic gate OPEN; không stage/commit/push/deploy.
 
 ## Phase 3 — Core Product Experience
 
 - [x] P3.1 implementation: Home đầy đủ với Signal Field, responsive navigation, SMS hư cấu tương tác, hai engine độc lập, hành trình sử dụng, research editorial, CTA/footer; visual self-review/refinement và browser evidence.
 - [ ] Project Owner trực tiếp review P3.1 và **ACCEPT Design Quality** trước khi lấy Home làm visual baseline cho các trang còn lại.
-- [ ] Scanner Quick/Deep/Compare nối API thật, readiness, validation/loading/error/timeout/partial; motion primitives dùng chung.
-- [ ] Desktop/mobile/keyboard/reduced-motion, browser interaction review và performance/bundle baseline.
+- [x] P3.2 + P3.3: Scanner Quick/Deep/Compare qua API client thật; Unicode validation, samples hư cấu, readiness/gating, loading/cancel/timeout/error/partial, chống response cũ và submit trùng; result render giữ taxonomy/score semantics.
+- [x] P3.4: Focused Home/Scanner UX review desktop/mobile, một refinement cycle; shared tab indicator, keyboard, reduced motion, contrast samples và bundle baseline. Full 48 Chromium tests PASS; success/partial dùng test-only transport fixtures có nhãn, production vẫn not-ready.
+
+**Technically ACCEPTED** bởi Technical Lead theo chỉ thị giao Phase 4; **Design Quality PENDING Project Owner**. Inference/trace/evidence thật tiếp tục chờ research handoff; không coi fixtures là live inference.
 
 Gate: input → result/not-ready thật; demo/live rõ ràng, không mất SMS hoặc kết quả engine thành công.
 
 ## Phase 4 — Investigation Workspace
 
-- [ ] Pipeline visualizer, evidence inspector, execution trace, decision/technical panels; node states chỉ theo trace thực hoặc demo có nhãn.
-- [ ] Adapter interface, partial/tool failure/timeout, inert URLs, trace privacy và responsive/accessible fallback.
+- [x] Investigation route thật; Scanner handoff bằng opaque nonce + RAM theo tab, giữ engine/input/outcomes khi quay lại; mất khi reload, invalidated khi sửa input/mode, expiry 15 phút và clear chủ động.
+- [x] Evidence graph chỉ đọc, deterministic analysis→evidence associations; chọn/highlight/zoom/pan/fit; inspector và native list đồng bộ, mobile mặc định list; không suy ra semantic relations hoặc verified status.
+- [x] Public execution steps theo đúng thứ tự array, source/status/summary/optional latency và evidence references; ID trùng/thiếu không tự join. Không timestamp, live progress, tool events hoặc chain-of-thought tự tạo.
+- [x] Desktop/mobile browser review + một refinement cycle; keyboard/reduced motion, inert untrusted text, graph failure fallback; lazy workspace/graph, fixtures TEST ONLY tách production.
+- [x] Technical Lead technically ACCEPTED Phase 4 theo brief giao Phase 5; Design Quality vẫn PENDING Project Owner.
+- [ ] Research handoff cho pipeline/evidence provenance, verification và execution events thật; chưa tích hợp engine/provider/tools.
 
-Gate: phân biệt evidence verified/unverified/unavailable/failed; không dựng tiến trình chạy giả khi chỉ nhận final response.
+**Technically ACCEPTED.** Gate: chỉ có available/unavailable/error theo contract; available không có nghĩa verified. Trace hiện là public steps trong final response, chưa phải full research execution trace integration. Academic gate OPEN.
 
 ## Phase 5 — Research Center
 
-- [ ] ViGuard dataset/EDA/features/evaluation/errors và Lab03 Interactive Paper/code walkthrough, experiments/reproduction/new dataset riêng.
-- [ ] Validate/import artifacts có provenance/version/protocol/permissions; paper/group results tách biệt, empty state khi thiếu.
+- [x] P5.1: file-based `research.json`, versioned strict schemas, nguồn/publication attestation, IDs/protocol/metric semantics; bounded safe loader, report endpoint và overview projection; CLI/schema export/validation và generated types.
+- [x] P5.2/P5.3: Research Center + hai route độc lập, scope/dataset/EDA/method/model/evaluation/errors/reproducibility/source sections, paper/group results tách biệt; loading/pending/invalid/network/retry thật.
+- [x] Modular ECharts/SVG lazy theo explicit chart action: count distributions, confusion matrix và model comparison trong cùng evaluation; tables accessible giữ nguyên khi chart lỗi; không có số liệu minh họa trong production.
+- [x] Focused desktop/mobile review và refinement; actual browser/backend/contract checks, fixtures TEST ONLY tách app; evidence/limits trong STATUS.
+- [ ] Approved research artifacts, exact paper material, pipeline descriptions và group experiments/new-dataset/contribution được bàn giao; chưa có nội dung để import vào production.
+- [x] Technical Lead technically ACCEPTED Phase 5 theo brief giao P7.1 + partial P7.2.
+- [ ] Owner review Design Quality.
 - [ ] Quantitative cross-engine comparison chỉ khi protocol/mapping hợp lệ; Learn/Human vs AI và About đầy đủ là P1 nếu đủ thời gian.
 
-Gate: nghiên cứu đúng nguồn, không thay artifact thiếu bằng số liệu paper/demo; không nhận đóng góp tái sử dụng là phát minh mới.
+**Technically ACCEPTED.** Gate: nghiên cứu đúng nguồn, không thay artifact thiếu bằng số liệu paper/demo; availability/publication attestation không phải academic approval. Design Quality PENDING; dừng trước Phase 6, không nhận đóng góp tái sử dụng là phát minh mới.
 
 ## Phase 6 — ML Integration
+
+**BLOCKED — research handoff chưa sẵn sàng; chưa bắt đầu/chưa hoàn thành.** Resume sau khi nhận deliverables được duyệt theo [ML_INTEGRATION](ML_INTEGRATION.md) và có chỉ thị tiếp theo; không training trong repo web.
 
 - [ ] Nhận ViGuard pipeline/dependencies/labels/golden examples; nhận Lab03 pipeline/provider/tools/interface và phạm vi reproduction.
 - [ ] Tích hợp từng engine độc lập, golden prediction parity, failure paths và research exports khớp snapshot.
@@ -85,8 +101,10 @@ Gate: inference thật có version/provenance, reproducibility và permissions; 
 
 ## Phase 7 — Polish & Evaluation
 
-- [ ] Design/Unslop review giữ direction đã duyệt; browser/motion/performance/accessibility audit và tests phù hợp, ghi PASS/FAIL/NOT RUN.
+- [x] P7.1 pre-integration: một focused product-wide refinement cycle, giữ Palette A / Signal Field / self-hosted type; sửa typography, spacing, research links/title và mobile focus; browser evidence và giới hạn trong STATUS. **Technically ACCEPTED** theo local checkpoint; Design Quality PENDING Owner.
+- [x] Partial P7.2: focused accessibility, lazy-loading/privacy/path review, research handoff checklist và local Git scope proposal; không thay cho full audit hoặc đánh giá inference.
+- [ ] DevTools frame-pacing / Web Vitals và full accessibility audit khi có scope/thiết bị phù hợp; không suy ra smooth motion từ screenshots/video.
 - [ ] Security/privacy/external-tool restrictions, latency/LLM cost và đánh giá contribution theo protocol thật; không claim lợi ích chưa đo.
-- [ ] README/report/video theo rubric từng đồ án; deploy/smoke khi được giao và đủ budget/hosting evidence.
+- [ ] **P7.4 — Local Release & Final Handoff** (thay Public Cloud Deployment): hướng dẫn chạy local/configuration/frontend→API routing, smoke/E2E với research artifacts được phép khi có, limitations và bàn giao cuối theo rubric từng đồ án. Public cloud deployment ngoài scope; local final release chưa hoàn thành.
 
 Gate: Definition of Done Master Plan được kiểm chứng, limitations rõ; báo cáo học thuật và links truy cập hợp lệ.

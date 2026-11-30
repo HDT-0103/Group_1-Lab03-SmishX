@@ -1,0 +1,68 @@
+import type { AnalysisResult, CompareResponse, EngineInfo } from '../../lib/api/client'
+
+export const engineIds = ['viguard-ml', 'smishx-agent'] as const
+export type EngineId = typeof engineIds[number]
+export type Mode = 'quick' | 'deep' | 'compare'
+export type Outcome = CompareResponse['engines'][number]
+export const modes: { id: Mode; label: string; description: string }[] = [
+  { id: 'quick', label: 'Quick', description: 'Phân loại SMS tiếng Việt với ViGuard ML' },
+  { id: 'deep', label: 'Deep', description: 'Đọc kết luận và bằng chứng từ SmishX Agent' },
+  { id: 'compare', label: 'Compare', description: 'Đọc hai kết quả độc lập, giữ nguyên nhãn của từng engine' },
+]
+// API v1 MessageRequest envelope; discovery may impose a smaller engine limit.
+export const messageLimits = { min: 1, max: 5000 } as const
+export const idsForMode = (mode: Mode): readonly EngineId[] => mode === 'compare' ? engineIds : [mode === 'quick' ? engineIds[0] : engineIds[1]]
+export const engineName = (id: string) => id === 'viguard-ml' ? 'ViGuard ML' : id === 'smishx-agent' ? 'SmishX Agent' : id
+
+export function validateMessage(text: string, max: number): string | null {
+  // Python str.strip whitespace, without changing any input sent to the engine.
+  // eslint-disable-next-line no-control-regex -- Python treats these Unicode controls as whitespace.
+  if (/^[\u0009-\u000d\u001c-\u0020\u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]*$/u.test(text)) return 'Hãy nhập nội dung SMS, không chỉ khoảng trắng.'
+  if (/[\uD800-\uDFFF]/u.test(text)) return 'Nội dung chứa ký tự Unicode không hợp lệ. Hãy kiểm tra và nhập lại.'
+  if (Array.from(text).length > max) return `Tin nhắn vượt giới hạn ${max.toLocaleString('vi-VN')} ký tự Unicode. Hãy rút ngắn nội dung.`
+  return null
+}
+
+const object = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value)
+const strings = (value: unknown): value is string[] => Array.isArray(value) && value.every(item => typeof item === 'string')
+const nullableString = (value: unknown) => value === null || typeof value === 'string'
+const timing = (value: unknown) => typeof value === 'number' && Number.isFinite(value) && value >= 0
+
+export function validDiscovery(value: unknown): value is EngineInfo[] {
+  return Array.isArray(value) && engineIds.every(id => value.filter(item => object(item) && item.engine_id === id).length === 1)
+    && value.every(item => object(item) && typeof item.engine_id === 'string' && typeof item.name === 'string'
+      && nullableString(item.version) && nullableString(item.reason) && nullableString(item.taxonomy_version)
+      && strings(item.labels) && strings(item.capabilities)
+      && Number.isInteger(item.max_text_codepoints) && Number(item.max_text_codepoints) > 0
+      && ((item.ready === true && item.mode === 'live') || (item.ready === false && item.mode === 'not_ready')))
+}
+
+export function validResult(value: unknown, id: string): value is AnalysisResult {
+  if (!object(value) || value.engine_id !== id || typeof value.analysis_id !== 'string'
+    || typeof value.engine_version !== 'string' || !['completed', 'partial'].includes(String(value.status))
+    || !timing(value.latency_ms) || !strings(value.warnings)) return false
+  const prediction = value.prediction
+  if (prediction !== null && (!object(prediction) || typeof prediction.label !== 'string'
+    || typeof prediction.taxonomy_version !== 'string' || !(prediction.scores === null
+      || (object(prediction.scores) && Object.values(prediction.scores).every(score => typeof score === 'number' && Number.isFinite(score)))))) return false
+  const explanation = value.explanation
+  if (explanation !== null && (!object(explanation) || typeof explanation.summary !== 'string'
+    || !strings(explanation.advice) || typeof explanation.method !== 'string')) return false
+  if (!Array.isArray(value.evidence) || !value.evidence.every(item => object(item)
+    && strings([item.id, item.kind, item.source]) && ['available', 'unavailable', 'error'].includes(String(item.status)) && nullableString(item.summary))) return false
+  return Array.isArray(value.execution_trace) && value.execution_trace.every(item => object(item)
+    && strings([item.id, item.name, item.source]) && ['completed', 'failed', 'skipped', 'timeout'].includes(String(item.status))
+    && nullableString(item.summary) && (item.latency_ms === null || timing(item.latency_ms)) && strings(item.evidence_ids))
+}
+
+export function validComparison(value: CompareResponse): boolean {
+  if (!object(value) || !Array.isArray(value.engines) || value.engines.length !== 2) return false
+  const outcomes = value.engines
+  if (!engineIds.every(id => outcomes.filter(item => item.engine_id === id).length === 1)) return false
+  if (!outcomes.every(item => item.status === 'error'
+    ? object(item.error) && typeof item.error.code === 'string' && typeof item.error.message === 'string'
+    : validResult(item.result, item.engine_id) && item.status === item.result.status)) return false
+  const success = outcomes.filter(item => item.status !== 'error')
+  const expected = success.length === 0 ? 'error' : success.length === 2 && success.every(item => item.status === 'completed') ? 'completed' : 'partial'
+  return value.status === expected
+}

@@ -1,0 +1,23 @@
+# API v1 — Phase 2
+
+Authoritative machine contract: [`backend/openapi.json`](../backend/openapi.json), served at `/openapi.json`; Swagger at `/docs`. Pydantic source: [`contracts.py`](../backend/app/contracts.py). Regenerate from root with `backend/.venv/Scripts/python.exe backend/scripts/export_openapi.py`, then from `frontend/` run `npm.cmd run api:generate`. `--check` on the Python command detects schema drift; generated TypeScript is checked by regeneration/diff in CI.
+
+| Method / `/api/v1` path | Behavior |
+|---|---|
+| GET `/health` | 200 `{status: "ok", api_version: "v1"}`; independent of engine readiness |
+| GET `/engines` | 200 `{engines: EngineInfo[]}`; native labels, capabilities, null version/taxonomy until handoff |
+| POST `/analyze` | `{text, engine_id, options?: {include_explanation?: boolean}}`; 200 AnalysisResult, currently 503 MODEL_NOT_READY |
+| POST `/compare` | `{text, options?}`; fixed pair of engines; 200 completed/partial if any success, 503 with both independent errors if neither succeeds |
+| GET `/research/projects` | Independent `viguard` and `lab03` project metadata; no claimed research results |
+| GET `/research/{project_id}/overview` | Summary/version/protocol projected from the validated research release; missing release gives 200 `status: "not_ready"` and null content; unknown project 404 |
+| GET `/research/{project_id}/report` | Phase 5 ResearchReport `{project_id, status, artifact}`; validated ResearchArtifact or 200 not_ready/null; invalid release 503 ARTIFACT_INVALID, unknown project 404 |
+
+All contracts forbid unknown properties. Text is 1–5,000 Unicode codepoints, non-blank, valid Unicode scalar text; whitespace/accents/combining sequences are preserved. This is an application envelope pending model-specific handoff, not an assertion of either model's capacity. Body bytes are capped at 65,536 including chunked bodies. `options` defaults to explanation enabled.
+
+Errors use `{error: {code, message}, engine_id: string | null}`. Codes/statuses: INVALID_REQUEST 422; ENGINE_NOT_FOUND/NOT_FOUND 404; REQUEST_TOO_LARGE 413; RATE_LIMITED 429 (`Retry-After: 1`); MODEL_NOT_READY 503; UPSTREAM_TIMEOUT 504; UPSTREAM_FAILURE 502; ARTIFACT_INVALID 503; INTERNAL_ERROR 500. Validation errors never echo request input. Compare's 503 is a **CompareResponse**, with `status: "error"` and an error for each engine. Both failed means 503 even if a per-engine code is timeout or capacity. No auto retry.
+
+AnalysisResult keeps native label/taxonomy; scores may be null, and are model scores unless calibration is established by the handoff. EvidenceItem and ExecutionStep expose only source-attributed, filtered summaries, statuses, actual timings and evidence IDs. No raw tool output, synthetic steps or generated confidence is inserted by the service. Missing values remain null/empty. Compare never ensembles or maps taxonomies.
+
+No raw SMS storage/logging; responses are no-store. GET health/discovery needs no SMS. Cancellation aborts the browser request; it is not a guarantee that future external providers stop billing. Service tasks release capacity when cancelled or timed out. Blocking model calls must be isolated during real integration to honor deadlines.
+
+Phase 5 adds [research schemas](../backend/app/research_contracts.py) for public sections, dataset/model metadata, count distributions, evaluation metrics/matrices, aggregate errors and reproducibility configuration. The file is `research.json`; the legacy `overview.json` export is not imported. See [handoff](ML_INTEGRATION.md) for filenames, permissions and validation commands. No raw dataset download, remote fetching, new inference contract or streaming was introduced. Availability never implies verification/academic approval; paper and group provenance are explicit.

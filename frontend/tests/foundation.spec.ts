@@ -6,8 +6,10 @@ test('routes, navigation and local fonts work without runtime errors', async ({ 
   page.on('response', response => { if (response.status() >= 400) failures.push(response.url()) })
   for (const [route, title] of [['/', 'Đọc kỹ hơn.'], ['/scanner', 'Scanner'], ['/investigation', 'Investigation'], ['/research', 'Research']]) {
     await page.goto(route)
-    await expect(page.getByRole('heading', { level: route === '/' ? 1 : 2 }).first()).toContainText(title)
-    if (route !== '/') await expect(page.getByText('Placeholder — chưa triển khai')).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1 }).first()).toContainText(title)
+    if (route === '/scanner') await expect(page.getByText('Đã kết nối API v1')).toBeVisible()
+    else if (route === '/investigation') await expect(page.getByTestId('investigation-empty')).toBeVisible()
+    else if (route === '/research') await expect(page.getByRole('heading', { name: 'Research Center', exact: true })).toBeVisible()
   }
   await page.getByRole('link', { name: 'Home', exact: true }).click()
   await expect(page.locator('main')).toBeFocused()
