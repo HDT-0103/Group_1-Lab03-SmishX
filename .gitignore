@@ -115,3 +115,10 @@ experiments/results/*
 !experiments/results/*.csv
 experiments/results/raw_dumps/
 experiments/results/screenshots/
+
+# Screenshot crawler install, benchmark analysis folders, Kaggle build
+crawler_proj/
+experiments/results/*_analysis/
+kaggle/build/
+evidence/
+evidence_collect.log

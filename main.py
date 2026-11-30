@@ -6,7 +6,8 @@ import subprocess
 import whois
 from typing import Dict, List, Optional, Tuple
 from openai import OpenAI
-from config import openai_api_key, jina_api_key, google_cloud_API_key, search_engine_ID, http_request_header
+from config import (openai_api_key, jina_api_key, google_cloud_API_key, search_engine_ID, http_request_header,
+                    llm_base_url, llm_model, crawler_script)
 
 
 class SMSPhishingDetector:
@@ -15,17 +16,26 @@ class SMSPhishingDetector:
     for potential phishing attempts using multiple detection methods.
     """
     
-    def __init__(self, openai_api_key: str, jina_api_key: str, google_cloud_API_key: str, search_engine_id: str):
+    def __init__(self, openai_api_key: str, jina_api_key: str, google_cloud_API_key: str, search_engine_id: str,
+                 model: str = llm_model, base_url: Optional[str] = llm_base_url,
+                 evidence_dir: Optional[str] = None):
         """
         Initialize the SMS Phishing Detector.
         
         Args:
             openai_api_key (str): OpenAI API key for GPT analysis
             jina_api_key (str): Jina API key for web content extraction
+            model (str): Chat model name (default from LLM_MODEL, "gpt-4o")
+            base_url (str): OpenAI-compatible endpoint (default from LLM_BASE_URL; None = OpenAI)
+            evidence_dir (str): Folder made by scripts/collect_evidence.py. When set, all web
+                evidence (redirects, page text, WHOIS, screenshots) is read from it and
+                no network request is made except to the LLM endpoint.
         """
         self.openai_api_key = openai_api_key
         self.jina_api_key = jina_api_key
-        self.openai_client = OpenAI(api_key=openai_api_key)
+        self.model = model
+        self.evidence = self._load_evidence(evidence_dir) if evidence_dir else None
+        self.openai_client = OpenAI(api_key=openai_api_key, base_url=base_url)
         self.google_cloud_API_key = google_cloud_API_key
         self.search_engine_id = search_engine_id
         
@@ -103,16 +113,27 @@ class SMSPhishingDetector:
         """Extract URLs and brand names from SMS message."""
         prompt = self._get_url_extraction_prompt() + "\n" + sms_message
         
-        response = self.openai_client.chat.completions.create(
-            messages=[{"role": "user", "content": prompt}],
-            model="gpt-4o",
-            response_format={
-                "type": "json_object",
-            }
-        )
-        
-        content = self._clean_json_response(response.choices[0].message.content)
-        return json.loads(content)
+        # Retry (same prompt) if the model returns JSON without the expected keys;
+        # small open models occasionally answer with an empty object.
+        # The last attempt drops JSON mode: some models return {} under JSON mode for
+        # certain inputs but answer correctly without it.
+        for attempt in range(3):
+            kwargs = {"response_format": {"type": "json_object"}} if attempt < 2 else {}
+            response = self.openai_client.chat.completions.create(
+                messages=[{"role": "user", "content": prompt}],
+                model=self.model,
+                **kwargs
+            )
+            
+            content = self._clean_json_response(response.choices[0].message.content)
+            try:
+                result = json.loads(content)
+            except json.JSONDecodeError:
+                if attempt == 2:
+                    raise
+                continue
+            if all(k in result for k in ("is_URL", "URLs", "is_brand", "brands")) or attempt == 2:
+                return result
     
     def _analyze_urls(
         self, 
@@ -164,6 +185,28 @@ class SMSPhishingDetector:
         
         return url_analysis
     
+    # ---- Offline evidence cache (see scripts/collect_evidence.py) -------------------
+    @staticmethod
+    def url_key(url: str) -> str:
+        """Matching key for a URL: no scheme, lowercase host, no trailing slash or punctuation."""
+        u = url.strip().strip('<>"\'').rstrip('.,;:!?)]}')
+        u = u.split("://", 1)[-1]
+        host, _, rest = u.partition("/")
+        return (host.lower() + ("/" + rest if rest else "")).rstrip("/")
+
+    def _load_evidence(self, evidence_dir: str) -> Dict:
+        self.evidence_dir = evidence_dir
+        with open(os.path.join(evidence_dir, "index.json"), encoding="utf-8") as f:
+            index = json.load(f)  # url_key -> record id
+        records = {}
+        for key, rid in index.items():
+            with open(os.path.join(evidence_dir, "urls", rid + ".json"), encoding="utf-8") as f:
+                records[key] = json.load(f)
+        return records
+
+    def _cached(self, url: str) -> Optional[Dict]:
+        return self.evidence.get(self.url_key(url)) if self.evidence is not None else None
+
     def _normalize_url(self, url: str) -> str:
         """Add http:// prefix if missing."""
         if not (url.startswith("http://") or url.startswith("https://")):
@@ -186,6 +229,9 @@ class SMSPhishingDetector:
     
     def _expand_url(self, url: str) -> Optional[str]:
         """Expand shortened URLs to their final destination."""
+        if self.evidence is not None:
+            rec = self._cached(url)
+            return rec.get("final_url") if rec else None
         try:
             response = requests.head(url, allow_redirects=True, headers=http_request_header, timeout=10)
             return response.url
@@ -194,8 +240,11 @@ class SMSPhishingDetector:
     
     def _get_redirect_chain(self, url: str) -> List[Tuple[str, int]]:
         """Get the complete redirect chain for a URL."""
+        if self.evidence is not None:
+            rec = self._cached(url)
+            return rec.get("redirect_chain", "non") if rec else "non"
         try:
-            response = requests.head(url, allow_redirects=True, headers=http_request_header)
+            response = requests.head(url, allow_redirects=True, headers=http_request_header, timeout=10)
 
             response_chain = []
             response_status = []
@@ -215,11 +264,20 @@ class SMSPhishingDetector:
     
     def _analyze_html_content(self, url: str) -> Tuple[str, str]:
         """Analyze HTML content of the URL."""
+        if self.evidence is not None:
+            rec = self._cached(url)
+            if not rec or rec.get("jina_content") is None:
+                content = "There is no information known about the URL. The URL might be invalid or expired."
+                return content, content
+            content = rec["jina_content"]
+            return content, self._summarize_html_content(content)
         
         try:
             jina_url = f'https://r.jina.ai/{url}'
-            headers = {"Authorization": f"Bearer {self.jina_api_key}"}
-            response = requests.get(jina_url, headers=headers)
+            headers = {}
+            if self.jina_api_key and not self.jina_api_key.startswith("your_"):
+                headers["Authorization"] = f"Bearer {self.jina_api_key}"
+            response = requests.get(jina_url, headers=headers, timeout=60)
             
             # Limit content length
             content = response.text[:10000] if len(response.text) > 10000 else response.text
@@ -239,22 +297,27 @@ class SMSPhishingDetector:
         - summary: the summary of the content in English. Within 500 words. Some website might have a robot-human verification page. If the website has no information available, mention that the content might be hidden behind a verification wall. Both phishing and legitimate websites can have a robot-human verification page. It doesn't necessarily indicate malicious intent.
         """ + f"\n\nThe website content: {content}"
         
-        try:
-            response = self.openai_client.chat.completions.create(
-                messages=[{"role": "user", "content": prompt}],
-                model="gpt-4o",
-                response_format={
-                    "type": "json_object",
-                }
-            )
-            
-            content_summary = self._clean_json_response(response.choices[0].message.content)
-            return json.loads(content_summary)['summary']
-        except Exception:
-            return "Could not analyze content"
+        # Up to 3 attempts; the last one without JSON mode (see _extract_urls_and_brands)
+        for attempt in range(3):
+            try:
+                kwargs = {"response_format": {"type": "json_object"}} if attempt < 2 else {}
+                response = self.openai_client.chat.completions.create(
+                    messages=[{"role": "user", "content": prompt}],
+                    model=self.model,
+                    **kwargs
+                )
+                
+                content_summary = self._clean_json_response(response.choices[0].message.content)
+                return json.loads(content_summary)['summary']
+            except Exception:
+                continue
+        return "Could not analyze content"
     
     def _get_domain_info(self, url: str) -> str:
         """Get domain registration information."""
+        if self.evidence is not None:
+            rec = self._cached(url)
+            return rec.get("domain_info", "non") if rec else "non"
         try:
             domain = url.split("//")[-1].split("/")[0]
             domain_info = whois.whois(domain)
@@ -281,32 +344,61 @@ class SMSPhishingDetector:
     
     def _take_screenshot(self, url: str, screenshot_path: str):
         """Take screenshot using Node.js crawler."""
+        if self.evidence is not None:
+            rec = self._cached(url)
+            if not rec or not rec.get("screenshot"):
+                raise FileNotFoundError(f"no cached screenshot for {url}")
+            import shutil
+            shutil.copy(os.path.join(self.evidence_dir, rec["screenshot"]), screenshot_path)
+            return
         try:
             subprocess.run(
-                ['node', 'crawler_proj/crawler.js', url, screenshot_path],
+                ['node', crawler_script, url, screenshot_path],
+                timeout=120,
                 check=True,
                 capture_output=True,
                 text=True,
             )
             print(f"Screenshot saved to {screenshot_path}")
-        except subprocess.SubprocessError as e:
+        except (subprocess.SubprocessError, OSError) as e:
             print(f"Screenshot capture failed: {e}")
             raise
     
+    @staticmethod
+    def _fit_image(image_path: str, max_side: int = 2048, max_short_side: int = 768) -> bytes:
+        """Return the image bytes, downscaled the way OpenAI's vision API does.
+
+        OpenAI scales images to fit 2048x2048, then so the shortest side is at most 768px.
+        Applying the same rule gives other backends a comparable image. Full-page
+        screenshots can be tens of thousands of pixels tall, which exhausts memory in
+        local vision runtimes.
+        """
+        with open(image_path, "rb") as f:
+            data = f.read()
+        try:
+            from io import BytesIO
+            from PIL import Image
+            img = Image.open(BytesIO(data))
+            w, h = img.size
+            scale = min(1.0, max_side / max(w, h))
+            scale *= min(1.0, max_short_side / (min(w, h) * scale))
+            if scale >= 1.0:
+                return data
+            img = img.resize((max(1, round(w * scale)), max(1, round(h * scale))))
+            out = BytesIO()
+            img.convert("RGB").save(out, format="JPEG", quality=90)
+            return out.getvalue()
+        except ImportError:
+            return data
+
     def _analyze_screenshot_with_gpt(self, image_path: str) -> str:
         """Analyze screenshot using GPT Vision API."""
         try:
-            with open(image_path, "rb") as image_file:
-                base64_image = base64.b64encode(image_file.read()).decode('utf-8')
+            base64_image = base64.b64encode(self._fit_image(image_path)).decode('utf-8')
             
-            headers = {
-                "Content-Type": "application/json",
-                "Authorization": f"Bearer {self.openai_api_key}"
-            }
-            
-            payload = {
-                "model": "gpt-4o",
-                "messages": [{
+            response = self.openai_client.chat.completions.create(
+                model=self.model,
+                messages=[{
                     "role": "user",
                     "content": [
                         {
@@ -323,16 +415,10 @@ class SMSPhishingDetector:
                         }
                     ]
                 }],
-                "max_tokens": 300
-            }
-            
-            response = requests.post(
-                "https://api.openai.com/v1/chat/completions", 
-                headers=headers, 
-                json=payload
+                max_tokens=300
             )
             
-            return response.json()["choices"][0]["message"]["content"]
+            return response.choices[0].message.content
             
         except Exception as e:
             print(f"Screenshot analysis failed: {e}")
@@ -362,7 +448,7 @@ class SMSPhishingDetector:
                 'q': brand_name,
                 'num': 5,  # Get top 5 results
             }
-            response = requests.get(url, params=params)
+            response = requests.get(url, params=params, timeout=30)
             response = response.json()
             return [item['link'] for item in response.get('items', [])]
         except Exception as e:
@@ -415,17 +501,30 @@ class SMSPhishingDetector:
     
     def _perform_final_detection(self, prompt: str) -> Dict:
         """Perform final phishing detection using GPT."""
+        for attempt in range(3):
+            result = self._perform_final_detection_once(prompt, attempt)
+            if result is not None:
+                return result
+
+    def _perform_final_detection_once(self, prompt: str, attempt: int) -> Optional[Dict]:
         try:
+            kwargs = {"response_format": {"type": "json_object"}} if attempt < 2 else {}
             response = self.openai_client.chat.completions.create(
                 messages=[{"role": "user", "content": prompt}],
-                model="gpt-4o",
-                response_format={
-                    "type": "json_object",
-                }
+                model=self.model,
+                **kwargs
             )
             
             content = self._clean_json_response(response.choices[0].message.content)
-            return json.loads(content)
+            try:
+                result = json.loads(content)
+            except json.JSONDecodeError:
+                if attempt < 2:
+                    return None
+                raise
+            if "category" not in result and attempt < 2:
+                return None  # retry: answer missing the decision field
+            return result
             
         except Exception as e:
             print(f"Detection analysis failed: {e}")
@@ -438,7 +537,7 @@ class SMSPhishingDetector:
         try:
             response = self.openai_client.chat.completions.create(
                 messages=[{"role": "user", "content": prompt}],
-                model="gpt-4o"
+                model=self.model
             )
             
             return self._clean_json_response(response.choices[0].message.content)
