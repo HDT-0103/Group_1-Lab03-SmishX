@@ -43,3 +43,13 @@ jobs:
       - name: Browser tests with real backend
         working-directory: frontend
         run: npm run test:browser
+      - name: Production container
+        run: |
+          docker build -t viguard:ci .
+          docker run -d --name viguard-ci -p 127.0.0.1:10000:10037 -e PORT=10037 --memory=512m --read-only --tmpfs /tmp viguard:ci
+      - name: Production routing and security smoke
+        working-directory: frontend
+        run: npx playwright test --config playwright.production.config.ts
+      - name: Stop production container
+        if: always()
+        run: docker rm -f viguard-ci || true

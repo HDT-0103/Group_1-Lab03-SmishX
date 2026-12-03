@@ -1,4 +1,4 @@
-# ViGuard Intelligence
+****# ViGuard Intelligence
 
 Understand the message. Uncover the threat.
 
@@ -18,17 +18,63 @@ Từ một kết quả Scanner, chọn **Mở Investigation**. SMS/result chỉ 
 
 Research dùng `RESEARCH_ARTIFACT_PATH/{viguard|lab03}/research.json`; xem [schema và handoff commands](docs/ML_INTEGRATION.md#phase-5--research-artifact-handoff). Bảng dữ liệu luôn đọc được, chart ECharts chỉ tải khi người dùng chủ động mở. Ảnh center, pending pages và chart TEST ONLY ở `frontend/test-results/research-review/`; chạy riêng `npm.cmd run test:browser -- tests/research.spec.ts --output=test-results/research-focused` từ `frontend/`.
 
-## Backend local và API contracts
+## Chạy project sau khi clone/pull — Windows / PowerShell
 
-Python 3.12, môi trường riêng `backend/.venv`; dependencies pin trong `backend/requirements.txt`. Từ root, nếu Python 3.12 có trên PATH:
+Cài sẵn **Git**, **Python 3.12** và **Node.js ≥22.12** (đã kiểm chứng với Node 24.12.0). Mở PowerShell tại **thư mục gốc repo**, nơi chứa `backend/` và `frontend/`. Repo có thể nằm ở bất kỳ đường dẫn nào trên máy bạn.
+
+### 1. Cài dependencies lần đầu
+
+Environments và `node_modules` không nằm trong Git, nên người mới clone cần chạy:
 
 ```powershell
-python -m venv backend/.venv
-backend/.venv/Scripts/python.exe -m pip install -r backend/requirements.txt
-backend/.venv/Scripts/python.exe -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000 --no-access-log
+py -3.12 -m venv backend/.venv
+.\backend\.venv\Scripts\python.exe -m pip install -r backend/requirements.txt
+npm.cmd --prefix frontend ci
 ```
 
-Có thể dùng `uv venv backend/.venv --python 3.12` và `uv pip install --python backend/.venv/Scripts/python.exe -r backend/requirements.txt` thay hai bước tạo/cài môi trường. Không cần activate. Cấu hình đọc từ process environment; `backend/.env.example` là mẫu, không tự load `.env`. Không cần model hoặc provider key để chạy foundation.
+Nếu máy không có lệnh `py`, dùng `python -m venv backend/.venv` sau khi kiểm tra `python --version` là 3.12. Không cần activate environment hoặc thay đổi PowerShell execution policy.
+
+Sau các lần pull tiếp theo, chỉ cần cài lại dependencies nếu `backend/requirements.txt` hoặc `frontend/package-lock.json` thay đổi; không cần tạo lại environment đã có.
+
+### 2. Chạy backend — terminal 1
+
+Từ thư mục gốc repo:
+
+```powershell
+.\backend\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000 --no-access-log
+```
+
+Giữ terminal này mở. Kiểm tra [API health](http://127.0.0.1:8000/api/v1/health) hoặc [Swagger](http://127.0.0.1:8000/docs).
+
+### 3. Chạy frontend — terminal 2
+
+Mở terminal PowerShell thứ hai tại thư mục gốc repo:
+
+```powershell
+cd frontend
+npm.cmd run dev
+```
+
+Mở **http://127.0.0.1:5173/**. Các trang: [Scanner](http://127.0.0.1:5173/scanner), [Investigation](http://127.0.0.1:5173/investigation), [Research Center](http://127.0.0.1:5173/research). Giữ cả hai terminal mở khi sử dụng; nhấn **Ctrl+C** trong từng terminal để dừng.
+
+Nếu báo cổng 8000 hoặc 5173 đã được sử dụng, thử mở các link trên để kiểm tra server đang chạy. Dừng instance cũ trong terminal của nó trước khi khởi động lại; Vite dùng strict port để giữ đúng cấu hình proxy.
+
+**Trạng thái hiện tại:** Scanner báo engine chưa sẵn sàng, Investigation chưa có kết quả và Research chờ artifacts là đúng trạng thái baseline. Chưa có model để phân tích SMS thật. Không cần model, API key, database, Docker hoặc Chromium để chạy giao diện. `backend/.env.example` chỉ là tài liệu mẫu, ứng dụng không tự load `.env`; các giá trị mặc định đủ để chạy local.
+
+### 4. Xem bản build local — tùy chọn
+
+Giữ backend ở terminal 1 chạy. Trong terminal frontend, dừng dev server bằng Ctrl+C rồi chạy:
+
+```powershell
+npm.cmd run build
+npm.cmd run preview
+```
+
+Mở **http://127.0.0.1:4173/**. Preview này dùng bản build local; P7.4 Local Release & Final Handoff vẫn chưa hoàn thành.
+
+## Backend checks và API contracts
+
+Dependencies Python pin trong `backend/requirements.txt`. Có thể dùng `uv venv backend/.venv --python 3.12` và `uv pip install --python backend/.venv/Scripts/python.exe -r backend/requirements.txt` thay bước tạo/cài environment ở trên. Cấu hình đọc từ process environment.
 
 API: `http://127.0.0.1:8000/api/v1/health`; Swagger: `http://127.0.0.1:8000/docs`. Vite dev/preview proxy `/api` sang backend. Hai engine đều trả 503 `MODEL_NOT_READY`; health 200 không có nghĩa model ready. Compare trả trạng thái/lỗi độc lập, không quy đổi taxonomy.
 
@@ -42,17 +88,9 @@ backend/.venv/Scripts/python.exe backend/scripts/export_openapi.py --check
 
 [Architecture](docs/ARCHITECTURE.md), [API contract](docs/API_CONTRACT.md), [ML handoff](docs/ML_INTEGRATION.md). OpenAPI snapshot và generated TypeScript là contract sources được review. Công cụ sinh types `openapi-typescript@7.13.0` chạy trong tool environment riêng, không thay TypeScript 6 hoặc dependencies frontend.
 
-## Chạy frontend local
+## Frontend checks và browser tests — tùy chọn
 
-Node hiện kiểm chứng: 24.12.0. Từ repository root trong PowerShell:
-
-```powershell
-cd frontend
-npm.cmd ci
-npm.cmd run dev
-```
-
-Mở `http://127.0.0.1:5173/`; foundation review tại `http://127.0.0.1:5173/__motion` (chỉ development, không xuất hiện ở production). Fonts đóng gói local qua Fontsource, hỗ trợ latin/vietnamese; license SIL OFL trong `frontend/public/licenses/`. Home không cần backend; `/scanner` cần backend để hiện trạng thái kết nối.
+Các lệnh dưới đây chạy từ `frontend/`, không bắt buộc để chỉ mở website. Foundation review tại `http://127.0.0.1:5173/__motion` (chỉ development). Fonts đóng gói local qua Fontsource, hỗ trợ latin/vietnamese; license SIL OFL trong `frontend/public/licenses/`. Home không cần backend; Scanner cần backend để hiện trạng thái kết nối.
 
 ```powershell
 # Từ frontend/, tải Chromium local nếu chưa có:
@@ -81,4 +119,8 @@ MVP mục tiêu gồm Home cinematic nhẹ, Scanner Quick/Deep/Compare, Investig
 - [Discovery Report](docs/DISCOVERY_REPORT.md): snapshot P0.1 đã được chấp nhận; các trạng thái lịch sử giữ nguyên.
 - [Agent workflow](AGENTS.md): quy tắc làm việc và GitNexus.
 
-Secrets, SMS riêng tư, model lớn và tài liệu tham khảo chưa xác nhận quyền công bố không đưa vào Git. `docs/references/` mặc định ignored; workspace hiện chưa có reference PDFs hoặc approved research exports. Người clone repo cần nguồn được phép chia sẻ từ Project Owner. Checkpoint hiện tại chỉ cho phép một commit local, không push/deploy.
+Secrets, SMS riêng tư, model lớn và tài liệu tham khảo chưa xác nhận quyền công bố không đưa vào Git. `docs/references/` mặc định ignored; workspace hiện chưa có reference PDFs hoặc approved research exports. Người clone repo cần nguồn được phép chia sẻ từ Project Owner. P7.4a đã được Owner cho phép triển khai public preview trên Render Free, thay quyết định local-only trước đó; Phase 6 vẫn ngoài scope.
+
+## Render public preview — P7.4a
+
+Một Docker Web Service phục vụ cả FastAPI và frontend Vite production, cùng origin `/api/v1`. Xem [deployment, cấu hình và smoke tests](docs/DEPLOYMENT.md) và [trạng thái thực tế](docs/STATUS.md). Giữ nguyên cách chạy local ở trên. Cả hai engine vẫn not-ready, research chưa có approved release; public preview không có live inference. Rate limiting, abuse protection và provider cost controls bắt buộc trước khi bật inference công khai.

@@ -23,6 +23,7 @@ from app.contracts import (
 )
 from app.engines import EngineRegistry, SmishXAgentAdapter, ViGuardMLAdapter
 from app.errors import ServiceError
+from app.frontend import mount_frontend
 from app.research import PROJECTS, load_overview, load_report
 from app.research_contracts import ResearchReport
 
@@ -74,7 +75,13 @@ def create_app(settings: Settings | None = None, registry: EngineRegistry | None
         )
     )
     service = AnalysisService(engines, config)
-    app = FastAPI(title="ViGuard Intelligence API", version="1.0.0")
+    app = FastAPI(
+        title="ViGuard Intelligence API",
+        version="1.0.0",
+        docs_url=None if config.production else "/docs",
+        redoc_url=None if config.production else "/redoc",
+        openapi_url=None if config.production else "/openapi.json",
+    )
     app.add_middleware(BodyLimitMiddleware, limit=config.max_body_bytes)
     if config.allowed_origins:
         app.add_middleware(
@@ -111,6 +118,16 @@ def create_app(settings: Settings | None = None, registry: EngineRegistry | None
             response = await service_error(request, ServiceError(ErrorCode.INTERNAL_ERROR, 500))
         response.headers["Cache-Control"] = "no-store"
         response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+        if config.production:
+            response.headers["Strict-Transport-Security"] = "max-age=31536000"
+            response.headers["Content-Security-Policy"] = (
+                "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+                "img-src 'self' data:; font-src 'self' data:; connect-src 'self'; "
+                "object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
+            )
         return response
 
     errors = {code: {"model": ErrorResponse} for code in (404, 413, 422, 429, 500, 502, 503, 504)}
@@ -158,6 +175,8 @@ def create_app(settings: Settings | None = None, registry: EngineRegistry | None
     async def research_report(project_id: str):
         return load_report(config.research_artifact_path, project_id)
 
+    if config.frontend_dist_path is not None:
+        mount_frontend(app, config.frontend_dist_path)
     return app
 
 

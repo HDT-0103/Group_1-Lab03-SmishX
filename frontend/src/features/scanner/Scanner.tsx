@@ -57,7 +57,7 @@ export function Scanner() {
             if (!scanner.text) return
             scanner.changeText(''); setTouched(false); setSample(''); input.current?.focus()
           }}><X size={14} aria-hidden="true" />Xóa nội dung</button></div>
-          <p className="scanner-input-hint" id={`${fieldId}-hint`}>Dán tin nhắn cần kiểm tra. Không gửi OTP, mật khẩu hoặc thông tin cá nhân.</p>
+          <p className="scanner-input-hint" id={`${fieldId}-hint`}>Dán tin nhắn cần kiểm tra. Không gửi OTP, mật khẩu, thông tin cá nhân hoặc chi tiết tài chính nhạy cảm.</p>
           <textarea ref={input} id={fieldId} name="sms" required autoComplete="off" spellCheck={false} dir="auto"
             aria-invalid={invalid} aria-describedby={`${fieldId}-hint ${fieldId}-count${invalid ? ` ${fieldId}-error` : ''}`}
             placeholder="Nhập hoặc dán nội dung SMS tại đây…" value={scanner.text}

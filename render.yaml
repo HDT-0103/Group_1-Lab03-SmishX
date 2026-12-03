@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: viguard-intelligence
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: main
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/v1/health
+    autoDeployTrigger: "off"
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: FRONTEND_DIST_PATH
+        value: /app/frontend
+      - key: ALLOWED_ORIGINS
+        value: ""
+      - key: RESEARCH_ARTIFACT_PATH
+        value: ""

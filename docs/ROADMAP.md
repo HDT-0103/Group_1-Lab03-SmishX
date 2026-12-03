@@ -1,6 +1,6 @@
 # ViGuard Intelligence — Roadmap
 
-30/11/2026 · Theo [Master Plan v1.1](MASTER_PLAN.md), với quyết định local-only release của Project Owner tại checkpoint này thay scope public cloud deployment. Technical Lead technically ACCEPTED implementation được hỗ trợ từ Phase 0–5 và P7.1 + partial P7.2. Development **PAUSED** chờ research handoff; Design Quality **PENDING**, academic gate **OPEN**. Chỉ cho phép một local checkpoint commit, không push/deploy. P0/P1/P2 feature priorities khác Phase numbers.
+02/12/2026 · Theo [Master Plan v1.1](MASTER_PLAN.md), với P7.4a Owner cho phép initial public preview trên Render Free, supersede quyết định local-only 30/11. Technical Lead technically ACCEPTED baseline Phase 0–5 và P7.1 + partial P7.2; P7.4a chưa ACCEPTED. Phase 6 vẫn **BLOCKED** chờ research handoff; Design Quality **PENDING**, academic gate **OPEN**. P0/P1/P2 feature priorities khác Phase numbers.
 
 ## Phase 0 — Discovery, Scope & Governance
 
@@ -105,6 +105,7 @@ Gate: inference thật có version/provenance, reproducibility và permissions; 
 - [x] Partial P7.2: focused accessibility, lazy-loading/privacy/path review, research handoff checklist và local Git scope proposal; không thay cho full audit hoặc đánh giá inference.
 - [ ] DevTools frame-pacing / Web Vitals và full accessibility audit khi có scope/thiết bị phù hợp; không suy ra smooth motion từ screenshots/video.
 - [ ] Security/privacy/external-tool restrictions, latency/LLM cost và đánh giá contribution theo protocol thật; không claim lợi ích chưa đo.
-- [ ] **P7.4 — Local Release & Final Handoff** (thay Public Cloud Deployment): hướng dẫn chạy local/configuration/frontend→API routing, smoke/E2E với research artifacts được phép khi có, limitations và bàn giao cuối theo rubric từng đồ án. Public cloud deployment ngoài scope; local final release chưa hoàn thành.
+- [ ] **P7.4a — Initial Public Deployment on Render:** implementation + local container verification xong, chờ Technical Lead review và Render connection. Một Docker Free Web Service, same-origin FastAPI + Vite, honest not-ready, security boundaries và deployment guide. Public service/URL/HTTPS verification chưa có; chỉ đóng checkpoint sau deployment evidence thực tế, xem [STATUS](STATUS.md) và [DEPLOYMENT](DEPLOYMENT.md).
+- [ ] **P7.4 — Final Handoff:** local workflow, smoke/E2E với research artifacts được phép khi có, limitations và bàn giao cuối theo rubric từng đồ án. Public preview không thay thế final research integration/academic handoff.
 
 Gate: Definition of Done Master Plan được kiểm chứng, limitations rõ; báo cáo học thuật và links truy cập hợp lệ.
