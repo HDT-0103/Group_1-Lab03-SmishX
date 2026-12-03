@@ -61,6 +61,8 @@ test('fictional SMS observations are keyboard controls and never become predicti
   await expect(page.locator('a[href*="taikhoan.example"]')).toHaveCount(0)
   await expect(page.locator('.sms-fiction')).toContainText('Không phải dự đoán')
   await expect(page.locator('.research-note')).toContainText('không thay thế kết quả tái lập')
+  // The highlight colours transition; measure contrast on the settled state, not mid-transition.
+  await page.locator('.sms-quote mark[data-active="true"]').evaluate(mark => Promise.all(mark.getAnimations().map(animation => animation.finished)))
   const ratio = await page.evaluate(() => {
     const lum = (s: string) => { const c = s.match(/[\d.]+/g)!.slice(0,3).map(Number).map(n=>n/255).map(n=>n<=.04045?n/12.92:((n+.055)/1.055)**2.4); return c[0]*.2126+c[1]*.7152+c[2]*.0722 }
     return [['.prototype-cta','.prototype-cta'],['.sms-quote mark[data-active="true"]','.sms-quote mark[data-active="true"]'],['.problem-copy > p:not(.home-label)','.home-problem'],['.agent-method > p','.agent-chapter'],['.research-entry p','.home-research']].map(([fg,bg])=> {const values=[lum(getComputedStyle(document.querySelector(fg)!).color),lum(getComputedStyle(document.querySelector(bg)!).backgroundColor)].sort((a,b)=>b-a); return (values[0]+.05)/(values[1]+.05) })
