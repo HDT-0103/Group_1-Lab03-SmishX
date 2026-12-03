@@ -1,5 +1,7 @@
 # ViGuard Intelligence — Status
 
+03/12/2026 — Demo/indentation check, chờ Technical Lead review: Scanner đã có ba mẫu hư cấu, nhãn không có kết luận và miền `.example`; không thêm hoặc sửa bộ mẫu. Sửa hai giá trị padding của `.lab03-risks` để bốn mục thẳng lề với đoạn tái lập. Lint/typecheck/build PASS, focused Scanner 2/2 PASS, full Chromium cuối 89/89 PASS (3.4m), exit 0; test mới kiểm chọn mẫu bằng chuột/bàn phím, không POST/storage/URL và test lề tại 1440/390px. Lượt full đầu fail hai test mới do gọi focus sau chuột; đổi thao tác test sang Tab/Shift+Tab, giữ assertion outline. Ảnh đã xem tại ignored `tmp/demo-alignment/{scanner,lab03}-{1440,390}.png`. Không backend/contracts/adapters/dependency hoặc kết quả phân loại mới; NOT RUN hosted CI/deploy, Firefox/WebKit, mobile thật/screenreader. Working tree only, không commit/push.
+
 ## Lab03 — Option 1 application framework, 03/12/2026
 
 Nhóm xác nhận chọn Option 1 theo chỉ thị task mới, supersede trạng thái lựa chọn còn mở trong Product Brief/handoff cũ. Mở rộng riêng `/research/lab03`: vấn đề/người dùng, bảng khảo sát chờ xác minh, hai nhóm tái sử dụng/đóng góp, bốn khung bằng chứng trống có nguồn dự kiến riêng và giới hạn/rủi ro. Không có số liệu nghiên cứu, citation mới hoặc fixtures được dùng làm kết quả thật. Đóng góp học thuật và dữ liệu thực nghiệm vẫn đang thực hiện, chưa có kết quả; Phase 6, academic gate và Design Quality không được đóng.

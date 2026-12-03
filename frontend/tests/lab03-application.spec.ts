@@ -21,6 +21,14 @@ for (const width of [1440, 390]) {
     await expect(page.locator('#reproduction')).toContainText('GPT-4o')
     await expect(page.locator('#reproduction')).toContainText('cách tuyển mẫu')
     await expect(page.locator('#reproduction')).toContainText('lệnh tái lập')
+    const finalParagraph = await page.locator('#reproduction > p').boundingBox()
+    const riskItems = page.locator('#reproduction .lab03-risks > li')
+    await expect(riskItems).toHaveCount(4)
+    for (const item of await riskItems.all()) {
+      const box = await item.boundingBox()
+      expect(Math.abs(box!.x - finalParagraph!.x)).toBeLessThan(1)
+      await expect(item).toHaveCSS('padding-inline-start', '0px')
+    }
     await expect(page.getByRole('region', { name: 'Kết quả của paper', exact: true })).toContainText('Chưa có kết quả paper')
     await expect(page.getByRole('region', { name: 'Kết quả của nhóm', exact: true })).toContainText('Chưa có kết quả thực nghiệm nhóm')
     const evidence = page.locator('.lab03-evidence')
