@@ -2,6 +2,8 @@
 
 Cập nhật 02/12/2026 · Canonical workspace hiện tại: `D:\HCMUS\HK7\ML\web-application-Vigurad`. Các checkpoint bên dưới giữ lịch sử theo ngày.
 
+03/12/2026 — Clean-install CI fix, working tree, chờ Technical Lead review: run 47102958991 tại HEAD 2504234 FAIL vì thiếu lock entries cho optional WASM dependencies `@emnapi/core` và `@emnapi/runtime` 2.0.0-beta.2. Regenerate bằng Node 24.22.3/npm 11.19.1, chỉ giữ hai entries mới; không đổi dependency versions/workflow/Dockerfile. Clean Linux `npm ci` PASS trên Node 24.12.0/npm 11.6.2 và Node 24.22.3/npm 11.19.1; Linux types drift/lint/typecheck/build, Docker build PASS. Windows Chromium dev 84/84 (3.5m), production smoke trên container Linux 4/4 (26.3s), backend 84 passed/1 skipped (Windows symlink), Ruff/OpenAPI drift PASS. Local verification dùng workspace temp/cache sau lỗi Windows temp; khởi động trực tiếp backend/Vite vì config webServer gặp Windows command-shell path error, không đổi config/tests. GitHub Actions với fix và Chromium host Linux NOT RUN; chưa commit/push nên không gán CI xanh hoặc ACCEPTED. Public deployment PENDING, academic gate OPEN.
+
 ## P7.4a — Initial public deployment on Render
 
 - **IMPLEMENTED locally, chờ Technical Lead review; public deployment PENDING account connection.** Owner đã cho phép public preview trên Render Free, thay quyết định local-only 30/11. Không mở Phase 6; cả hai adapter thực tế vẫn `ready=false`, analysis trả `503 MODEL_NOT_READY`, compare giữ hai lỗi độc lập; research reports `not_ready`. Không model/provider/research release hoặc số liệu mới. Design Quality **PENDING**, academic gate **OPEN**.

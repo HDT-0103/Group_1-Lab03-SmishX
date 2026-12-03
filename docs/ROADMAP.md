@@ -106,6 +106,9 @@ Gate: inference thật có version/provenance, reproducibility và permissions; 
 - [ ] DevTools frame-pacing / Web Vitals và full accessibility audit khi có scope/thiết bị phù hợp; không suy ra smooth motion từ screenshots/video.
 - [ ] Security/privacy/external-tool restrictions, latency/LLM cost và đánh giá contribution theo protocol thật; không claim lợi ích chưa đo.
 - [ ] **P7.4a — Initial Public Deployment on Render:** implementation + local container verification xong, chờ Technical Lead review và Render connection. Một Docker Free Web Service, same-origin FastAPI + Vite, honest not-ready, security boundaries và deployment guide. Public service/URL/HTTPS verification chưa có; chỉ đóng checkpoint sau deployment evidence thực tế, xem [STATUS](STATUS.md) và [DEPLOYMENT](DEPLOYMENT.md).
+
+03/12/2026: P7.4a clean-install fix đã kiểm chứng trên hai Linux Node/npm runtimes và production container; thay đổi ở working tree, chờ Technical Lead review. GitHub Actions sau fix NOT RUN (chưa commit/push); checkpoint vẫn mở, xem [STATUS](STATUS.md).
+
 - [ ] **P7.4 — Final Handoff:** local workflow, smoke/E2E với research artifacts được phép khi có, limitations và bàn giao cuối theo rubric từng đồ án. Public preview không thay thế final research integration/academic handoff.
 
 Gate: Definition of Done Master Plan được kiểm chứng, limitations rõ; báo cáo học thuật và links truy cập hợp lệ.
