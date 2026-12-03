@@ -44,6 +44,40 @@ The non-default container port verifies `PORT` handling. Chromium tests use the 
 
 After a public deployment, verify HTTPS and HTTP→HTTPS, all six document routes, static fonts/JS/CSS, health, discovery, research pending, analysis/compare 503, JSON 404s, security headers and browser console. Inspect Render logs using synthetic requests; there must be no request body, OTP, provider error content or secrets. Check actual service plan and environment, not just the Blueprint. Free-tier cold starts can display a provider loading page before the app responds.
 
+## Public verification record — 03/12/2026
+
+Observed URL: https://viguard-intelligence.onrender.com. Window: **03/12/2026 21:12–21:14 Asia/Saigon** (14:12–14:14 UTC). Owner reports deployed commit `0fbb6de`; local HEAD is `0fbb6deeba3358761b16cd4e2048e484728b8e33`. Public responses do not establish the deployed Git SHA; dashboard verification remains NOT RUN. Technical Lead review pending; this is smoke evidence, not checkpoint acceptance.
+
+| Check | Result / observed evidence |
+|---|---|
+| HTTP to HTTPS | PASS: `curl.exe` without following redirects returned 301, Location `https://viguard-intelligence.onrender.com/` |
+| Six document routes direct/reload | PASS: `/`, `/scanner`, `/investigation`, `/research`, `/research/viguard`, `/research/lab03`, 200 at 1440/390px in production suite |
+| Fonts/JS/CSS | PASS: supplementary Chromium capture recorded 13 resources, all 200; Be Vietnam Pro, Space Grotesk, JetBrains Mono loaded |
+| Health / engines / projects | PASS: 200, validated HealthResponse / EnginesResponse / ResearchProjectsResponse; engines ready=false |
+| Both research reports | PASS: 200, ResearchReport JSON validation, status not_ready |
+| Analyze / compare | PASS: both engine analyze requests 503 MODEL_NOT_READY, ErrorResponse validation; compare 503, CompareResponse validation with two independent engine results |
+| Unknown API / disabled docs and dev | PASS: `/api/v1/unknown`, `/docs`, `/redoc`, `/openapi.json`, `/__motion` return 404 JSON NOT_FOUND / ErrorResponse |
+| Security headers | PASS on 13 API/error responses: CSP, HSTS max-age=31536000, Permissions-Policy; X-Frame-Options DENY, X-Content-Type-Options nosniff, Referrer-Policy no-referrer, Cache-Control no-store |
+| Browser console/CSP | PASS: production suite checks six routes; supplementary capture errors=[] |
+| Keyboard / mobile / reduced motion | PASS: existing production tests, no layout overflow at tested widths |
+| Cold start from confirmed sleep | NOT RUN: no evidence service was asleep before first request; no provider loading page observed. First health request TTFB 0.479059s, total 0.479893s, 200; do not interpret as cold start |
+| Render logs / actual Free plan/env / deployed SHA | NOT RUN: no Render dashboard access in this verification; Owner-provided deployment details are not independent observations |
+
+Commands run from root unless noted:
+
+```powershell
+curl.exe --silent --show-error --max-time 180 --dump-header tmp/public-smoke/first-headers.txt --output tmp/public-smoke/first-body.txt --write-out 'status=%{http_code} starttransfer=%{time_starttransfer} total=%{time_total} redirect=%{redirect_url}' https://viguard-intelligence.onrender.com/api/v1/health
+curl.exe --silent --show-error --max-time 30 --output NUL --dump-header tmp/public-smoke/http-redirect.txt http://viguard-intelligence.onrender.com/
+# In frontend, with TEMP/TMP on the workspace drive:
+$env:PRODUCTION_BASE_URL='https://viguard-intelligence.onrender.com'
+npx.cmd playwright test --config playwright.production.config.ts --output=../tmp/public-smoke/production --reporter=list
+# Supplementary read-only scripts in ignored tmp/, from root:
+backend/.venv/Scripts/python.exe tmp/public-smoke/api-check.py
+node tmp/public-smoke/resources.cjs
+```
+
+Final commands exit 0. Production suite **4 passed (39.6s)**, no fixtures; only `TEST ONLY synthetic message` used for SMS. Supplementary script initially used Python-mode strict enum validation; corrected to `model_validate_json` for HTTP JSON and rerun successfully, without application changes. Evidence: ignored `tmp/public-smoke/{first-headers.txt,first-body.txt,http-redirect.txt,api-results.json,resources.json,production/}`. Scripts/cache/evidence remain outside Git. No source/workflow/Dockerfile/Render configuration changes; no commit/push. Public smoke supersedes the older lack of public verification; gates remain open.
+
 ## Security and readiness boundary
 
 - Only `/`, `/scanner`, `/investigation`, `/research`, `/research/viguard`, `/research/lab03` serve the SPA document. React Router handles in-app navigation; trailing-slash requests redirect to the matching document route. `/assets` and `/licenses` use containment-checked static serving without symlink following. Unknown API endpoints, missing assets, filesystem-like paths and `/__motion` return sanitized JSON errors, never SPA HTML.
