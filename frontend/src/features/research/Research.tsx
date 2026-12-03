@@ -59,6 +59,48 @@ function Evaluation({ evaluation: e, artifact: a }: { evaluation: components['sc
     <Sources ids={e.source_ids} />
   </article>
 }
+function Lab03Application() {
+  const criteria = ['Giải thích lý do', 'Kiểm tra đường dẫn', 'Hỗ trợ tiếng Việt', 'Giới hạn đã xác minh']
+  const evidence = [
+    { title: 'Tái tạo trên tập dữ liệu của paper', source: 'Thực nghiệm tái tạo của nhóm trên tập dữ liệu gốc', needed: 'Chờ nguồn dữ liệu, phiên bản mô hình, cách chia tập, giao thức và lệnh tái lập.' },
+    { title: 'Đánh giá trên tập dữ liệu mới', source: 'Thực nghiệm của nhóm trên tập dữ liệu mới', needed: 'Chờ nguồn và quyền sử dụng dữ liệu, cách gán nhãn, kiểm soát trùng lặp và giao thức đánh giá.' },
+    { title: 'Thử nghiệm loại bỏ ngữ cảnh', source: 'Thực nghiệm đối chứng có và không có ngữ cảnh của nhóm', needed: 'Chờ định nghĩa ngữ cảnh và hai cấu hình đối chứng trên cùng dữ liệu, mô hình và giao thức.' },
+    { title: 'Khảo sát người dùng nhỏ', source: 'Khảo sát người dùng do nhóm thực hiện', needed: 'Chờ cách tuyển người tham gia, đồng thuận, nhiệm vụ khảo sát và cách tổng hợp phản hồi không định danh.' },
+  ]
+  return <>
+    <section id="lab03-problem" tabIndex={-1} className="lab03-application">
+      <h2>Vấn đề và người dùng mục tiêu</h2>
+      <p>Người nhận SMS đáng ngờ cần hiểu vì sao một tin nhắn cần được kiểm tra, đường dẫn trong tin có thể dẫn tới đâu và nên làm gì tiếp theo trước khi cung cấp thông tin hoặc chuyển tiền.</p>
+      <p>Ứng dụng hướng tới người dùng phổ thông, đặc biệt người lớn tuổi cần lời giải thích tiếng Việt dễ đọc và thao tác rõ ràng. Đây là mô tả nhu cầu dự kiến, chưa phải kết luận từ khảo sát người dùng.</p>
+      <p className="research-muted">Mục tiêu cần kiểm chứng: giúp người đọc cân nhắc bằng chứng và giới hạn của hệ thống. Hai bộ máy phân tích vẫn chưa sẵn sàng; chưa có bằng chứng cải thiện.</p>
+    </section>
+    <section id="lab03-solutions" tabIndex={-1} className="lab03-application">
+      <h2>Giải pháp hiện có</h2>
+      <p>Khung khảo sát dưới đây chờ nhóm chọn giải pháp, kiểm tra tính năng và ghi nguồn, phiên bản, ngày khảo sát. Chờ nhóm xác minh. Dấu “—” nghĩa là chưa có thông tin đã xác minh, không có nghĩa giải pháp có hoặc thiếu tính năng.</p>
+      <Table title="Khung so sánh giải pháp">
+        <thead><tr><th scope="col">Giải pháp</th>{criteria.map(criterion => <th scope="col" key={criterion}>{criterion}</th>)}</tr></thead>
+        <tbody>{['Giải pháp chưa xác định A', 'Giải pháp chưa xác định B'].map(solution => <tr key={solution}><th scope="row">{solution}</th>{criteria.map(criterion => <td key={criterion}>—</td>)}</tr>)}</tbody>
+      </Table>
+      <p className="research-muted">Trên màn hình nhỏ, đặt tiêu điểm vào bảng rồi dùng phím mũi tên để cuộn ngang.</p>
+    </section>
+    <section id="lab03-contributions" tabIndex={-1} className="lab03-application">
+      <h2>Bản đồ đóng góp</h2>
+      <div className="lab03-contributions">
+        <article><h3>Tái sử dụng từ paper</h3><p className="research-origin">Nguồn dự kiến: paper SmishX và tài nguyên gốc</p><p>Chưa có danh mục phần tái sử dụng được nhóm xác minh. Chờ chỉ rõ phương pháp, mã nguồn hoặc dữ liệu kế thừa cùng nguồn và điều kiện sử dụng.</p></article>
+        <article><h3>Đóng góp của nhóm (đang thực hiện)</h3><p className="research-origin">Nguồn dự kiến: hồ sơ đóng góp của nhóm Lab03</p><p>Chưa có nội dung đóng góp được bàn giao. Nhóm sẽ cung cấp mô tả thay đổi, phần khác với paper và bằng chứng đánh giá tương ứng.</p><p className="research-muted">Giao diện và việc dùng lại phương pháp chưa đủ để xác nhận đóng góp học thuật.</p></article>
+      </div>
+    </section>
+    <section id="lab03-evidence" tabIndex={-1} className="lab03-application">
+      <h2>Bằng chứng cần hoàn thiện</h2>
+      <p className="research-muted">Kết quả không so sánh trực tiếp được với paper nếu khác tập dữ liệu hoặc giao thức.</p>
+      <p>Bốn hồ sơ dưới đây là khung thu thập bằng chứng của nhóm, chưa chứa số liệu hoặc kết quả từ paper.</p>
+      {evidence.map(item => <article className="lab03-evidence" key={item.title}>
+        <h3>{item.title}</h3><p className="research-origin">Nguồn dự kiến: {item.source}</p>
+        <p className="lab03-empty">Chưa có dữ liệu</p><p>{item.needed}</p>
+      </article>)}
+    </section>
+  </>
+}
 function ProjectPage({ project }: { project: ProjectId }) {
   const resource = useResearch(project)
   const { state } = resource
@@ -66,21 +108,27 @@ function ProjectPage({ project }: { project: ProjectId }) {
   const sections = a?.sections ?? []
   const info = projects[project]
   return <Container className="rc-project"><header className="research-project-heading"><Link to="/research">Research Center</Link><h1>{info.name} Research</h1><p>{info.description}</p><nav aria-label="Hai nghiên cứu độc lập">{Object.entries(projects).map(([id, p]) => <Link key={id} to={`/research/${id}`} aria-current={id === project ? 'page' : undefined}>{p.name}</Link>)}</nav></header>
-    <div className="research-reading-layout"><nav className="research-contents" aria-label="Mục lục nghiên cứu"><p>Trong nghiên cứu này</p><a href="#scope">Phạm vi</a><a href="#data">Dữ liệu & phương pháp</a><a href="#evaluation">Đánh giá</a><a href="#reproduction">Giới hạn & tái lập</a><a href="#sources">Nguồn & phiên bản</a></nav><div className="research-reading">
+    <div className="research-reading-layout"><nav className="research-contents" aria-label="Mục lục nghiên cứu"><p>Trong nghiên cứu này</p><a href="#scope">Phạm vi</a>{project === 'lab03' && <><a href="#lab03-problem">Vấn đề và người dùng</a><a href="#lab03-solutions">Giải pháp hiện có</a><a href="#lab03-contributions">Bản đồ đóng góp</a><a href="#lab03-evidence">Bằng chứng cần hoàn thiện</a></>}<a href="#data">Dữ liệu & phương pháp</a><a href="#evaluation">Đánh giá</a><a href="#reproduction">{project === 'lab03' ? 'Giới hạn và tái lập' : 'Giới hạn & tái lập'}</a><a href="#sources">Nguồn & phiên bản</a></nav><div className="research-reading">
       <ResourceNotice {...resource} />
       {state.status === 'ready' && !a && <aside className="research-pending" data-testid="research-pending"><h2>Chờ artifacts nghiên cứu được duyệt</h2><p>Chưa có bản công bố kèm nguồn, version và protocol cho nghiên cứu này. Các kết quả paper và kết quả nhóm sẽ được trình bày riêng khi có dữ liệu hợp lệ.</p></aside>}
       {a && <aside className="research-provenance"><p>Artifact {a.artifact_version} / schema {a.schema_version}</p><p>{a.summary}</p><Sources ids={a.source_ids} /></aside>}
-      <section id="scope" tabIndex={-1}><h2>Phạm vi nghiên cứu</h2>{project === 'viguard' ? <><p>Ứng dụng hướng tới phân loại SMS tiếng Việt để hỗ trợ người đọc nhận diện tin nhắn cần kiểm tra.</p><p>Taxonomy dự kiến của sản phẩm: <strong>Safe, Advertisement, Scam</strong>. Đây chưa phải xác nhận ground truth hoặc mapping của artifact huấn luyện.</p></> : <><p>Khu vực này dành cho paper SmishX, quá trình tái lập và phần đánh giá mới của nhóm Lab03.</p><p>Taxonomy và protocol của SmishX độc lập với ViGuard. Lab03 Option 1 và đóng góp học thuật vẫn chờ xác nhận.</p></>}{sections.filter(s => ['overview', 'threat_model'].includes(s.key)).map(s => <Note key={`${s.origin}-${s.key}`} note={s} />)}</section>
+      <section id="scope" tabIndex={-1}><h2>Phạm vi nghiên cứu</h2>{project === 'viguard' ? <><p>Ứng dụng hướng tới phân loại SMS tiếng Việt để hỗ trợ người đọc nhận diện tin nhắn cần kiểm tra.</p><p>Taxonomy dự kiến của sản phẩm: <strong>Safe, Advertisement, Scam</strong>. Đây chưa phải xác nhận ground truth hoặc mapping của artifact huấn luyện.</p></> : <><p>Khu vực này dành cho paper SmishX, quá trình tái lập và phần đánh giá mới của nhóm Lab03.</p><p>Nhóm Lab03 đã chọn Option 1 — Ứng dụng thực tiễn. Đóng góp học thuật và dữ liệu thực nghiệm đang thực hiện, chưa có kết quả.</p><p>Hệ nhãn và giao thức đánh giá của SmishX độc lập với ViGuard.</p></>}{sections.filter(s => ['overview', 'threat_model'].includes(s.key)).map(s => <Note key={`${s.origin}-${s.key}`} note={s} />)}</section>
+      {project === 'lab03' && <Lab03Application />}
       <section id="data" tabIndex={-1}><h2>Dữ liệu & phương pháp</h2>{!a?.datasets.length && <p className="research-muted">Chưa có dataset metadata, EDA hoặc pipeline được duyệt để công bố. Không coi dữ liệu cũ hay nhãn đề xuất là ground truth.</p>}
         {a?.datasets.map(d => <article className="research-dataset" key={d.id}><p className="research-origin">{originName[d.origin]}</p><h3>{d.name}</h3><p>{d.description}</p><dl className="research-definition"><div><dt>Dataset ID / version</dt><dd>{d.id} / {d.version}</dd></div><div><dt>Khả dụng dữ liệu</dt><dd>{{ available: 'Có dữ liệu theo artifact', restricted: 'Giới hạn truy cập', pending: 'Chưa có dữ liệu' }[d.availability]}</dd></div><div><dt>Kích thước</dt><dd>{d.size == null ? 'Chưa cung cấp' : formatNumber(d.size)}</dd></div><div><dt>Annotation</dt><dd>{d.annotation ?? 'Chưa cung cấp'}</dd></div><div><dt>Chất lượng</dt><dd>{d.quality ?? 'Chưa cung cấp'}</dd></div><div><dt>Trùng lặp</dt><dd>{d.duplicates == null ? 'Chưa cung cấp' : formatNumber(d.duplicates)}</dd></div></dl><Sources ids={d.source_ids} /></article>)}
         {a?.distributions.map(d => { const dataset = a.datasets.find(item => item.id === d.dataset_id)!; return <article key={d.id} className="research-distribution"><h3>{d.title}</h3><p>{dataset.name} / {dataset.version}. {d.population}; {formatNumber(d.sample_size)} mẫu. Đơn vị: số lượng.</p><ChartPanel title={d.title} data={{ kind: 'bars', labels: d.bins.map(b => b.label), values: d.bins.map(b => b.count), unit: 'số lượng' }} /><Table title={d.title}><thead><tr><th scope="col">{d.kind === 'class' ? 'Nhãn' : 'Khoảng / đặc trưng'}</th><th scope="col">Số lượng</th></tr></thead><tbody>{d.bins.map((bin, i) => <tr key={i}><th scope="row">{bin.label}</th><td>{formatNumber(bin.count)}</td></tr>)}</tbody></Table><Sources ids={d.source_ids} /></article> })}
         {sections.filter(s => ['methodology', 'features'].includes(s.key)).map(s => <Note key={`${s.origin}-${s.key}`} note={s} />)}
         {a?.models.map(model => <article key={model.id} className="research-model"><h3>{model.name}</h3><p className="research-origin">{originName[model.origin]}</p><p>{model.description}</p><dl className="research-definition"><div><dt>Model ID / version</dt><dd>{model.id} / {model.version}</dd></div><div><dt>Native labels</dt><dd>{model.labels.join(', ')}</dd></div></dl><Sources ids={model.source_ids} /></article>)}
       </section>
-      <section id="evaluation" tabIndex={-1}><h2>Đánh giá</h2><p className="research-muted">Chỉ đối chiếu model trong cùng dataset, split và protocol được artifact khai báo. Không có so sánh định lượng giữa hai engine.</p>{(['paper', 'group'] as const).map(origin => <section className="research-result-origin" key={origin} aria-label={originName[origin]}><h3>{originName[origin]}</h3>{!a?.evaluations.some(e => e.origin === origin) ? <p className="research-muted">{origin === 'paper' ? 'Chưa có kết quả paper kèm nguồn có thể kiểm tra.' : 'Chưa có kết quả thực nghiệm nhóm được bàn giao.'}</p> : a.evaluations.filter(e => e.origin === origin).map(e => <Evaluation key={e.id} evaluation={e} artifact={a} />)}</section>)}
+      <section id="evaluation" tabIndex={-1}><h2>Đánh giá</h2><p className="research-muted">Chỉ đối chiếu model trong cùng dataset, split và protocol được artifact khai báo. Không có so sánh định lượng giữa hai engine.</p>{(['paper', 'group'] as const).map(origin => <section className="research-result-origin" key={origin} aria-label={project === 'lab03' ? (origin === 'paper' ? 'Kết quả của paper' : 'Kết quả của nhóm') : originName[origin]}><h3>{project === 'lab03' ? (origin === 'paper' ? 'Kết quả của paper' : 'Kết quả của nhóm') : originName[origin]}</h3>{!a?.evaluations.some(e => e.origin === origin) ? <p className="research-muted">{origin === 'paper' ? 'Chưa có kết quả paper kèm nguồn có thể kiểm tra.' : 'Chưa có kết quả thực nghiệm nhóm được bàn giao.'}</p> : a.evaluations.filter(e => e.origin === origin).map(e => <Evaluation key={e.id} evaluation={e} artifact={a} />)}</section>)}
         {a && a.error_analysis.length > 0 && <div className="research-errors"><h3>Phân tích lỗi</h3>{a.error_analysis.map((e, i) => <article key={i}><h4>{e.category}</h4><p>{e.summary}</p><p>{a.models.find(m => m.id === e.model_id)!.name} / {a.evaluations.find(item => item.id === e.evaluation_id)!.title}{e.count != null ? `; ${formatNumber(e.count)} trường hợp` : '; chưa có số lượng'}</p><Sources ids={e.source_ids} /></article>)}</div>}
       </section>
-      <section id="reproduction" tabIndex={-1}><h2>Giới hạn & tái lập</h2>{!sections.some(s => ['reproduction', 'reproducibility', 'limitations', 'contribution'].includes(s.key)) && <p className="research-muted">Chờ cấu hình, dependencies, preprocessing, split/seed, lệnh tái lập và giới hạn do nhóm xác nhận. Chưa có cơ sở xác nhận đóng góp hoặc đáp ứng yêu cầu học thuật.</p>}{sections.filter(s => ['reproduction', 'reproducibility', 'limitations', 'contribution'].includes(s.key)).map(s => <Note key={`${s.origin}-${s.key}`} note={s} />)}</section>
+      <section id="reproduction" tabIndex={-1}><h2>{project === 'lab03' ? 'Giới hạn và tái lập' : 'Giới hạn & tái lập'}</h2>{project === 'lab03' && <> <ul className="lab03-risks">
+        <li>Nếu dùng mô hình thay thế GPT-4o, cần công bố tên, phiên bản và cấu hình; khác biệt mô hình có thể ảnh hưởng kết quả tái tạo. Chưa xác nhận mô hình thay thế nào.</li>
+        <li>Khảo sát quy mô nhỏ có thể lệch về nhóm người tham gia và cách tuyển mẫu. Không suy rộng phản hồi của mẫu nhỏ thành hiệu quả cho mọi người dùng.</li>
+        <li>Dữ liệu mới, cách gán nhãn hoặc giao thức khác làm hạn chế khả năng đối chiếu với paper. Cần kiểm soát trùng lặp và rò rỉ dữ liệu trước đánh giá.</li>
+        <li>Giải thích và kiểm tra đường dẫn là mục tiêu cần kiểm chứng, chưa phải tính năng phân tích đang hoạt động. Không công bố SMS cá nhân hoặc thông tin nhận diện người tham gia.</li>
+      </ul> </>}{!sections.some(s => ['reproduction', 'reproducibility', 'limitations', 'contribution'].includes(s.key)) && <p className="research-muted">Chờ cấu hình, dependencies, preprocessing, split/seed, lệnh tái lập và giới hạn do nhóm xác nhận. Chưa có cơ sở xác nhận đóng góp hoặc đáp ứng yêu cầu học thuật.</p>}{sections.filter(s => ['reproduction', 'reproducibility', 'limitations', 'contribution'].includes(s.key)).map(s => <Note key={`${s.origin}-${s.key}`} note={s} />)}</section>
       <section id="sources" tabIndex={-1}><h2>Nguồn & phiên bản</h2>{a ? <><dl className="research-definition"><div><dt>Artifact / schema</dt><dd>{a.artifact_version} / {a.schema_version}</dd></div><div><dt>Phạm vi protocol</dt><dd>{a.protocol}</dd></div><div><dt>Rà soát công bố do bên bàn giao khai báo</dt><dd>{a.release.reviewed_by} / {a.release.reviewed_at}</dd></div></dl><p className="research-muted">Khả dụng và thông tin rà soát công bố không xác nhận tính đúng đắn khoa học, verification độc lập hay academic approval.</p><ol className="research-citations">{a.citations.map(c => <li id={`source-${c.id}`} key={c.id} tabIndex={-1}><strong>{c.title}</strong><p>{c.locator}</p>{safeSource(c.url) && <a href={c.url} target="_blank" rel="noreferrer noopener">{c.url}<span className="research-sr"> (mở tab mới)</span></a>}</li>)}</ol></> : <p className="research-muted">Chưa có tài liệu nguồn được bàn giao cho bản công bố này. Không đưa số liệu từ trí nhớ hoặc Discovery lên thay cho paper gốc.</p>}</section>
     </div></div>
   </Container>

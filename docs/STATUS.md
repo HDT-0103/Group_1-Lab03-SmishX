@@ -1,5 +1,11 @@
 # ViGuard Intelligence — Status
 
+## Lab03 — Option 1 application framework, 03/12/2026
+
+Nhóm xác nhận chọn Option 1 theo chỉ thị task mới, supersede trạng thái lựa chọn còn mở trong Product Brief/handoff cũ. Mở rộng riêng `/research/lab03`: vấn đề/người dùng, bảng khảo sát chờ xác minh, hai nhóm tái sử dụng/đóng góp, bốn khung bằng chứng trống có nguồn dự kiến riêng và giới hạn/rủi ro. Không có số liệu nghiên cứu, citation mới hoặc fixtures được dùng làm kết quả thật. Đóng góp học thuật và dữ liệu thực nghiệm vẫn đang thực hiện, chưa có kết quả; Phase 6, academic gate và Design Quality không được đóng.
+
+PASS local Windows: lint, typecheck, build exit 0; focused Chromium 3/3 (5.0s), full suite 87/87 (3.5m), exit 0. Chỉ assertion lỗi thời tại `frontend/tests/research.spec.ts:76` được Owner cho phép thay bằng exact text mới; mọi test cũ khác giữ nguyên. Review ảnh trước/sau 1440/390px và keyboard focus tại ignored `tmp/lab03-review/`; không tràn ngang, bảng cuộn bằng phím, focus 3px rõ, section mới không có animation trong reduced motion. Nội dung ViGuard trước/sau khớp tại hai kích thước. Giữ Tidal Observatory/components/tokens; không đổi dependency/routes/contracts/adapters/backend. NOT RUN: hosted CI/deploy, Firefox/WebKit, thiết bị mobile thật và screenreader/full accessibility audit. Build vẫn có chart chunk/compiler directive warnings cũ. Working tree only, chưa commit/push; chờ Technical Lead review kỹ thuật và thiết kế.
+
 ## Public smoke — 03/12/2026, 21:12–21:14 Asia/Saigon
 
 Observed URL: https://viguard-intelligence.onrender.com. Deployed SHA `0fbb6de` supplied by Owner; local HEAD `0fbb6deeba3358761b16cd4e2048e484728b8e33`. Public transport verified; deployed SHA/Free plan/environment/logs NOT independently verified (no Render dashboard access). This record supersedes older public-verification-pending statements below; it does not close P7.4a, Design Quality or academic gates. Technical Lead review pending.

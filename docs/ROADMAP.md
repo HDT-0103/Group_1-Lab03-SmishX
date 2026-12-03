@@ -89,6 +89,8 @@ Gate: input → result/not-ready thật; demo/live rõ ràng, không mất SMS h
 
 **Technically ACCEPTED.** Gate: nghiên cứu đúng nguồn, không thay artifact thiếu bằng số liệu paper/demo; availability/publication attestation không phải academic approval. Design Quality PENDING; dừng trước Phase 6, không nhận đóng góp tái sử dụng là phát minh mới.
 
+03/12/2026 — Lab03 đã chọn Option 1 theo xác nhận mới của nhóm. Khung ứng dụng thực tiễn riêng `/research/lab03` đã bổ sung, bốn hồ sơ bằng chứng vẫn trống; lint/typecheck/build và full Chromium 87/87 PASS local. Chưa có đóng góp/kết quả nghiên cứu được xác nhận; chờ Technical Lead review kỹ thuật và thiết kế, không đổi acceptance Phase 5 hoặc mở Phase 6. Xem [STATUS](STATUS.md).
+
 ## Phase 6 — ML Integration
 
 **BLOCKED — research handoff chưa sẵn sàng; chưa bắt đầu/chưa hoàn thành.** Resume sau khi nhận deliverables được duyệt theo [ML_INTEGRATION](ML_INTEGRATION.md) và có chỉ thị tiếp theo; không training trong repo web.

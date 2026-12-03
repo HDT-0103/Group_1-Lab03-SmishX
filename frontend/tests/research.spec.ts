@@ -22,7 +22,7 @@ test('live Research Center connects to API and both independent projects remain 
     await page.goto(`/research/${project}`)
     await expect(page.getByRole('heading', { name: `${name} Research`, exact: true })).toBeVisible()
     await expect(page.getByTestId('research-pending')).toBeVisible()
-    await expect(page.getByRole('region', { name: 'Original Paper Results' })).toContainText('Chưa có kết quả paper')
+    await expect(page.getByRole('region', { name: project === 'lab03' ? 'Kết quả của paper' : 'Original Paper Results' })).toContainText('Chưa có kết quả paper')
     await expect(page.getByText('Chưa có kết quả thực nghiệm nhóm được bàn giao.', { exact: true })).toBeVisible()
     await expect(page.getByTestId('research-chart')).toHaveCount(0)
     for (const width of [390, 768, 1440]) {
@@ -73,7 +73,7 @@ test('TEST ONLY SmishX keeps independent labels and group reproduction configura
   await expect(page.locator('#data')).toContainText('native-phish-TEST-ONLY')
   await expect(page.locator('#data')).not.toContainText('Advertisement')
   await expect(page.locator('#reproduction')).toContainText('Dependencies — TEST ONLY')
-  await expect(page.getByText('Lab03 Option 1 và đóng góp học thuật vẫn chờ xác nhận.', { exact: false })).toBeVisible()
+  await expect(page.getByText('Nhóm Lab03 đã chọn Option 1 — Ứng dụng thực tiễn. Đóng góp học thuật và dữ liệu thực nghiệm đang thực hiện, chưa có kết quả.', { exact: true })).toBeVisible()
   await markResearchFixture(page); await capture(page, 'smishx-desktop-TEST-ONLY')
   await page.setViewportSize({ width: 390, height: 844 }); await capture(page, 'smishx-mobile-TEST-ONLY')
 })
