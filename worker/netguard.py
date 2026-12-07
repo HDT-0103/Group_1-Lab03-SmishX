@@ -29,6 +29,13 @@ class BlockedURL(PublicError):
         super().__init__(f"blocked by SSRF policy: {reason}")
 
 
+class UnresolvableHost(BlockedURL):
+    """Host does not resolve: a dead link, not an SSRF attempt (still never fetched)."""
+
+    def __init__(self):
+        PublicError.__init__(self, "DNS resolution failed: host does not resolve")
+
+
 def _ip_ok(ip: ipaddress._BaseAddress) -> bool:
     if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped is not None:
         ip = ip.ipv4_mapped
@@ -55,7 +62,7 @@ def resolve_public(host: str, port: int) -> List[str]:
     try:
         infos = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
     except socket.gaierror as e:
-        raise BlockedURL("DNS resolution failed") from e
+        raise UnresolvableHost() from e
     addrs = []
     for info in infos:
         ip = ipaddress.ip_address(info[4][0].split("%")[0])

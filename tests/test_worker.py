@@ -481,3 +481,12 @@ def test_no_hardcoded_secrets():
         for f in files:
             if f.endswith((".py", ".js", ".env", ".md", ".yml", ".json")) and f != "package-lock.json":
                 assert not pat.search(open(os.path.join(d, f), encoding="utf-8").read()), f
+
+
+def test_dead_host_is_not_labelled_ssrf(monkeypatch):
+    def nx(*a, **k):
+        raise socket.gaierror("nx")
+    monkeypatch.setattr(socket, "getaddrinfo", nx)
+    with pytest.raises(netguard.BlockedURL, match="does not resolve") as e:
+        netguard.validate_url("http://dead-link.invalid/")
+    assert "SSRF" not in str(e.value)

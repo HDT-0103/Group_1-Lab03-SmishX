@@ -8,6 +8,8 @@ services:
       args:
         GIT_COMMIT: ${GIT_COMMIT:-unknown}
     env_file: worker/.env
+    environment:
+      WORKER_RECORD: "${WORKER_RECORD:-0}"
     ports:
       - "127.0.0.1:8099:8099"
     # Chrome runs with --no-sandbox INSIDE this container, so the container is the sandbox:
