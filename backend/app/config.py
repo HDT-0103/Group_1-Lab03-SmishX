@@ -1,7 +1,10 @@
 import math
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
+from urllib.parse import urlsplit
+
+LOOPBACK_HOSTS = {"localhost", "127.0.0.1", "::1"}
 
 
 @dataclass(frozen=True)
@@ -13,6 +16,12 @@ class Settings:
     research_artifact_path: Path | None = None
     production: bool = False
     frontend_dist_path: Path | None = None
+    # SmishX worker (server-only). Without a URL or recorded-runs path the engine stays not-ready.
+    smishx_worker_url: str | None = None
+    smishx_worker_token: str | None = field(default=None, repr=False)
+    smishx_recorded_runs_path: Path | None = None
+    smishx_timeout_seconds: float = 90
+    smishx_health_ttl_seconds: float = 5
 
     def __post_init__(self):
         if not math.isfinite(self.engine_timeout_seconds) or self.engine_timeout_seconds <= 0:
@@ -23,11 +32,30 @@ class Settings:
             raise ValueError("Use explicit allowed origins.")
         if self.production and (self.allowed_origins or self.frontend_dist_path is None):
             raise ValueError("Production requires a frontend build and same-origin requests.")
+        for value in (self.smishx_timeout_seconds, self.smishx_health_ttl_seconds):
+            if not math.isfinite(value) or value <= 0:
+                raise ValueError("SmishX timeouts must be finite and positive.")
+        if self.smishx_worker_url is not None:
+            parts = urlsplit(self.smishx_worker_url)
+            if (
+                parts.scheme not in {"http", "https"}
+                or not parts.hostname
+                or parts.username
+                or parts.password
+                or parts.query
+                or parts.fragment
+            ):
+                raise ValueError("SMISHX_WORKER_URL must be a plain http(s) URL.")
+            if not self.smishx_worker_token:
+                raise ValueError("SMISHX_WORKER_TOKEN is required with SMISHX_WORKER_URL.")
+            if parts.scheme == "http" and parts.hostname not in LOOPBACK_HOSTS:
+                raise ValueError("The worker token must not travel over plain http off-host.")
 
     @classmethod
     def from_env(cls) -> "Settings":
         artifact_path = os.getenv("RESEARCH_ARTIFACT_PATH")
         frontend_path = os.getenv("FRONTEND_DIST_PATH")
+        recorded_path = os.getenv("SMISHX_RECORDED_RUNS_PATH")
         environment = os.getenv("APP_ENV", "development")
         if environment not in {"development", "production"}:
             raise ValueError("APP_ENV must be development or production.")
@@ -42,4 +70,9 @@ class Settings:
             research_artifact_path=Path(artifact_path) if artifact_path else None,
             production=environment == "production",
             frontend_dist_path=Path(frontend_path) if frontend_path else None,
+            smishx_worker_url=(os.getenv("SMISHX_WORKER_URL") or "").strip().rstrip("/") or None,
+            smishx_worker_token=os.getenv("SMISHX_WORKER_TOKEN") or None,
+            smishx_recorded_runs_path=Path(recorded_path) if recorded_path else None,
+            smishx_timeout_seconds=float(os.getenv("SMISHX_TIMEOUT_SECONDS", "90")),
+            smishx_health_ttl_seconds=float(os.getenv("SMISHX_HEALTH_TTL_SECONDS", "5")),
         )

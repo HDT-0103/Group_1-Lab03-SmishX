@@ -26,6 +26,7 @@ from app.errors import ServiceError
 from app.frontend import mount_frontend
 from app.research import PROJECTS, load_overview, load_report
 from app.research_contracts import ResearchReport
+from app.smishx_worker import SmishXWorkerEngine
 
 
 class BodyLimitMiddleware:
@@ -70,7 +71,11 @@ def create_app(settings: Settings | None = None, registry: EngineRegistry | None
         else EngineRegistry(
             [
                 ViGuardMLAdapter(),
-                SmishXAgentAdapter(),
+                # Explicit operator opt-in only: without a worker URL or a recorded-runs path the
+                # engine stays not-ready, exactly as before.
+                SmishXWorkerEngine(config)
+                if config.smishx_worker_url or config.smishx_recorded_runs_path
+                else SmishXAgentAdapter(),
             ]
         )
     )

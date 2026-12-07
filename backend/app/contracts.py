@@ -61,7 +61,7 @@ class EngineInfo(Contract):
     name: str
     version: str | None
     ready: bool
-    mode: Literal["not_ready", "live"]
+    mode: Literal["not_ready", "live", "recorded"]
     reason: str | None
     capabilities: list[str]
     taxonomy_version: str | None
@@ -108,6 +108,19 @@ class ExecutionStep(Contract):
     evidence_ids: list[str]
 
 
+class Provenance(Contract):
+    """Where a result came from. Present only when the engine reports it (SmishX worker)."""
+
+    source: Literal["live", "recorded"]
+    model: str | None
+    endpoint_host: str | None
+    code_commit: str | None
+    # When the worker produced the analysis; for a recorded replay this is the recording date.
+    run_at: str | None
+    # False whenever the LLM or tools differ from the paper setup (GPT-4o).
+    comparable_to_paper: bool
+
+
 class AnalysisResult(Contract):
     analysis_id: str
     engine_id: str
@@ -119,6 +132,7 @@ class AnalysisResult(Contract):
     execution_trace: list[ExecutionStep]
     latency_ms: float = Field(ge=0)
     warnings: list[str]
+    provenance: Provenance | None = None
 
 
 class EngineSuccess(Contract):

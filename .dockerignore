@@ -7,6 +7,10 @@
 !backend/requirements-runtime.txt
 !backend/app/
 !backend/app/*.py
+# Reviewed synthetic SmishX recorded runs (JSON only; no screenshots) for replay.
+!backend/recorded_runs/
+!backend/recorded_runs/smishx/
+!backend/recorded_runs/smishx/*.json
 !frontend/
 !frontend/package.json
 !frontend/package-lock.json

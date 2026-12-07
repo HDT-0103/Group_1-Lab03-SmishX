@@ -15,9 +15,16 @@ MESSAGES = {
 
 
 class ServiceError(Exception):
-    def __init__(self, code: ErrorCode, status: int, engine_id: str | None = None):
+    def __init__(
+        self,
+        code: ErrorCode,
+        status: int,
+        engine_id: str | None = None,
+        message: str | None = None,
+    ):
+        # `message` must be a fixed string chosen in code, never request or upstream text.
         self.status = status
         self.response = ErrorResponse(
-            error=ErrorDetail(code=code, message=MESSAGES[code]), engine_id=engine_id
+            error=ErrorDetail(code=code, message=message or MESSAGES[code]), engine_id=engine_id
         )
         super().__init__(code.value)

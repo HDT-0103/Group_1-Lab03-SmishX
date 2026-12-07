@@ -30,7 +30,10 @@ class AnalysisService:
             raise ServiceError(ErrorCode.RATE_LIMITED, 429, engine_id)
         self._active += 1
         try:
-            async with asyncio.timeout(self.settings.engine_timeout_seconds):
+            timeout = (
+                getattr(engine, "timeout_seconds", None) or self.settings.engine_timeout_seconds
+            )
+            async with asyncio.timeout(timeout):
                 result = await engine.analyze(request)
             if result.engine_id != engine_id:
                 raise ValueError("Engine identity mismatch.")

@@ -6,6 +6,7 @@ import { Container } from '../../components/ui/Primitives'
 import { Tabs } from '../../components/ui/Tabs'
 import { motionTokens } from '../../lib/motion'
 import { EngineAvailability, EngineOutcome, ErrorState } from './Results'
+import { smishxDemos } from './smishxDemo'
 import { engineName, idsForMode, modes } from './model'
 import { useScanner } from './useScanner'
 import { prepareInvestigation } from '../investigation/context'
@@ -31,6 +32,9 @@ export function Scanner() {
   const pending = analysis.status === 'pending'
   const blocked = !scanner.canRun || pending
   const selectedIds = idsForMode(mode)
+  const smishx = connection.engines.find(engine => engine.engine_id === 'smishx-agent')
+  const agentSelected = selectedIds.includes('smishx-agent')
+  const agentMode = agentSelected && smishx?.ready ? smishx.mode : null
   useEffect(() => { const previous = document.title; document.title = 'Scanner SMS | ViGuard'; return () => { document.title = previous } }, [])
   const announcement = analysis.status === 'done' ? analysis.overall === 'partial' ? 'Đã nhận kết quả một phần. Đọc riêng kết quả của từng engine.' : analysis.overall === 'error' ? 'Cả hai engine chưa hoàn tất phân tích.' : 'Đã nhận kết quả phân tích.'
     : analysis.status === 'cancelled' ? 'Đã ngừng chờ phản hồi. Chưa xác nhận tác vụ trên máy chủ đã dừng.'
@@ -67,6 +71,11 @@ export function Scanner() {
           <fieldset className="scanner-samples"><legend>Thử với tin nhắn hư cấu</legend><div>{samples.map(item => <button key={item.name} type="button" aria-pressed={sample === item.name} onClick={() => {
             scanner.changeText(item.text); setSample(item.name); setTouched(false)
           }}>{item.name}</button>)}</div><p>Các mẫu chỉ để thử thao tác, chưa có nhãn hay kết luận từ model. Tên miền .example không phải liên kết.</p></fieldset>
+          {agentMode && <fieldset className="scanner-samples scanner-demos"><legend>Ca demo SmishX (đã có kết quả chạy thật)</legend><div>{smishxDemos.map(item => <button key={item.name} type="button" aria-pressed={sample === item.name} onClick={() => {
+            scanner.changeText(item.text); setSample(item.name); setTouched(false)
+          }}>{item.name}</button>)}</div><p>Tin nhắn hư cấu bằng tiếng Anh, khớp với các lần chạy đã ghi. {agentMode === 'live' ? 'Worker đang bật nên mẫu sẽ chạy trực tiếp.' : 'Worker đang offline nên mẫu sẽ được phát lại từ bản ghi.'}</p></fieldset>}
+          {agentMode === 'live' && <p className="scanner-agent-notice" data-testid="live-notice">Live agent gửi nội dung SMS tới worker SmishX, dịch vụ Jina Reader và API LLM bên thứ ba. Worker tải các URL trong tin trong sandbox cô lập. Chỉ dùng tin hư cấu hoặc tin không nhạy cảm.</p>}
+          {agentMode === 'recorded' && <p className="scanner-agent-notice" data-testid="recorded-notice">Worker live đang offline. SmishX chỉ phát lại tin đã ghi, khớp chính xác từng ký tự; tin khác sẽ báo không có kết quả recorded.</p>}
           <div className="scanner-submit-row"><m.button type="submit" className="button scanner-submit" aria-disabled={blocked} aria-describedby={`${fieldId}-submit-hint`} whileTap={reduced || blocked ? undefined : { scale: .98 }} transition={{ duration: motionTokens.duration.instant }}>
             {pending ? <><span aria-hidden="true" className="request-spinner" />Đang phân tích</> : <><ScanLine size={18} aria-hidden="true" />Phân tích SMS</>}
           </m.button>{pending && <button type="button" className="scanner-text-button" onClick={scanner.cancel}>Ngừng chờ</button>}</div>
@@ -89,7 +98,7 @@ export function Scanner() {
                 }} />
               })}</div>
             </> : pending ? <div className="scanner-pending"><progress aria-label="Đang chờ kết quả phân tích" /><h3>Đang chờ phản hồi</h3><p>Engine đang xử lý yêu cầu. Kết luận sẽ xuất hiện khi backend trả kết quả.</p><p>Bạn có thể ngừng chờ. Trình duyệt không xác nhận việc dừng tác vụ trên máy chủ.</p></div>
-              : analysis.status === 'error' ? <ErrorState code={analysis.code} />
+              : analysis.status === 'error' ? <ErrorState code={analysis.code} recordedMiss={smishx?.mode === 'recorded' && agentSelected} />
                 : analysis.status === 'cancelled' ? <ErrorState code="CANCELLED" />
                   : <div className="scanner-idle"><h3>Chưa có kết luận</h3><p>{connection.status === 'disconnected' ? 'Chưa kết nối được backend. Nội dung bạn nhập vẫn được giữ tại đây.' : scanner.canRun ? 'Nhập một tin nhắn và chọn Phân tích SMS để nhận phản hồi từ engine.' : 'Bạn có thể nhập và thử các mẫu tin nhắn. Phân tích sẽ khả dụng khi engine sẵn sàng.'}</p></div>}
             {analysis.status !== 'pending' && analysis.status !== 'done' && <div className="scanner-readiness">{selectedIds.map(id => <EngineAvailability key={id} id={id} engine={connection.engines.find(engine => engine.engine_id === id)} />)}</div>}
@@ -98,6 +107,6 @@ export function Scanner() {
           <p className="scanner-result-footnote">{mode === 'compare' ? 'Giữ nguyên taxonomy từng engine. Không gộp điểm số hoặc suy ra engine tốt hơn từ một tin nhắn.' : 'Kết quả AI có giới hạn. Hãy xác minh yêu cầu đáng ngờ qua kênh chính thức.'}</p>
         </section>
       </div>} />
-    <aside className="scanner-boundary"><p>Không tự mở URL trong SMS. Không lưu nội dung trên trình duyệt. Khi engine chưa sẵn sàng, không có suy luận được thực hiện.</p></aside>
+    <aside className="scanner-boundary"><p>{agentMode === 'live' ? 'Trình duyệt của bạn không mở URL trong SMS; ở chế độ Live agent, worker SmishX tải URL trong sandbox cô lập.' : 'Không tự mở URL trong SMS.'} Không lưu nội dung trên trình duyệt. Khi engine chưa sẵn sàng, không có suy luận được thực hiện.</p></aside>
   </Container></div>
 }

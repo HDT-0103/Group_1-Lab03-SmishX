@@ -18,3 +18,12 @@ services:
         value: ""
       - key: RESEARCH_ARTIFACT_PATH
         value: ""
+      # SmishX: recorded-only by default. Replays the reviewed runs baked into the image.
+      - key: SMISHX_RECORDED_RUNS_PATH
+        value: /app/recorded_runs/smishx
+      # Optional live agent. Leave unset unless a stable HTTPS tunnel to the worker exists;
+      # then set BOTH in the Render dashboard (the token is a secret, never in Git).
+      # - key: SMISHX_WORKER_URL
+      #   sync: false
+      # - key: SMISHX_WORKER_TOKEN
+      #   sync: false

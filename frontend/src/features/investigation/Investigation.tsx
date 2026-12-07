@@ -6,6 +6,7 @@ import { Container } from '../../components/ui/Primitives'
 import { Disclosure } from '../../components/motion/Patterns'
 import { motionTokens } from '../../lib/motion'
 import { engineName } from '../scanner/model'
+import { ProvenanceBadge } from '../scanner/Results'
 import { clearInvestigation, contextLifetimeMs, readInvestigation } from './context'
 import type { InvestigationContext } from './context'
 import { evidenceStatus, evidenceTitle } from './model'
@@ -71,6 +72,7 @@ function Workspace({ context, onClear }: { context: InvestigationContext; onClea
     <section className="investigation-context" aria-label="Ngữ cảnh phản hồi">
       <div className="investigation-case-heading"><div><h2>{engineName(result.engine_id)}</h2><p>{result.prediction?.label ?? 'Không có prediction'}<span>{result.status === 'partial' ? 'Kết quả một phần' : 'Phản hồi hoàn tất'}</span></p></div>
         <button type="button" className="investigation-text-button" onClick={onClear}>Xóa ngữ cảnh</button></div>
+      <ProvenanceBadge provenance={result.provenance} />
       <dl className="investigation-case-metadata"><div><dt>Analysis ID</dt><dd>{result.analysis_id || 'Chưa được cung cấp'}</dd></div><div><dt>Engine version</dt><dd>{result.engine_version || 'Chưa được cung cấp'}</dd></div><div><dt>Thời gian xử lý</dt><dd>{result.latency_ms.toLocaleString('vi-VN', { maximumFractionDigits: 2 })} ms</dd></div></dl>
       {context.mode === 'compare' && <p className="investigation-context-note">Đang xem một engine của Compare. Các outcomes độc lập được giữ khi trở về Scanner{context.analysis.overall === 'partial' ? '; lần đối chiếu có kết quả một phần.' : '.'}</p>}
       <Disclosure title="Nội dung SMS đã phân tích"><p className="investigation-sms" dir="auto">{context.text}</p></Disclosure>

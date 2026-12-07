@@ -19,6 +19,24 @@ One Free Render Web Service builds the root [Dockerfile](../Dockerfile): Node 24
 | `ALLOWED_ORIGINS` | Empty; production rejects a nonempty CORS allowlist |
 | `RESEARCH_ARTIFACT_PATH` | Empty; no approved public release |
 | Provider/model keys | None; no live inference enabled |
+| `SMISHX_WORKER_URL`, `SMISHX_WORKER_TOKEN` | Unset by default (engine stays not-ready). Optional, server-only: the separately-run SmishX worker; https required off-host, never in the image or Git. See [ML_INTEGRATION](ML_INTEGRATION.md#p6b--smishx-worker-adapter) |
+| `SMISHX_RECORDED_RUNS_PATH` | `/app/recorded_runs/smishx` on Render (set in `render.yaml`): the reviewed recorded runs baked into the image. Unset in the Dockerfile, so a plain container stays not-ready |
+| `SMISHX_TIMEOUT_SECONDS`, `SMISHX_HEALTH_TTL_SECONDS` | 90 / 5 |
+
+### SmishX on Render (P6.B)
+
+**Packaged:** `backend/recorded_runs/smishx/*.json` (5 reviewed synthetic runs, JSON only, no screenshots) are copied into the image at `/app/recorded_runs/smishx`, root-owned and read-only (`.dockerignore` allowlist + one `COPY` in the Dockerfile). Verified by building the image and running it read-only, non-root, `--cap-drop ALL` with the variable below: `/api/v1/engines` reported `smishx-agent` `ready`/`recorded`, a recorded message replayed with `provenance.source: "recorded"`, and an unknown message returned 503 `MODEL_NOT_READY` ("no reviewed recorded run for this exact message"). Without the variable the same image answers 503 as before.
+
+| Variable | Required | Value |
+|---|---|---|
+| `SMISHX_RECORDED_RUNS_PATH` | Yes, for replay | `/app/recorded_runs/smishx` (already in `render.yaml`) |
+| `SMISHX_WORKER_URL` | No (live agent only) | HTTPS URL of a stable tunnel to the worker, no credentials/query; `http://` is rejected off loopback |
+| `SMISHX_WORKER_TOKEN` | With the URL | Same value as the worker's `WORKER_TOKEN`; set as a Render secret in the dashboard, never in Git or the image |
+| `SMISHX_TIMEOUT_SECONDS` / `SMISHX_HEALTH_TTL_SECONDS` | No | Defaults 90 / 5 |
+
+Recommended Free-tier setup is **recorded-only**: set nothing but `SMISHX_RECORDED_RUNS_PATH`. Free tunnels change URL on restart and the worker is a developer machine, so add the URL/token only while a worker is deliberately running; when it goes down the site falls back to replay by itself. Live mode sends visitors' SMS to the worker, Jina Reader and an LLM provider and makes the worker open the SMS URLs, so it needs the abuse/rate-limit/budget decisions required for any live inference first.
+
+**An already-created Render service does not pick up `render.yaml` automatically** (auto-deploy is off): add `SMISHX_RECORDED_RUNS_PATH` in the dashboard (**Environment**) or sync the Blueprint, then manually deploy the reviewed commit. Adding recorded runs later means committing reviewed JSON and redeploying; the files are not editable at runtime. Only commit runs a person has reviewed (synthetic SMS only).
 
 The [Blueprint](../render.yaml) records these settings. For manual creation, choose **New → Web Service**, connect `TruongSn/web-application-Vigurad`, choose the reviewed branch/commit and Docker, retain the root context, select **Free**, configure the health check/environment above, and leave the Docker Command empty to use image CMD. Do not create a separate static site, backend, database or disk. Never change to a paid plan to resolve a free-tier limit without Owner authorization.
 

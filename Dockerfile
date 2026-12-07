@@ -26,6 +26,7 @@ RUN groupadd --gid 10001 viguard \
     && useradd --uid 10001 --gid 10001 --no-create-home viguard
 COPY --from=dependencies /opt/venv /opt/venv
 COPY backend/app ./app
+COPY backend/recorded_runs/smishx ./recorded_runs/smishx
 COPY --from=frontend /build/frontend/dist ./frontend
 # Application/build files remain root-owned and read-only to the runtime user.
 USER 10001:10001

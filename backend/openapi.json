@@ -602,6 +602,16 @@
             },
             "type": "array",
             "title": "Warnings"
+          },
+          "provenance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Provenance"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,
@@ -715,7 +725,8 @@
             "type": "string",
             "enum": [
               "not_ready",
-              "live"
+              "live",
+              "recorded"
             ],
             "title": "Mode"
           },
@@ -1090,6 +1101,78 @@
           "taxonomy_version"
         ],
         "title": "Prediction"
+      },
+      "Provenance": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "live",
+              "recorded"
+            ],
+            "title": "Source"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "endpoint_host": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Endpoint Host"
+          },
+          "code_commit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code Commit"
+          },
+          "run_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run At"
+          },
+          "comparable_to_paper": {
+            "type": "boolean",
+            "title": "Comparable To Paper"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "source",
+          "model",
+          "endpoint_host",
+          "code_commit",
+          "run_at",
+          "comparable_to_paper"
+        ],
+        "title": "Provenance",
+        "description": "Where a result came from. Present only when the engine reports it (SmishX worker)."
       },
       "ResearchArtifact": {
         "properties": {

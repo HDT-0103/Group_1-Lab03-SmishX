@@ -5,6 +5,9 @@ import { engineIds, idsForMode, messageLimits, validComparison, validDiscovery, 
 import type { Mode, Outcome } from './model'
 import { clearInvestigation, readInvestigation } from '../investigation/context'
 
+// The SmishX agent runs real tools (redirects, WHOIS, page fetch, screenshot, several LLM calls).
+const agentTimeoutMs = 100_000
+
 type Connection = { status: 'checking' | 'disconnected'; engines: EngineInfo[] } | { status: 'connected'; engines: EngineInfo[] }
 type Analysis = { status: 'idle' | 'pending' | 'cancelled' } | { status: 'error'; code: ApiError['code'] } | { status: 'done'; overall: 'completed' | 'partial' | 'error'; outcomes: Outcome[] }
 
@@ -69,6 +72,7 @@ export function useScanner(resumeKey?: unknown) {
     const unavailable = outcomes.filter(item => item.status === 'error' && item.error.code === 'MODEL_NOT_READY').map(item => item.engine_id)
     if (!unavailable.length) return
     setConnection(current => ({ ...current, engines: current.engines.map(engine => unavailable.includes(engine.engine_id)
+      && engine.mode !== 'recorded'  // recorded replay stays available: a miss only means this message has no recording
       ? { ...engine, ready: false, mode: 'not_ready', reason: 'Engine vừa báo chưa sẵn sàng. Hãy kiểm tra lại trạng thái.' } : engine) }))
   }
   async function run() {
@@ -80,14 +84,14 @@ export function useScanner(resumeKey?: unknown) {
     setAnalysis({ status: 'pending' })
     try {
       if (mode === 'compare') {
-        const response = await api.compare({ text }, { signal: controller.signal })
+        const response = await api.compare({ text }, { signal: controller.signal, timeoutMs: agentTimeoutMs })
         if (controller.signal.aborted || current !== revision.current) return
         if (!validComparison(response)) throw new ApiError('INVALID_RESPONSE')
         markUnavailable(response.engines)
         setAnalysis({ status: 'done', overall: response.status, outcomes: response.engines })
       } else {
         const id = selectedIds[0]
-        const result = await api.analyze({ engine_id: id, text }, { signal: controller.signal })
+        const result = await api.analyze({ engine_id: id, text }, { signal: controller.signal, timeoutMs: id === 'smishx-agent' ? agentTimeoutMs : undefined })
         if (controller.signal.aborted || current !== revision.current) return
         if (!validResult(result, id)) throw new ApiError('INVALID_RESPONSE')
         setAnalysis({ status: 'done', overall: result.status, outcomes: [{ engine_id: id, status: result.status, result }] })

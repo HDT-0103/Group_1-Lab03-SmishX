@@ -12,6 +12,7 @@ export const modes: { id: Mode; label: string; description: string }[] = [
 // API v1 MessageRequest envelope; discovery may impose a smaller engine limit.
 export const messageLimits = { min: 1, max: 5000 } as const
 export const idsForMode = (mode: Mode): readonly EngineId[] => mode === 'compare' ? engineIds : [mode === 'quick' ? engineIds[0] : engineIds[1]]
+export const smishxLabelGloss: Record<string, string> = { legitimate: 'tin hợp lệ', phishing_or_spam: 'lừa đảo hoặc spam' }
 export const engineName = (id: string) => id === 'viguard-ml' ? 'ViGuard ML' : id === 'smishx-agent' ? 'SmishX Agent' : id
 
 export function validateMessage(text: string, max: number): string | null {
@@ -34,7 +35,7 @@ export function validDiscovery(value: unknown): value is EngineInfo[] {
       && nullableString(item.version) && nullableString(item.reason) && nullableString(item.taxonomy_version)
       && strings(item.labels) && strings(item.capabilities)
       && Number.isInteger(item.max_text_codepoints) && Number(item.max_text_codepoints) > 0
-      && ((item.ready === true && item.mode === 'live') || (item.ready === false && item.mode === 'not_ready')))
+      && ((item.ready === true && (item.mode === 'live' || item.mode === 'recorded')) || (item.ready === false && item.mode === 'not_ready')))
 }
 
 export function validResult(value: unknown, id: string): value is AnalysisResult {
@@ -48,6 +49,10 @@ export function validResult(value: unknown, id: string): value is AnalysisResult
   const explanation = value.explanation
   if (explanation !== null && (!object(explanation) || typeof explanation.summary !== 'string'
     || !strings(explanation.advice) || typeof explanation.method !== 'string')) return false
+  const provenance = value.provenance
+  if (provenance !== undefined && provenance !== null && (!object(provenance) || !['live', 'recorded'].includes(String(provenance.source))
+    || !nullableString(provenance.model) || !nullableString(provenance.endpoint_host) || !nullableString(provenance.code_commit)
+    || !nullableString(provenance.run_at) || typeof provenance.comparable_to_paper !== 'boolean')) return false
   if (!Array.isArray(value.evidence) || !value.evidence.every(item => object(item)
     && strings([item.id, item.kind, item.source]) && ['available', 'unavailable', 'error'].includes(String(item.status)) && nullableString(item.summary))) return false
   return Array.isArray(value.execution_trace) && value.execution_trace.every(item => object(item)

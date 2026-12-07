@@ -49,7 +49,7 @@ Python versions are pinned in two files: `backend/requirements.txt` (dev) and `r
 
 Request path: React → same-origin `/api/v1` → `main.py` (`create_app`) → `AnalysisService` → `EngineRegistry` → one adapter per engine.
 
-- **Both engine adapters are deliberately not ready** (`engines.py`) and return `503 MODEL_NOT_READY`. Health 200 says nothing about model readiness. Real integration is blocked on research handoff (`docs/ML_INTEGRATION.md`); an env var or dropped-in file must not make an engine ready.
+- **Both engine adapters are not ready by default** (`engines.py`) and return `503 MODEL_NOT_READY`. Health 200 says nothing about model readiness. One Owner-approved exception: `smishx-agent` is served by `SmishXWorkerEngine` (`smishx_worker.py`) only when `SMISHX_WORKER_URL`/`SMISHX_RECORDED_RUNS_PATH` is set, forwarding to the separate SmishX worker or replaying reviewed recorded runs (see `docs/ML_INTEGRATION.md#p6b--smishx-worker-adapter`). Results carry `provenance`; never present them as comparable to the paper. ViGuard ML stays not-ready: an env var or dropped-in file must not make it ready.
 - Compare runs both engines independently and keeps separate results or errors. Their taxonomies are never merged, mapped or ensembled. A 503 from `/compare` carries a `CompareResponse` body, not an `ErrorResponse`.
 - `create_app(settings, registry)` accepts injected settings and engines, which is how tests substitute test-only engines.
 - Errors are raised as `ServiceError` with fixed codes. Request input and exception messages are never echoed or logged, since they may contain SMS text or secrets.

@@ -166,6 +166,7 @@ export interface components {
             latency_ms: number;
             /** Warnings */
             warnings: string[];
+            provenance?: components["schemas"]["Provenance"] | null;
         };
         /** CompareResponse */
         CompareResponse: {
@@ -202,7 +203,7 @@ export interface components {
              * Mode
              * @enum {string}
              */
-            mode: "not_ready" | "live";
+            mode: "not_ready" | "live" | "recorded";
             /** Reason */
             reason: string | null;
             /** Capabilities */
@@ -326,6 +327,27 @@ export interface components {
             } | null;
             /** Taxonomy Version */
             taxonomy_version: string;
+        };
+        /**
+         * Provenance
+         * @description Where a result came from. Present only when the engine reports it (SmishX worker).
+         */
+        Provenance: {
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "live" | "recorded";
+            /** Model */
+            model: string | null;
+            /** Endpoint Host */
+            endpoint_host: string | null;
+            /** Code Commit */
+            code_commit: string | null;
+            /** Run At */
+            run_at: string | null;
+            /** Comparable To Paper */
+            comparable_to_paper: boolean;
         };
         /** ResearchArtifact */
         ResearchArtifact: {

@@ -17,6 +17,21 @@ Research now reads `RESEARCH_ARTIFACT_PATH/{viguard|lab03}/research.json` using 
 
 Tests contain clearly named test-only engines and transport fixtures. They are never imported/registered by the production application. No live inference has been verified. Academic scope gate remains **OPEN**.
 
+## P6.B — SmishX worker adapter
+
+**Status: IMPLEMENTED on branch `feat/smishx-worker-adapter`, awaiting Technical Lead review. Owner-requested exception to "an env var cannot make an engine ready" for `smishx-agent` only; ViGuard ML is untouched and still not-ready. Not ACCEPTED; academic gate stays OPEN.**
+
+`SmishXWorkerEngine` ([smishx_worker.py](../backend/app/smishx_worker.py)) replaces the not-ready adapter **only** when `SMISHX_WORKER_URL` (+ `SMISHX_WORKER_TOKEN`) or `SMISHX_RECORDED_RUNS_PATH` is set. The worker (repo SmishX-Code, branch `live-worker`) runs the paper pipeline with a non-GPT-4o model, so every result carries `comparable_to_paper=false`.
+
+- **Mapping (no invented data):** worker `verdict.label` → `prediction.label` (null if absent; `scores` always null); evidence `ok/failed/skipped` → `available/error/unavailable`; steps `ok/failed/skipped` → `completed/failed/skipped` (`timeout` only when the worker's own summary says it timed out); step ids `step-N` are positional identifiers, no step is added; worker deviations become `warnings`.
+- **Readiness:** `GET /health` with the token, cached `SMISHX_HEALTH_TTL_SECONDS` (default 5 s), refreshed in a background thread after the first probe so an unreachable worker never stalls the event loop. A reachable worker with a wrong token counts as not ready.
+- **Errors (no auto retry):** worker down → replay if recorded, else 503 `MODEL_NOT_READY`; timeout → 504; worker 401/5xx/502/malformed → 502 `UPSTREAM_FAILURE`; worker busy → 429; SMS over 1,000 codepoints → 422 before any call. The SmishX per-engine timeout is `SMISHX_TIMEOUT_SECONDS` (default 90 s), longer than the global 30 s because real tools run; the frontend waits 100 s for Deep/Compare.
+- **Recorded runs:** JSON files from the worker's `--record` mode (`{sms, approved_by_user: true, result}`); invalid, unapproved, failed or label-less files are skipped. Replay needs the SHA-256 of the **exact** message text (no trimming or case folding); only the hash is kept in memory. Live is preferred whenever the worker is up. An unknown message gets 503 `MODEL_NOT_READY` with "no reviewed recorded run for this exact message"; nothing is fabricated. Five reviewed synthetic runs (committed JSON only, no screenshots) are in `backend/recorded_runs/smishx/`; the Scanner demo buttons are byte-identical to them (test-enforced).
+- **Privacy:** live mode sends the SMS to the worker, Jina Reader and the worker's LLM provider, and the worker opens the SMS URLs in its sandbox. The Scanner states this before the user submits; use synthetic or non-sensitive text. The web backend never logs the SMS or the token, never follows worker redirects, and refuses `http://` workers off loopback.
+- **Known limits:** the worker allows one analysis at a time (a second request gets 429); free LLM tiers can answer 429 mid-run, which shows as a failed step; recorded runs are baked into the image (read-only) and change only by redeploying, see [DEPLOYMENT](DEPLOYMENT.md#smishx-on-render-p6b); the worker's English warnings are shown as received; mapped labels are the worker's binary category, not the paper's taxonomy.
+
+Tests: [test_smishx_worker.py](../backend/tests/test_smishx_worker.py) (mock worker is a real local HTTP server, test-only) and `frontend/tests/smishx-worker.spec.ts` (TEST ONLY transport fixtures).
+
 ## Pre-integration handoff checklist — P7.1 / partial P7.2
 
 Both handoffs are **PENDING**. Website polish does not enable an adapter or authorize Phase 6. Each research owner supplies a reviewed release with version/commit, integrity information, permissions and reproducible instructions:

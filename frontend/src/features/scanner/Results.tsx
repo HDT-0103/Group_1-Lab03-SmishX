@@ -2,8 +2,8 @@ import { m, useReducedMotion } from 'motion/react'
 import { Check, CircleAlert, Diamond, Minus } from 'lucide-react'
 import { Disclosure } from '../../components/motion/Patterns'
 import { motionTokens } from '../../lib/motion'
-import type { ApiError, EngineInfo } from '../../lib/api/client'
-import { engineName } from './model'
+import type { AnalysisResult, ApiError, EngineInfo } from '../../lib/api/client'
+import { engineName, smishxLabelGloss } from './model'
 import type { Outcome } from './model'
 
 const errorCopy: Record<ApiError['code'], { title: string; detail: string }> = {
@@ -23,22 +23,36 @@ const errorCopy: Record<ApiError['code'], { title: string; detail: string }> = {
   ARTIFACT_INVALID: { title: 'Artifact chưa hợp lệ', detail: 'Chưa thể sử dụng artifact từ engine. Hãy kiểm tra lại trạng thái.' },
 }
 
-export function ErrorState({ code }: { code: ApiError['code'] }) {
-  const copy = errorCopy[code] ?? errorCopy.INVALID_RESPONSE
+const recordedMissCopy = { title: 'Chưa có kết quả recorded cho tin này', detail: 'Worker live đang offline và chỉ phát lại được những tin đã ghi và duyệt, khớp chính xác từng ký tự. Hệ thống không tự tạo kết quả. Hãy thử một ca demo có sẵn hoặc bật worker.' }
+
+export function ErrorState({ code, recordedMiss = false }: { code: ApiError['code']; recordedMiss?: boolean }) {
+  const copy = code === 'MODEL_NOT_READY' && recordedMiss ? recordedMissCopy : errorCopy[code] ?? errorCopy.INVALID_RESPONSE
   return <div className="scanner-message scanner-error"><CircleAlert size={20} aria-hidden="true" /><div><h3>{copy.title}</h3><p>{copy.detail}</p></div></div>
+}
+
+export function ProvenanceBadge({ provenance }: { provenance: AnalysisResult['provenance'] }) {
+  if (!provenance) return null
+  const when = provenance.run_at && !Number.isNaN(Date.parse(provenance.run_at)) ? new Date(provenance.run_at).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' }) : provenance.run_at
+  const recorded = provenance.source === 'recorded'
+  return <div className="result-provenance" data-testid="provenance" data-source={provenance.source}>
+    <p><span className={`provenance-badge ${provenance.source}`}>{recorded ? 'Recorded run' : 'Live agent'}</span>
+      <span className="provenance-detail">{recorded ? `Phát lại bản ghi${provenance.model ? ` · ${provenance.model}` : ''}${when ? ` · ghi ngày ${when}` : ''}` : `Chạy trực tiếp${provenance.model ? ` · ${provenance.model}` : ''}${when ? ` · ${when}` : ''}`}</span></p>
+    {recorded && <p>Đây là kết quả của một lần chạy thật trước đó, không phải phân tích mới.</p>}
+    {!provenance.comparable_to_paper && <p>Model khác GPT-4o, không so sánh trực tiếp với paper.</p>}
+  </div>
 }
 
 export function EngineAvailability({ engine, id }: { engine?: EngineInfo; id: string }) {
   return <div className="scanner-availability" data-testid={`availability-${id}`}>
-    <div><h3>{engineName(id)}</h3><span className="scanner-engine-state"><span aria-hidden="true" className={`engine-dot ${engine?.ready ? 'ready' : ''}`} />{!engine ? 'Chưa xác định' : engine.ready ? 'Sẵn sàng' : 'Chưa sẵn sàng'}</span></div>
-    {engine && !engine.ready && <p>{engine.reason || 'Engine chưa cung cấp lý do. Hãy kiểm tra lại trạng thái.'}</p>}
+    <div><h3>{engineName(id)}</h3><span className="scanner-engine-state"><span aria-hidden="true" className={`engine-dot ${engine?.ready ? 'ready' : ''}`} />{!engine ? 'Chưa xác định' : engine.mode === 'recorded' ? 'Worker offline · chỉ phát lại bản ghi' : engine.ready ? engine.mode === 'live' && id === 'smishx-agent' ? 'Sẵn sàng · Live agent' : 'Sẵn sàng' : 'Chưa sẵn sàng'}</span></div>
+    {engine && (!engine.ready || engine.mode === 'recorded') && <p>{engine.reason || 'Engine chưa cung cấp lý do. Hãy kiểm tra lại trạng thái.'}</p>}
   </div>
 }
 
 export function EngineOutcome({ outcome, engine, onInvestigate }: { outcome: Outcome; engine?: EngineInfo; onInvestigate?: () => void }) {
   const reduced = useReducedMotion()
   if (outcome.status === 'error') return <article className="engine-result" data-testid={`result-${outcome.engine_id}`}>
-    <h3 className="result-engine-name">{engineName(outcome.engine_id)}</h3><ErrorState code={outcome.error.code} />
+    <h3 className="result-engine-name">{engineName(outcome.engine_id)}</h3><ErrorState code={outcome.error.code} recordedMiss={engine?.mode === 'recorded'} />
   </article>
   const result = outcome.result
   const label = result.prediction?.label
@@ -48,8 +62,10 @@ export function EngineOutcome({ outcome, engine, onInvestigate }: { outcome: Out
   const scores = result.prediction?.scores
   return <m.article className="engine-result" data-testid={`result-${outcome.engine_id}`} initial={reduced ? false : { opacity: .7, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduced ? 0 : motionTokens.duration.normal, ease: motionTokens.easing.out }}>
     <h3 className="result-engine-name">{engineName(outcome.engine_id)}</h3>
+    <ProvenanceBadge provenance={result.provenance} />
     <p className="result-label-caption">{outcome.engine_id === 'viguard-ml' ? 'Phân loại từ engine' : 'Kết luận từ engine'}</p>
     <p className={`result-verdict ${tone}`}><Icon size={24} aria-hidden="true" />{label ?? 'Chưa có kết luận'}</p>
+    {outcome.engine_id === 'smishx-agent' && label && smishxLabelGloss[label] && <p className="result-label-gloss">Nhãn gốc của worker, nghĩa là {smishxLabelGloss[label]}.</p>}
     {outcome.status === 'partial' && <p className="result-partial">Kết quả một phần</p>}
     {!result.prediction && <p>Engine không cung cấp prediction cho lần phân tích này.</p>}
     {result.explanation ? <div className="result-explanation"><p>{result.explanation.summary}</p>
@@ -66,6 +82,7 @@ export function EngineOutcome({ outcome, engine, onInvestigate }: { outcome: Out
     {onInvestigate && <button type="button" className="button secondary mt-6" onClick={onInvestigate}>Mở Investigation<span className="scanner-announcer"> — {engineName(result.engine_id)}</span></button>}
     <Disclosure title="Chi tiết phản hồi"><dl className="result-metadata">
       <div><dt>Engine version</dt><dd>{result.engine_version}</dd></div>
+      {result.provenance?.endpoint_host && <div><dt>Endpoint LLM</dt><dd>{result.provenance.endpoint_host}</dd></div>}
       {result.prediction && <div><dt>Taxonomy</dt><dd>{result.prediction.taxonomy_version}</dd></div>}
       <div><dt>Analysis ID</dt><dd>{result.analysis_id}</dd></div>
       <div><dt>Thời gian xử lý</dt><dd>{result.latency_ms.toLocaleString('vi-VN', { maximumFractionDigits: 2 })} ms</dd></div>
