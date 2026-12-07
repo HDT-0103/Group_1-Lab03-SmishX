@@ -125,3 +125,4 @@ evidence_collect.log
 
 # worker: staged (not yet reviewed) recordings
 recorded_runs/staging/
+recorded_runs_*/staging/

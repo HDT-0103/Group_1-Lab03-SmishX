@@ -23,8 +23,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 CASES = ROOT / "worker" / "demo_cases.json"
-OUT = ROOT / "recorded_runs"
-STAGING = OUT / "staging"
+# RECORD_OUT / RECORD_STAGING let a different model be recorded without touching earlier runs
+OUT = Path(os.getenv("RECORD_OUT") or ROOT / "recorded_runs")
+STAGING = Path(os.getenv("RECORD_STAGING") or OUT / "staging")
 QUOTA_REASON = "RateLimitError"
 SENSITIVE = [
     (re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+"), "e-mail address"),
