@@ -1,0 +1,27 @@
+# docker compose up --build        (reads worker/.env; copy worker/config.example.env first)
+# Expose it to the web app through a tunnel; do not publish the port on a public interface.
+services:
+  worker:
+    build:
+      context: .
+      dockerfile: worker/Dockerfile
+      args:
+        GIT_COMMIT: ${GIT_COMMIT:-unknown}
+    env_file: worker/.env
+    ports:
+      - "127.0.0.1:8099:8099"
+    # Chrome runs with --no-sandbox INSIDE this container, so the container is the sandbox:
+    read_only: true
+    tmpfs:
+      - /tmp:size=256m,mode=1777
+      - /home/worker:size=64m,uid=10001
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 256
+    mem_limit: 2g
+    cpus: 2
+    shm_size: 512m
+    volumes:
+      - ./recorded_runs:/app/recorded_runs   # only written when started with --record
+    restart: unless-stopped

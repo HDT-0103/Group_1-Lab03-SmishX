@@ -1,0 +1,12 @@
+**/node_modules
+.git
+.env
+worker/.env
+data
+kaggle
+UserStudy
+docs
+experiments
+recorded_runs
+output
+analysis_output
