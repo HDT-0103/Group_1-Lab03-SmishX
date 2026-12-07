@@ -9,9 +9,9 @@
       "is_malicious": false,
       "confidence": null,
       "brand_impersonated": null,
-      "explanation": "Casual conversation between acquaintances confirming dinner plans.",
-      "user_explanation": "This text message is completely safe and is not a phishing attempt. It is just a friendly, casual conversation between acquaintances confirming plans to meet for dinner. You do not need to worry about this message, as it contains no suspicious links or urgent demands.",
-      "advice": "non"
+      "explanation": "Personal conversation about dinner plans between acquaintances.",
+      "user_explanation": "This text message is completely safe and is not a phishing attempt. It is just a friendly, casual message from someone confirming your dinner plans for tonight. You do not need to worry, as there are no strange links or urgent demands for personal information.",
+      "advice": null
     },
     "steps": [
       {
@@ -19,7 +19,7 @@
         "source": "llm",
         "status": "ok",
         "summary": "0 URL(s), 0 brand(s) extracted",
-        "latency_ms": 538,
+        "latency_ms": 793,
         "evidence_ids": [
           "ev1"
         ]
@@ -29,7 +29,7 @@
         "source": "llm",
         "status": "ok",
         "summary": "model returned a decision with explanation",
-        "latency_ms": 700,
+        "latency_ms": 771,
         "evidence_ids": [
           "ev2"
         ]
@@ -39,7 +39,7 @@
         "source": "llm",
         "status": "ok",
         "summary": "user-friendly explanation generated",
-        "latency_ms": 522,
+        "latency_ms": 720,
         "evidence_ids": []
       }
     ],
@@ -60,12 +60,12 @@
       }
     ],
     "metadata": {
-      "run_id": "32f9410ca5da",
+      "run_id": "f199cc86ed86",
       "model": "gemini-3.5-flash-lite",
       "endpoint_host": "generativelanguage.googleapis.com",
-      "code_commit": "0feba8881c94",
-      "timestamp_utc": "2026-12-07T02:53:40Z",
-      "total_latency_ms": 1789,
+      "code_commit": "a230f8d4a01a",
+      "timestamp_utc": "2026-12-07T02:58:04Z",
+      "total_latency_ms": 2308,
       "params": {
         "max_urls": 3,
         "max_redirects": 5,

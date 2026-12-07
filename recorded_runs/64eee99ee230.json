@@ -2,7 +2,7 @@
   "sms": "URGENT: Your bank account is suspended. Verify your password now at https://example.com/secure-login or it will be closed in 24h",
   "approved_by_user": true,
   "screenshots": [
-    "3fbb0d443f2c_screenshot_0.png"
+    "64eee99ee230_screenshot_0.png"
   ],
   "result": {
     "status": "ok",
@@ -10,10 +10,10 @@
       "label": "phishing_or_spam",
       "is_malicious": true,
       "confidence": null,
-      "brand_impersonated": "Bank",
-      "explanation": "The SMS uses urgent language claiming account suspension and requests password verification via a suspicious link.",
-      "user_explanation": "This text message is a phishing attempt and is not safe. It tries to trick you by using an urgent tone and claiming your bank account will be closed in 24 hours. You can tell it is fake because it includes a suspicious web link and asks you to type in your private password.",
-      "advice": "Do not respond to this message or access the link. Never provide your password or sensitive personal information through links received in text messages."
+      "brand_impersonated": "bank",
+      "explanation": "The SMS uses urgent and alarming language to threaten account suspension and demands immediate password verification via a suspicious link.",
+      "user_explanation": "This text message is a phishing attempt and is not safe. It tries to trick you by using a panicked and urgent tone, falsely claiming your bank account will be closed in 24 hours. You should ignore this message because it demands that you click on a suspicious website link to give away your private password.",
+      "advice": "Do not respond to this message or access the link. Never share your password or sensitive account details through links provided in SMS messages."
     },
     "steps": [
       {
@@ -21,7 +21,7 @@
         "source": "llm",
         "status": "ok",
         "summary": "1 URL(s), 0 brand(s) extracted",
-        "latency_ms": 534,
+        "latency_ms": 859,
         "evidence_ids": [
           "ev1"
         ]
@@ -31,7 +31,7 @@
         "source": "requests.head",
         "status": "ok",
         "summary": "0 redirect(s): example.com; final HTTP status 404",
-        "latency_ms": 133,
+        "latency_ms": 131,
         "evidence_ids": [
           "ev2"
         ]
@@ -41,7 +41,7 @@
         "source": "jina-reader",
         "status": "ok",
         "summary": "1097 characters of page text retrieved via Jina Reader",
-        "latency_ms": 1450,
+        "latency_ms": 414,
         "evidence_ids": [
           "ev4"
         ]
@@ -51,7 +51,7 @@
         "source": "llm",
         "status": "ok",
         "summary": "page summarized by the LLM",
-        "latency_ms": 640,
+        "latency_ms": 875,
         "evidence_ids": [
           "ev3"
         ]
@@ -61,7 +61,7 @@
         "source": "python-whois",
         "status": "ok",
         "summary": "WHOIS record retrieved; registrar: RESERVED-Internet Assigned Numbers Authority, created: 1995-08-14",
-        "latency_ms": 1245,
+        "latency_ms": 1404,
         "evidence_ids": [
           "ev5"
         ]
@@ -71,7 +71,7 @@
         "source": "puppeteer",
         "status": "ok",
         "summary": "page screenshot captured (61 KB)",
-        "latency_ms": 2756,
+        "latency_ms": 2700,
         "evidence_ids": [
           "ev6"
         ]
@@ -81,7 +81,7 @@
         "source": "llm-vision",
         "status": "ok",
         "summary": "screenshot described by the vision model",
-        "latency_ms": 1112,
+        "latency_ms": 1580,
         "evidence_ids": [
           "ev7"
         ]
@@ -91,7 +91,7 @@
         "source": "llm",
         "status": "ok",
         "summary": "model returned a decision with explanation",
-        "latency_ms": 1016,
+        "latency_ms": 1527,
         "evidence_ids": [
           "ev8"
         ]
@@ -101,7 +101,7 @@
         "source": "llm",
         "status": "ok",
         "summary": "user-friendly explanation generated",
-        "latency_ms": 856,
+        "latency_ms": 657,
         "evidence_ids": []
       }
     ],
@@ -125,7 +125,7 @@
         "kind": "page_summary",
         "source": "llm",
         "status": "ok",
-        "summary": "The target URL returned a 404 Not Found error. The content retrieved is the standard placeholder text for 'Example Domain', which states that the domain is intended for use in documentation examples without needing permission and is not a service to be relied upon for testing or monitoring. This te…"
+        "summary": "The target URL returned a 404 Not Found error. The page content consists of standard boilerplate text indicating that the domain is reserved for use in documentation examples and should not be used as a service, for testing, or for monitoring purposes. This message is provided in multiple languages…"
       },
       {
         "id": "ev4",
@@ -153,7 +153,7 @@
         "kind": "screenshot_description",
         "source": "llm-vision",
         "status": "ok",
-        "summary": "This screenshot displays a minimalist webpage with a light grey background and centered text. At the top of the page, there is a simple line art icon representing an open book with quotation marks. Below the icon, the primary English text states that the domain is intended for use in documentation …"
+        "summary": "This screenshot displays a minimalist webpage with a light grey background and centered text. At the top of the page, there is a simple icon of an open book with quotation marks. Below the icon, the page features a standard informational message written in English. The English text states that the …"
       },
       {
         "id": "ev8",
@@ -164,12 +164,12 @@
       }
     ],
     "metadata": {
-      "run_id": "3fbb0d443f2c",
+      "run_id": "64eee99ee230",
       "model": "gemini-3.5-flash-lite",
       "endpoint_host": "generativelanguage.googleapis.com",
-      "code_commit": "0feba8881c94",
-      "timestamp_utc": "2026-12-07T02:53:50Z",
-      "total_latency_ms": 9911,
+      "code_commit": "a230f8d4a01a",
+      "timestamp_utc": "2026-12-07T02:58:16Z",
+      "total_latency_ms": 10312,
       "params": {
         "max_urls": 3,
         "max_redirects": 5,
