@@ -1,0 +1,198 @@
+{
+  "sms": "Your package could not be delivered. Reschedule here: https://example.org/r/7fQx",
+  "approved_by_user": true,
+  "screenshots": [],
+  "result": {
+    "status": "ok",
+    "verdict": {
+      "label": "phishing_or_spam",
+      "is_malicious": true,
+      "confidence": null,
+      "brand_impersonated": null,
+      "explanation": "The SMS uses a fake package delivery notification containing a non-functional link that leads to a documentation placeholder page.",
+      "user_explanation": "This text message is a phishing attempt and is not safe. It uses a fake package delivery notice to trick you into clicking a link. You can tell it is a scam because it includes an urgent warning about an undelivered package paired with a broken website link that does not belong to any real delivery company.",
+      "advice": "Do not respond to this message or access the link."
+    },
+    "steps": [
+      {
+        "name": "extract_urls_brands",
+        "source": "llm",
+        "status": "ok",
+        "summary": "1 URL(s), 0 brand(s) extracted",
+        "latency_ms": 561,
+        "evidence_ids": [
+          "ev1"
+        ]
+      },
+      {
+        "name": "redirect_chain",
+        "source": "requests.head",
+        "status": "ok",
+        "summary": "0 redirect(s): example.org; final HTTP status 404",
+        "latency_ms": 126,
+        "evidence_ids": [
+          "ev2"
+        ]
+      },
+      {
+        "name": "page_text",
+        "source": "jina-reader",
+        "status": "ok",
+        "summary": "1091 characters of page text retrieved via Jina Reader",
+        "latency_ms": 1087,
+        "evidence_ids": [
+          "ev4"
+        ]
+      },
+      {
+        "name": "page_summary",
+        "source": "llm",
+        "status": "ok",
+        "summary": "page summarized by the LLM",
+        "latency_ms": 781,
+        "evidence_ids": [
+          "ev3"
+        ]
+      },
+      {
+        "name": "domain_info",
+        "source": "python-whois",
+        "status": "ok",
+        "summary": "WHOIS record retrieved; registrar: ICANN, created: 1995-08-31",
+        "latency_ms": 1137,
+        "evidence_ids": [
+          "ev5"
+        ]
+      },
+      {
+        "name": "screenshot_capture",
+        "source": "puppeteer",
+        "status": "ok",
+        "summary": "page screenshot captured (61 KB)",
+        "latency_ms": 2701,
+        "evidence_ids": [
+          "ev6"
+        ]
+      },
+      {
+        "name": "screenshot_description",
+        "source": "llm-vision",
+        "status": "ok",
+        "summary": "screenshot described by the vision model",
+        "latency_ms": 1315,
+        "evidence_ids": [
+          "ev7"
+        ]
+      },
+      {
+        "name": "final_decision",
+        "source": "llm",
+        "status": "ok",
+        "summary": "model returned a decision with explanation",
+        "latency_ms": 1054,
+        "evidence_ids": [
+          "ev8"
+        ]
+      },
+      {
+        "name": "user_explanation",
+        "source": "llm",
+        "status": "ok",
+        "summary": "user-friendly explanation generated",
+        "latency_ms": 618,
+        "evidence_ids": []
+      }
+    ],
+    "evidence": [
+      {
+        "id": "ev1",
+        "kind": "sms_extraction",
+        "source": "llm",
+        "status": "ok",
+        "summary": "1 URL(s), 0 brand(s) extracted"
+      },
+      {
+        "id": "ev2",
+        "kind": "redirect_chain",
+        "source": "requests.head",
+        "status": "ok",
+        "summary": "0 redirect(s): example.org; final HTTP status 404"
+      },
+      {
+        "id": "ev3",
+        "kind": "page_summary",
+        "source": "llm",
+        "status": "ok",
+        "summary": "The target URL returned a 404 Not Found error. The available content on the page explains that the domain is reserved for use in documentation examples without requiring permission and is not a service intended for testing or monitoring purposes. This information is provided in multiple languages i…"
+      },
+      {
+        "id": "ev4",
+        "kind": "page_text",
+        "source": "jina-reader",
+        "status": "ok",
+        "summary": "1091 characters of page text retrieved via Jina Reader"
+      },
+      {
+        "id": "ev5",
+        "kind": "domain_info",
+        "source": "python-whois",
+        "status": "ok",
+        "summary": "WHOIS record retrieved; registrar: ICANN, created: 1995-08-31"
+      },
+      {
+        "id": "ev6",
+        "kind": "screenshot",
+        "source": "puppeteer",
+        "status": "ok",
+        "summary": "page screenshot captured (61 KB)"
+      },
+      {
+        "id": "ev7",
+        "kind": "screenshot_description",
+        "source": "llm-vision",
+        "status": "ok",
+        "summary": "This screenshot displays a minimalist webpage with a light grey background and centered text. At the top of the page, there is a simple line-art icon of an open book with quotation marks. Below the icon, the page features a standard informational message written in multiple languages, including Eng…"
+      },
+      {
+        "id": "ev8",
+        "kind": "verdict",
+        "source": "llm",
+        "status": "ok",
+        "summary": "model returned a decision with explanation"
+      }
+    ],
+    "metadata": {
+      "run_id": "4d2276d5b5bd",
+      "model": "gemini-3.5-flash-lite",
+      "endpoint_host": "generativelanguage.googleapis.com",
+      "code_commit": "b2ce303487e8",
+      "timestamp_utc": "2026-12-07T03:54:49Z",
+      "total_latency_ms": 9541,
+      "params": {
+        "max_urls": 3,
+        "max_redirects": 5,
+        "http_timeout_s": 10.0,
+        "llm_timeout_s": 60.0,
+        "whois_timeout_s": 15.0,
+        "screenshot_timeout_s": 90.0,
+        "analysis_deadline_s": 300.0,
+        "has_jina_key": false,
+        "has_google_key": false
+      },
+      "deviations": [
+        "LLM is 'gemini-3.5-flash-lite' via generativelanguage.googleapis.com, not GPT-4o: results are NOT directly comparable with the paper.",
+        "Prompts, pipeline order and decision logic are those of main.py (branch Tri_Test_Models, unmodified); that branch retries LLM calls up to 3 times, the last one without JSON mode.",
+        "Redirect chain/URL expansion follow redirects manually (max 5 hops, 10.0s timeout per request) with SSRF validation of every hop; the paper code follows redirects without these limits.",
+        "Screenshots use worker/crawler_safe.js (same crawlee launchPuppeteer) with request interception, download denial and a page-height cap, instead of crawler.js; images are downscaled by main._fit_image before the vision call.",
+        "Per-tool timeouts, max 3 URLs per SMS, SMS limited to 1000 characters, overall deadline 300.0s.",
+        "No Jina API key: Jina Reader called anonymously (lower rate limit).",
+        "Brand search skipped (no Google key): the final prompt receives an empty result list for the brand-domain search, unlike the paper.",
+        "The pipeline outputs no confidence score; confidence is null."
+      ],
+      "comparable_to_paper": false,
+      "llm_calls": 5,
+      "llm_errors": []
+    },
+    "error": null
+  }
+}

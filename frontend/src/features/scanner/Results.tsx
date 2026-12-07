@@ -4,6 +4,7 @@ import { Disclosure } from '../../components/motion/Patterns'
 import { motionTokens } from '../../lib/motion'
 import type { AnalysisResult, ApiError, EngineInfo } from '../../lib/api/client'
 import { engineName, smishxLabelGloss } from './model'
+import type { SmishxDemo } from './smishxDemo'
 import type { Outcome } from './model'
 
 const errorCopy: Record<ApiError['code'], { title: string; detail: string }> = {
@@ -49,7 +50,13 @@ export function EngineAvailability({ engine, id }: { engine?: EngineInfo; id: st
   </div>
 }
 
-export function EngineOutcome({ outcome, engine, onInvestigate }: { outcome: Outcome; engine?: EngineInfo; onInvestigate?: () => void }) {
+function DemoCheck({ demo, label }: { demo: SmishxDemo; label: string }) {
+  const match = label === demo.expectedLabel
+  return <p className="result-demo-check" data-testid="demo-check" data-match={match}>Ca demo: nhóm kỳ vọng <strong>{demo.expectedLabel}</strong>, model trả <strong>{label}</strong> ({match ? 'khớp' : 'lệch'}).{' '}
+    Nhãn kỳ vọng do nhóm soạn, chỉ để minh họa, không phải ground truth.{demo.outsidePaper ? ' Ca tiếng Việt là thử nghiệm ngoài paper.' : ''}</p>
+}
+
+export function EngineOutcome({ outcome, engine, demo, onInvestigate }: { outcome: Outcome; engine?: EngineInfo; demo?: SmishxDemo; onInvestigate?: () => void }) {
   const reduced = useReducedMotion()
   if (outcome.status === 'error') return <article className="engine-result" data-testid={`result-${outcome.engine_id}`}>
     <h3 className="result-engine-name">{engineName(outcome.engine_id)}</h3><ErrorState code={outcome.error.code} recordedMiss={engine?.mode === 'recorded'} />
@@ -66,6 +73,7 @@ export function EngineOutcome({ outcome, engine, onInvestigate }: { outcome: Out
     <p className="result-label-caption">{outcome.engine_id === 'viguard-ml' ? 'Phân loại từ engine' : 'Kết luận từ engine'}</p>
     <p className={`result-verdict ${tone}`}><Icon size={24} aria-hidden="true" />{label ?? 'Chưa có kết luận'}</p>
     {outcome.engine_id === 'smishx-agent' && label && smishxLabelGloss[label] && <p className="result-label-gloss">Nhãn gốc của worker, nghĩa là {smishxLabelGloss[label]}.</p>}
+    {demo && label && <DemoCheck demo={demo} label={label} />}
     {outcome.status === 'partial' && <p className="result-partial">Kết quả một phần</p>}
     {!result.prediction && <p>Engine không cung cấp prediction cho lần phân tích này.</p>}
     {result.explanation ? <div className="result-explanation"><p>{result.explanation.summary}</p>

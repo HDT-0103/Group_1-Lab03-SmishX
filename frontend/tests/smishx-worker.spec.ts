@@ -110,6 +110,45 @@ test('TEST ONLY invalid provenance in a response is rejected, not rendered', asy
 test('demo samples are byte-identical to the committed reviewed recorded runs', async () => {
   const directory = join(process.cwd(), '..', 'backend', 'recorded_runs', 'smishx')
   const recorded = new Set<string>()
-  for (const name of (await readdir(directory)).filter(file => file.endsWith('.json'))) recorded.add(JSON.parse(await readFile(join(directory, name), 'utf8')).sms)
+  for (const name of (await readdir(directory)).filter(file => file.endsWith('.json') && file !== 'manifest.json')) recorded.add(JSON.parse(await readFile(join(directory, name), 'utf8')).sms)
   for (const demo of smishxDemos) expect(recorded.has(demo.text), demo.name).toBe(true)
+  expect(smishxDemos.length).toBe(recorded.size)
+})
+
+test('TEST ONLY demo list is grouped, tags agree/disagree with the team label and says it is not ground truth', async ({ page }) => {
+  await mock(page, 'recorded')
+  await openDeep(page)
+  await expect(page.getByRole('group', { name: /Tiếng Anh/ })).toBeVisible()
+  await expect(page.getByRole('group', { name: /Tiếng Việt.*ngoài paper/ })).toBeVisible()
+  await expect(page.locator('.scanner-demos button')).toHaveCount(smishxDemos.length)
+  await expect(page.getByText(/không phải ground truth/).first()).toBeVisible()
+  const tags = await page.locator('.scanner-demos .demo-tag').allInnerTexts()
+  expect(tags.length).toBe(smishxDemos.length)
+  smishxDemos.forEach((demo, index) => expect(tags[index].startsWith(demo.recordedLabel === demo.expectedLabel ? 'khớp' : 'lệch')).toBe(true))
+  expect(tags.every(tag => /^(khớp|lệch) kỳ vọng/.test(tag))).toBe(true)
+})
+
+test('TEST ONLY demo case result states expected vs returned label (agree and disagree)', async ({ page }) => {
+  await mock(page, 'recorded')
+  const demo = smishxDemos[2]
+  const value = agent('recorded')
+  value.prediction!.label = demo.expectedLabel === 'legitimate' ? 'phishing_or_spam' : 'legitimate'  // force a disagreement
+  await page.route('**/api/v1/analyze', route => route.fulfill({ json: value }))
+  await openDeep(page)
+  await field(page).fill(demo.text); await submit(page).click()
+  await expect(page.getByTestId('demo-check')).toHaveAttribute('data-match', 'false')
+  await expect(page.getByTestId('demo-check')).toContainText('lệch')
+  await expect(page.getByTestId('demo-check')).toContainText('do nhóm soạn')
+  value.prediction!.label = demo.expectedLabel
+  await field(page).fill(demo.text + ' '); await field(page).fill(demo.text); await submit(page).click()
+  await expect(page.getByTestId('demo-check')).toHaveAttribute('data-match', 'true')
+})
+
+test('TEST ONLY a message that is not a demo gets no expected-label claim', async ({ page }) => {
+  await mock(page, 'recorded')
+  await page.route('**/api/v1/analyze', route => route.fulfill({ json: agent('recorded') }))
+  await openDeep(page)
+  await field(page).fill('Any other message'); await submit(page).click()
+  await expect(page.locator('.result-verdict')).toBeVisible()
+  await expect(page.getByTestId('demo-check')).toHaveCount(0)
 })
