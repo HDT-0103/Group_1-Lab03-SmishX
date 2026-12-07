@@ -100,6 +100,8 @@ def run_analysis(sms: str, cfg: Settings) -> Tuple[AnalysisResult, Dict[str, byt
                 "has_google_key": cfg.has_google},
         deviations=deviations(cfg, steps, det),
         comparable_to_paper=False,
+        llm_calls=det.llm_calls if det is not None else 0,
+        llm_errors=list(det.llm_errors) if det is not None else [],
     )
     return AnalysisResult(status=status, verdict=verdict, steps=steps, evidence=rec.evidence,
                           metadata=meta, error=error), shots

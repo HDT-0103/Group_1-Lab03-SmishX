@@ -122,3 +122,6 @@ experiments/results/*_analysis/
 kaggle/build/
 evidence/
 evidence_collect.log
+
+# worker: staged (not yet reviewed) recordings
+recorded_runs/staging/

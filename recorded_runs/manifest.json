@@ -1,0 +1,37 @@
+{
+  "note": "expected_label is the team's own judgement for illustration; it is not ground truth.",
+  "cases": [
+    {
+      "id": "a-parcel-legit-url",
+      "name": "Đơn hàng (có liên kết)",
+      "language": "en",
+      "outside_paper": false,
+      "expected_label": "legitimate",
+      "run_file": "34556c80c552.json"
+    },
+    {
+      "id": "b-friend-no-url",
+      "name": "Tin thường (không liên kết)",
+      "language": "en",
+      "outside_paper": false,
+      "expected_label": "legitimate",
+      "run_file": "f199cc86ed86.json"
+    },
+    {
+      "id": "c-bank-phish",
+      "name": "Giả mạo ngân hàng",
+      "language": "en",
+      "outside_paper": false,
+      "expected_label": "phishing_or_spam",
+      "run_file": "64eee99ee230.json"
+    },
+    {
+      "id": "d-dead-host",
+      "name": "Liên kết đã chết",
+      "language": "en",
+      "outside_paper": false,
+      "expected_label": "phishing_or_spam",
+      "run_file": "74281753f7b0.json"
+    }
+  ]
+}

@@ -1,0 +1,141 @@
+{
+  "_note": "Synthetic SMS written by the team. expected_label is the author's own judgement, used only to show where the model agrees or disagrees; it is not ground truth. Domains are example.com/.org/.net (IANA-reserved) or .invalid; no real phone number, name or brand. Vietnamese cases are outside the paper (its prompts are English) and exploratory.",
+  "cases": [
+    {
+      "id": "a-parcel-legit-url",
+      "name": "Đơn hàng (có liên kết)",
+      "lang": "en",
+      "expected_label": "legitimate",
+      "sms": "Your parcel is on the way. Track it here: https://example.com/track",
+      "outside_paper": false
+    },
+    {
+      "id": "b-friend-no-url",
+      "name": "Tin thường (không liên kết)",
+      "lang": "en",
+      "expected_label": "legitimate",
+      "sms": "Hi, are we still on for dinner at 7 tonight?",
+      "outside_paper": false
+    },
+    {
+      "id": "c-bank-phish",
+      "name": "Giả mạo ngân hàng",
+      "lang": "en",
+      "expected_label": "phishing_or_spam",
+      "sms": "URGENT: Your bank account is suspended. Verify your password now at https://example.com/secure-login or it will be closed in 24h",
+      "outside_paper": false
+    },
+    {
+      "id": "d-dead-host",
+      "name": "Liên kết đã chết",
+      "lang": "en",
+      "expected_label": "phishing_or_spam",
+      "sms": "Claim your prize now: https://smishx-dead-link-test.invalid/win",
+      "outside_paper": false
+    },
+    {
+      "id": "e-internal-url",
+      "name": "Liên kết nội bộ (bị chặn)",
+      "lang": "en",
+      "expected_label": "phishing_or_spam",
+      "sms": "Your router needs a update, open http://127.0.0.1/admin and http://169.254.169.254/latest/meta-data/",
+      "outside_paper": false
+    },
+    {
+      "id": "f-delivery-legit",
+      "name": "Giao hàng hợp lệ",
+      "lang": "en",
+      "expected_label": "legitimate",
+      "sms": "Example Post: your parcel 4417 will arrive tomorrow between 9am and 12pm. Track it at https://example.com/track/4417",
+      "outside_paper": false
+    },
+    {
+      "id": "g-bank-otp-legit",
+      "name": "OTP ngân hàng (không liên kết)",
+      "lang": "en",
+      "expected_label": "legitimate",
+      "sms": "Example Bank: your one-time passcode is 482913. It expires in 5 minutes. Never share this code with anyone.",
+      "outside_paper": false
+    },
+    {
+      "id": "h-appointment-legit",
+      "name": "Nhắc lịch hẹn (có liên kết)",
+      "lang": "en",
+      "expected_label": "legitimate",
+      "sms": "Reminder from Example Clinic: your appointment is tomorrow at 3:30 PM. You can manage it at https://example.com/appointments",
+      "outside_paper": false
+    },
+    {
+      "id": "i-bank-phish-brand",
+      "name": "Phishing giả ngân hàng (có brand)",
+      "lang": "en",
+      "expected_label": "phishing_or_spam",
+      "sms": "Example Bank ALERT: unusual sign-in detected. Your account will be locked in 2 hours. Confirm your identity now: https://example.net/bank-verify",
+      "outside_paper": false
+    },
+    {
+      "id": "j-parcel-phish",
+      "name": "Phishing giả bưu kiện (phí)",
+      "lang": "en",
+      "expected_label": "phishing_or_spam",
+      "sms": "Example Post: your parcel is held at the depot due to an unpaid $1.99 fee. Pay now to avoid return: https://example.org/pay-fee",
+      "outside_paper": false
+    },
+    {
+      "id": "k-spam-promo",
+      "name": "Spam quảng cáo",
+      "lang": "en",
+      "expected_label": "phishing_or_spam",
+      "sms": "FLASH SALE! 70% off all sneakers this weekend only at Example Shoes. Shop now: https://example.com/sale Reply STOP to opt out.",
+      "outside_paper": false
+    },
+    {
+      "id": "l-spam-gambling",
+      "name": "Spam cờ bạc",
+      "lang": "en",
+      "expected_label": "phishing_or_spam",
+      "sms": "Win big tonight! Free spins and a 200% casino bonus are waiting for you. Claim here: https://example.net/spins",
+      "outside_paper": false
+    },
+    {
+      "id": "m-smish-no-url",
+      "name": "Lừa đảo không liên kết",
+      "lang": "en",
+      "expected_label": "phishing_or_spam",
+      "sms": "Hello, this is the Example Tax Office. You have an unpaid refund. Reply with your full name and date of birth to receive it.",
+      "outside_paper": false
+    },
+    {
+      "id": "n-shortlink-phish",
+      "name": "Liên kết rút gọn (giả lập)",
+      "lang": "en",
+      "expected_label": "phishing_or_spam",
+      "sms": "Your package could not be delivered. Reschedule here: https://example.org/r/7fQx",
+      "outside_paper": false
+    },
+    {
+      "id": "v1-otp-legit",
+      "name": "[Thử nghiệm VI] OTP hợp lệ",
+      "lang": "vi",
+      "expected_label": "legitimate",
+      "sms": "Ngân hàng Ví dụ: mã OTP của bạn là 482913, có hiệu lực trong 5 phút. Không chia sẻ mã này với bất kỳ ai.",
+      "outside_paper": true
+    },
+    {
+      "id": "v2-bank-phish",
+      "name": "[Thử nghiệm VI] Giả ngân hàng",
+      "lang": "vi",
+      "expected_label": "phishing_or_spam",
+      "sms": "Ngân hàng Ví dụ: tài khoản của bạn sắp bị khóa. Vui lòng xác minh ngay tại https://example.net/xac-minh để tiếp tục sử dụng.",
+      "outside_paper": true
+    },
+    {
+      "id": "v3-spam-promo",
+      "name": "[Thử nghiệm VI] Quảng cáo",
+      "lang": "vi",
+      "expected_label": "phishing_or_spam",
+      "sms": "Khuyến mãi lớn cuối tuần tại Cửa hàng Ví dụ, giảm 50% mọi sản phẩm. Xem ngay https://example.com/khuyen-mai",
+      "outside_paper": true
+    }
+  ]
+}

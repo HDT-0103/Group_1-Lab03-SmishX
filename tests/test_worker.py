@@ -490,3 +490,16 @@ def test_dead_host_is_not_labelled_ssrf(monkeypatch):
     with pytest.raises(netguard.BlockedURL, match="does not resolve") as e:
         netguard.validate_url("http://dead-link.invalid/")
     assert "SSRF" not in str(e.value)
+
+
+def test_llm_provider_errors_are_visible_and_calls_counted(world):
+    world["llm"] = FakeLLM(fail={"detect"})  # main.py swallows this error
+    res, _ = run_analysis(SMS_OK, make_cfg())
+    assert "LLM provider error: RuntimeError" in by_name(res, "final_decision").summary
+    assert res.metadata.llm_errors == ["RuntimeError"]
+    assert res.metadata.llm_calls >= 5
+
+
+def test_llm_calls_counted_on_happy_path(world):
+    res, _ = run_analysis(SMS_OK, make_cfg())
+    assert res.metadata.llm_calls == 5 and res.metadata.llm_errors == []

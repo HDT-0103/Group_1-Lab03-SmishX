@@ -9,6 +9,7 @@ import os
 import re
 import subprocess
 import threading
+from types import SimpleNamespace
 from typing import Any, Callable, Dict, List, Optional
 from urllib.parse import urlsplit
 
@@ -66,6 +67,10 @@ class WorkerDetector(SMSPhishingDetector):
         # Bound every LLM call (the OpenAI client default is 10 minutes and 2 retries).
         self.openai_client = self.openai_client.with_options(timeout=cfg.llm_timeout_s, max_retries=1)
         self.cfg, self.rec = cfg, rec
+        self.llm_calls = 0           # every chat-completion attempt made by the pipeline
+        self.llm_errors: List[str] = []   # exception class names (main.py swallows them)
+        self._step_llm_mark = 0
+        self._wrap_llm()
         self.verdict_ok = False
         self.final_failed_reason = "model returned no valid decision"
         self.friendly_ok = False
@@ -73,8 +78,29 @@ class WorkerDetector(SMSPhishingDetector):
         self._brand_errors: List[str] = []
 
     # ---- helpers ------------------------------------------------------------------------
+    def _wrap_llm(self):
+        """Observe LLM calls without changing them: main.py swallows provider errors, so without
+        this a quota error (HTTP 429) is indistinguishable from a model that answered badly."""
+        real_create = self.openai_client.chat.completions.create
+
+        def create(*args, **kwargs):
+            self.llm_calls += 1
+            try:
+                return real_create(*args, **kwargs)
+            except Exception as e:  # noqa: BLE001
+                self.llm_errors.append(type(e).__name__)
+                raise
+
+        self.openai_client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
+
+    def _llm_fail(self, default: str) -> "ToolError":
+        """ToolError for a failed LLM step; names the provider error if one happened in this step."""
+        new = self.llm_errors[self._step_llm_mark:]
+        return ToolError(f"{default} (LLM provider error: {new[-1]})" if new else default)
+
     def _run(self, name, source, kind, fn, fallback=_RAISE):
         """Run fn(handle) inside a recorded step; on error return fallback (or re-raise)."""
+        self._step_llm_mark = len(self.llm_errors)
         try:
             with self.rec.step(name, source, kind) as h:
                 return fn(h)
@@ -88,7 +114,7 @@ class WorkerDetector(SMSPhishingDetector):
         def work(h):
             r = SMSPhishingDetector._extract_urls_and_brands(self, sms_message)
             if not isinstance(r, dict) or not all(k in r for k in ("is_URL", "URLs", "is_brand", "brands")):
-                raise ToolError("model returned no valid extraction JSON")
+                raise self._llm_fail("model returned no valid extraction JSON")
             r = self._normalize_extraction(r)
             urls = r["URLs"] if isinstance(r["URLs"], list) else []
             brands = r["brands"] if isinstance(r["brands"], list) else []
@@ -157,7 +183,7 @@ class WorkerDetector(SMSPhishingDetector):
         def work(h):
             out = SMSPhishingDetector._summarize_html_content(self, content)
             if out == SUMMARY_FAILED:
-                raise ToolError("model did not return a valid summary JSON")
+                raise self._llm_fail("model did not return a valid summary JSON")
             h.ok("page summarized by the LLM")
             h.evidence_text = out
             return out
@@ -211,7 +237,7 @@ class WorkerDetector(SMSPhishingDetector):
         def work(h):
             out = SMSPhishingDetector._analyze_screenshot_with_gpt(self, image_path)
             if not out or out == "non":
-                raise ToolError("vision model call failed")
+                raise self._llm_fail("vision model call failed")
             h.ok("screenshot described by the vision model")
             h.evidence_text = out
             return out
@@ -257,7 +283,7 @@ class WorkerDetector(SMSPhishingDetector):
                 cat = cat.strip().lower() == "true"
                 res["category"] = cat
             if fallback or not isinstance(cat, bool):
-                raise ToolError("model returned no valid decision")
+                raise self._llm_fail("model returned no valid decision")
             self.verdict_ok = True
             h.ok("model returned a decision" + (" with explanation" if res.get("brief_reason") else ""))
             return res
@@ -270,7 +296,7 @@ class WorkerDetector(SMSPhishingDetector):
         def work(h):
             out = SMSPhishingDetector._generate_user_friendly_output(self, sms_message, detection_result)
             if out == FRIENDLY_FAILED or not out:
-                raise ToolError("model did not return a user-friendly explanation")
+                raise self._llm_fail("model did not return a user-friendly explanation")
             self.friendly_ok = True
             h.ok("user-friendly explanation generated")
             return out

@@ -44,6 +44,8 @@ class RunMetadata(BaseModel):
     params: Dict[str, Any]
     deviations: List[str]
     comparable_to_paper: bool = False
+    llm_calls: int = 0                      # chat-completion attempts, incl. failed ones
+    llm_errors: List[str] = Field(default_factory=list)   # provider error class names
 
 
 class AnalysisResult(BaseModel):
