@@ -1,0 +1,96 @@
+{
+  "sms": "Example Post: your parcel 4417 will arrive tomorrow between 9am and 12pm. Track it at https://example.com/track/4417",
+  "approved_by_user": true,
+  "screenshots": [],
+  "result": {
+    "status": "ok",
+    "verdict": {
+      "label": "legitimate",
+      "is_malicious": false,
+      "confidence": null,
+      "brand_impersonated": null,
+      "explanation": "The SMS is a standard delivery notification with tracking information, which is a legitimate type of expected message.",
+      "user_explanation": "This text message is **legitimate and safe** to read. It simply acts as a standard delivery notification to let you know when your parcel will arrive. There is no need to worry because the message does not use any pushy or urgent language, nor does it ask you to share your personal details.",
+      "advice": null
+    },
+    "steps": [
+      {
+        "name": "extract_urls_brands",
+        "source": "llm",
+        "status": "ok",
+        "summary": "0 URL(s), 0 brand(s) extracted",
+        "latency_ms": 519,
+        "evidence_ids": [
+          "ev1"
+        ]
+      },
+      {
+        "name": "final_decision",
+        "source": "llm",
+        "status": "ok",
+        "summary": "model returned a decision with explanation",
+        "latency_ms": 962,
+        "evidence_ids": [
+          "ev2"
+        ]
+      },
+      {
+        "name": "user_explanation",
+        "source": "llm",
+        "status": "ok",
+        "summary": "user-friendly explanation generated",
+        "latency_ms": 564,
+        "evidence_ids": []
+      }
+    ],
+    "evidence": [
+      {
+        "id": "ev1",
+        "kind": "sms_extraction",
+        "source": "llm",
+        "status": "ok",
+        "summary": "0 URL(s), 0 brand(s) extracted"
+      },
+      {
+        "id": "ev2",
+        "kind": "verdict",
+        "source": "llm",
+        "status": "ok",
+        "summary": "model returned a decision with explanation"
+      }
+    ],
+    "metadata": {
+      "run_id": "0b275a20a7b5",
+      "model": "gemini-3.5-flash-lite",
+      "endpoint_host": "generativelanguage.googleapis.com",
+      "code_commit": "b2ce303487e8",
+      "timestamp_utc": "2026-12-07T03:51:14Z",
+      "total_latency_ms": 2073,
+      "params": {
+        "max_urls": 3,
+        "max_redirects": 5,
+        "http_timeout_s": 10.0,
+        "llm_timeout_s": 60.0,
+        "whois_timeout_s": 15.0,
+        "screenshot_timeout_s": 90.0,
+        "analysis_deadline_s": 300.0,
+        "has_jina_key": false,
+        "has_google_key": false
+      },
+      "deviations": [
+        "LLM is 'gemini-3.5-flash-lite' via generativelanguage.googleapis.com, not GPT-4o: results are NOT directly comparable with the paper.",
+        "Prompts, pipeline order and decision logic are those of main.py (branch Tri_Test_Models, unmodified); that branch retries LLM calls up to 3 times, the last one without JSON mode.",
+        "Redirect chain/URL expansion follow redirects manually (max 5 hops, 10.0s timeout per request) with SSRF validation of every hop; the paper code follows redirects without these limits.",
+        "Screenshots use worker/crawler_safe.js (same crawlee launchPuppeteer) with request interception, download denial and a page-height cap, instead of crawler.js; images are downscaled by main._fit_image before the vision call.",
+        "Per-tool timeouts, max 3 URLs per SMS, SMS limited to 1000 characters, overall deadline 300.0s.",
+        "No Jina API key: Jina Reader called anonymously (lower rate limit).",
+        "Brand search skipped (no Google key): the final prompt receives an empty result list for the brand-domain search, unlike the paper.",
+        "The pipeline outputs no confidence score; confidence is null."
+      ],
+      "comparable_to_paper": false,
+      "llm_calls": 3,
+      "llm_errors": []
+    },
+    "error": null
+  }
+}

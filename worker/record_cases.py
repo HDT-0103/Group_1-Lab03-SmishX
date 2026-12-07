@@ -28,7 +28,7 @@ STAGING = OUT / "staging"
 QUOTA_REASON = "RateLimitError"
 SENSITIVE = [
     (re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+"), "e-mail address"),
-    (re.compile(r"\+?\d[\d\s().-]{8,}\d"), "phone-number-like digits"),
+    (re.compile(r"(?<![\d-])\+?\d(?:[\s().-]?\d){8,}(?![\d-])"), "phone-number-like digits (9+)"),
     (re.compile(r"AIza[0-9A-Za-z_-]{20,}|AQ\.[0-9A-Za-z_-]{20,}|sk-[0-9A-Za-z]{16,}|Bearer\s+\S{12,}"), "key/token"),
 ]
 
