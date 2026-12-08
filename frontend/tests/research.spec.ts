@@ -73,7 +73,7 @@ test('TEST ONLY SmishX keeps independent labels and group reproduction configura
   await expect(page.locator('#data')).toContainText('native-phish-TEST-ONLY')
   await expect(page.locator('#data')).not.toContainText('Advertisement')
   await expect(page.locator('#reproduction')).toContainText('Dependencies — TEST ONLY')
-  await expect(page.getByText('Nhóm Lab03 đã chọn Option 1 — Ứng dụng thực tiễn. Đóng góp học thuật và dữ liệu thực nghiệm đang thực hiện, chưa có kết quả.', { exact: true })).toBeVisible()
+  await expect(page.getByText('Nhóm Lab03 đã chọn Option 1 — Ứng dụng thực tiễn. Đã có số liệu tái tạo; đóng góp học thuật và các thực nghiệm còn lại đang thực hiện.', { exact: true })).toBeVisible()
   await markResearchFixture(page); await capture(page, 'smishx-desktop-TEST-ONLY')
   await page.setViewportSize({ width: 390, height: 844 }); await capture(page, 'smishx-mobile-TEST-ONLY')
 })

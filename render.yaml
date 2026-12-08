@@ -16,8 +16,9 @@ services:
         value: /app/frontend
       - key: ALLOWED_ORIGINS
         value: ""
+      # Reviewed aggregate research export baked into the image (Lab03 only).
       - key: RESEARCH_ARTIFACT_PATH
-        value: ""
+        value: /app/research_release
       # SmishX: recorded-only by default. Replays the reviewed runs baked into the image.
       - key: SMISHX_RECORDED_RUNS_PATH
         value: /app/recorded_runs/smishx

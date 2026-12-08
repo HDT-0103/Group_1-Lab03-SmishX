@@ -64,7 +64,7 @@ export function decodeReport(value: ResearchReport | unknown, project: ProjectId
   const evaluations = new Map<string, Set<string>>()
   for (const e of a.evaluations as unknown[]) {
     if (!object(e) || !text(e.id) || evaluations.has(e.id) || !text(e.title) || !origin(e.origin) || !text(e.dataset_id) || !datasets.has(e.dataset_id)
-      || !text(e.split) || !text(e.protocol) || !count(e.sample_size) || !refs(e.source_ids) || !Array.isArray(e.metrics) || !e.metrics.length || !Array.isArray(e.results) || !e.results.length) throw new Error('INVALID_RESPONSE')
+      || !text(e.split) || !text(e.protocol) || !optionalText(e.evidence) || !count(e.sample_size) || !refs(e.source_ids) || !Array.isArray(e.metrics) || !e.metrics.length || !Array.isArray(e.results) || !e.results.length) throw new Error('INVALID_RESPONSE')
     const metrics = new Map<string, Record<string, unknown>>()
     for (const m of e.metrics) {
       if (!object(m) || !text(m.id) || metrics.has(m.id) || !text(m.name) || !text(m.definition) || !['fraction', 'percent', 'count', 'ms'].includes(String(m.unit))
@@ -96,4 +96,5 @@ export function decodeReport(value: ResearchReport | unknown, project: ProjectId
 }
 
 export const formatNumber = (value: number) => value.toLocaleString('vi-VN', { maximumFractionDigits: 8 })
+export const averagingName = { macro: 'macro', micro: 'micro', weighted: 'weighted', per_class: 'theo lớp', not_applicable: '' }
 export const unitName = { fraction: 'tỷ lệ 0–1', percent: '%', count: 'số lượng', ms: 'ms' }

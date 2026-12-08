@@ -27,6 +27,8 @@ RUN groupadd --gid 10001 viguard \
 COPY --from=dependencies /opt/venv /opt/venv
 COPY backend/app ./app
 COPY backend/recorded_runs/smishx ./recorded_runs/smishx
+# Served only when RESEARCH_ARTIFACT_PATH=/app/research_release is set.
+COPY backend/research_release ./research_release
 COPY --from=frontend /build/frontend/dist ./frontend
 # Application/build files remain root-owned and read-only to the runtime user.
 USER 10001:10001

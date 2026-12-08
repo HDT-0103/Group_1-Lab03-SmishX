@@ -75,7 +75,14 @@
 .research-chart-loading { min-height: 260px; padding: 24px; color: var(--muted); }
 .research-matrix { margin-top: 32px; }
 .research-matrix > p { margin-top: 12px; font-size: var(--text-small); color: var(--muted); }
-.research-errors article { margin-block: 24px; }
+.research-errors td:last-child { text-align: start; min-width: 260px; }
+.research td small { display: block; color: var(--muted); margin-top: 4px; }
+.lab03-warning { margin-block: 24px; padding: 24px; background: var(--surface); border: 2px solid var(--accent); border-radius: var(--radius-control); }
+.lab03-warning h3 { margin-bottom: 12px; }
+.lab03-warning p + p { margin-top: 12px; }
+.lab03-comparison td, .lab03-comparison thead th, .research-errors thead th:last-child { text-align: start; }
+/* Summary tables show every row; they still scroll sideways. */
+.lab03-comparison .research-table-wrap, .research-errors .research-table-wrap, .research-evaluation > .research-table-wrap { max-height: none; }
 .research-citations { padding-left: 24px; margin-top: 24px; }
 .research-citations li { margin-bottom: 24px; scroll-margin-top: 112px; }
 .research-citations a { color: var(--brand); font-size: var(--text-small); text-decoration: underline; text-underline-offset: 4px; }

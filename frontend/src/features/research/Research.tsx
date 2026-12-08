@@ -4,7 +4,7 @@ import { Link, useParams } from 'react-router'
 import { Container } from '../../components/ui/Primitives'
 import { api, ApiError } from '../../lib/api/client'
 import type { components } from '../../lib/api/schema'
-import { decodeReport, formatNumber, originName, projects, safeSource, unitName } from './model'
+import { averagingName, decodeReport, formatNumber, originName, projects, safeSource, unitName } from './model'
 import type { Artifact, ProjectId } from './model'
 import { ChartPanel } from './ChartPanel'
 import './research.css'
@@ -50,16 +50,50 @@ function Evaluation({ evaluation: e, artifact: a }: { evaluation: components['sc
     const model = a.models.find(m => m.id === row.model_id)!
     return score ? [{ label: `${model.name} (${model.version})`, value: score.value }] : []
   })
+  const context = (m: (typeof e.metrics)[number]) => [averagingName[m.averaging], m.class_label].filter(Boolean).join(' / ')
+  const heading = (m: (typeof e.metrics)[number]) => <>{m.name}<small>{[context(m), unitName[m.unit]].filter(Boolean).join(' · ')}</small></>
+  const modelHeading = (id: string) => { const model = a.models.find(m => m.id === id)!; return <>{model.name}<small>{model.version}</small></> }
+  const cell = (row: (typeof e.results)[number], id: string) => { const score = row.scores.find(s => s.metric_id === id); return score ? formatNumber(score.value) : 'Chưa cung cấp' }
+  // Many metrics read better as rows, with one column per model.
+  const transposed = e.metrics.length > 6
   return <article className="research-evaluation" data-testid={`evaluation-${e.id}`}><h4>{e.title}</h4><p>{e.protocol}</p>
-    <dl className="research-definition"><div><dt>Dataset</dt><dd>{dataset.name} / {dataset.version}</dd></div><div><dt>Split</dt><dd>{e.split}</dd></div><div><dt>Mẫu đánh giá</dt><dd>{formatNumber(e.sample_size)}</dd></div></dl>
-    <details className="research-details"><summary>Định nghĩa metrics và đơn vị</summary>{e.metrics.map(m => <p key={m.id}><strong>{m.name}</strong> — {m.definition} ({unitName[m.unit]}; {m.averaging}{m.class_label ? `; lớp ${m.class_label}` : ''})</p>)}</details>
-    <Table title={`Kết quả: ${e.title}`}><thead><tr><th scope="col">Model / version</th>{e.metrics.map(m => <th scope="col" key={m.id}>{m.name}<small>{m.averaging}{m.class_label ? ` / ${m.class_label}` : ''} · {unitName[m.unit]}</small></th>)}</tr></thead><tbody>{e.results.map(row => { const model = a.models.find(m => m.id === row.model_id)!; return <tr key={row.model_id}><th scope="row">{model.name}<small>{model.version}</small></th>{e.metrics.map(m => { const score = row.scores.find(s => s.metric_id === m.id); return <td key={m.id}>{score ? formatNumber(score.value) : 'Chưa cung cấp'}</td> })}</tr> })}</tbody></Table>
-    {e.results.length > 1 && <div className="research-comparison"><label>Metric cho biểu đồ<select value={metricId} onChange={event => setMetricId(event.target.value)}>{e.metrics.map(m => <option key={m.id} value={m.id}>{m.name} / {m.averaging}{m.class_label ? ` / ${m.class_label}` : ''}</option>)}</select></label>{rows.length > 0 && <ChartPanel title={`So sánh trong cùng protocol: ${metric.name}`} data={{ kind: 'bars', labels: rows.map(r => r.label), values: rows.map(r => r.value), unit: unitName[metric.unit], maximum: metric.unit === 'fraction' ? 1 : metric.unit === 'percent' ? 100 : undefined }} />}</div>}
+    <dl className="research-definition"><div><dt>Dataset</dt><dd>{dataset.name} / {dataset.version}</dd></div><div><dt>Split</dt><dd>{e.split}</dd></div><div><dt>Mẫu đánh giá</dt><dd>{formatNumber(e.sample_size)}</dd></div>{e.evidence && <div><dt>Bằng chứng web</dt><dd>{e.evidence}</dd></div>}</dl>
+    <details className="research-details"><summary>Định nghĩa metrics và đơn vị</summary>{e.metrics.map(m => <p key={m.id}><strong>{m.name}</strong> — {m.definition} ({[unitName[m.unit], context(m)].filter(Boolean).join('; ')})</p>)}</details>
+    <Table title={`Kết quả: ${e.title}`}>{transposed
+      ? <><thead><tr><th scope="col">Chỉ số</th>{e.results.map(row => <th scope="col" key={row.model_id}>{modelHeading(row.model_id)}</th>)}</tr></thead><tbody>{e.metrics.map(m => <tr key={m.id}><th scope="row">{heading(m)}</th>{e.results.map(row => <td key={row.model_id}>{cell(row, m.id)}</td>)}</tr>)}</tbody></>
+      : <><thead><tr><th scope="col">Model / version</th>{e.metrics.map(m => <th scope="col" key={m.id}>{heading(m)}</th>)}</tr></thead><tbody>{e.results.map(row => <tr key={row.model_id}><th scope="row">{modelHeading(row.model_id)}</th>{e.metrics.map(m => <td key={m.id}>{cell(row, m.id)}</td>)}</tr>)}</tbody></>}</Table>
+    {e.results.length > 1 && <div className="research-comparison"><label>Metric cho biểu đồ<select value={metricId} onChange={event => setMetricId(event.target.value)}>{e.metrics.map(m => <option key={m.id} value={m.id}>{[m.name, context(m)].filter(Boolean).join(' / ')}</option>)}</select></label>{rows.length > 0 && <ChartPanel title={`So sánh trong cùng protocol: ${metric.name}`} data={{ kind: 'bars', labels: rows.map(r => r.label), values: rows.map(r => r.value), unit: unitName[metric.unit], maximum: metric.unit === 'fraction' ? 1 : metric.unit === 'percent' ? 100 : undefined }} />}</div>}
     {e.results.filter(row => row.confusion_matrix).map(row => { const matrix = row.confusion_matrix!; const model = a.models.find(m => m.id === row.model_id)!; return <div className="research-matrix" key={row.model_id}><h5>Confusion matrix — {model.name}</h5><p>Hàng là lớp thực tế; cột là lớp dự đoán. Đơn vị: số lượng. Thứ tự nhãn giữ nguyên artifact.</p><ChartPanel title={`Confusion matrix: ${model.name}`} data={{ kind: 'matrix', labels: matrix.labels, counts: matrix.counts }} /><Table title={`Confusion matrix: ${model.name} — thực tế × dự đoán`}><thead><tr><th scope="col">Thực tế / Dự đoán</th>{matrix.labels.map(label => <th scope="col" key={label}>{label}</th>)}</tr></thead><tbody>{matrix.counts.map((counts, i) => <tr key={i}><th scope="row">{matrix.labels[i]}</th>{counts.map((count, j) => <td key={j}>{formatNumber(count)}</td>)}</tr>)}</tbody></Table></div> })}
     <Sources ids={e.source_ids} />
   </article>
 }
-function Lab03Application() {
+function Lab03Comparison({ artifact: a }: { artifact: Artifact }) {
+  const rows = (['paper', 'group'] as const).flatMap(origin => a.evaluations.filter(e => e.origin === origin).flatMap(e => e.results.flatMap(result => {
+    const accuracy = result.scores.find(s => s.metric_id === 'accuracy')
+    const metric = e.metrics.find(m => m.id === 'accuracy')
+    const model = a.models.find(m => m.id === result.model_id)!
+    return accuracy && metric ? [{ key: `${e.id}-${model.id}`, source: origin === 'paper' ? 'Paper' : 'Nhóm tái tạo', model, evidence: e.evidence ?? 'Chưa cung cấp', accuracy: `${formatNumber(accuracy.value)}${metric.unit === 'percent' ? '%' : ''}`, samples: e.sample_size }] : []
+  })))
+  if (!rows.some(row => row.source === 'Nhóm tái tạo')) return null
+  return <div className="lab03-comparison" data-testid="lab03-comparison">
+    <aside className="lab03-warning"><h3>Không so sánh trực tiếp với paper</h3><p>Nhóm dùng mô hình khác GPT-4o và bằng chứng web thu thập sẵn, không phải truy cập trực tiếp. Chênh lệch số không cho biết riêng mô hình tốt hơn hay kém hơn.</p><p>Đây là số đo trên tập dữ liệu, không phải kết quả của bản demo SmishX trên trang Scanner.</p></aside>
+    <Table title="Đặt cạnh nhau để biết nguồn, không để xếp hạng">
+      <thead><tr><th scope="col">Nguồn</th><th scope="col">Model</th><th scope="col">Bằng chứng web</th><th scope="col">Số tin</th><th scope="col">Accuracy</th></tr></thead>
+      <tbody>{rows.map(row => <tr key={row.key}><th scope="row">{row.source}</th><td>{row.model.name}<small>{row.model.version}</small></td><td>{row.evidence}</td><td>{formatNumber(row.samples)}</td><td>{row.accuracy}</td></tr>)}</tbody>
+    </Table>
+  </div>
+}
+function ErrorAnalysis({ artifact: a }: { artifact: Artifact }) {
+  const groups = a.evaluations.flatMap(e => e.results.map(result => ({ e, model: a.models.find(m => m.id === result.model_id)!, items: a.error_analysis.filter(item => item.evaluation_id === e.id && item.model_id === result.model_id) }))).filter(group => group.items.length > 0)
+  return <div className="research-errors"><h3>Phân tích lỗi</h3>{groups.map(({ e, model, items }) => <div key={`${e.id}-${model.id}`}>
+    <Table title={`Phân tích lỗi: ${model.name} — ${e.title}`}>
+      <thead><tr><th scope="col">Nhóm lỗi</th><th scope="col">Số trường hợp</th><th scope="col">Mô tả</th></tr></thead>
+      <tbody>{items.map((item, i) => <tr key={i}><th scope="row">{item.category}</th><td>{item.count == null ? 'Chưa có số lượng' : formatNumber(item.count)}</td><td>{item.summary}</td></tr>)}</tbody>
+    </Table>
+    <Sources ids={[...new Set(items.flatMap(item => item.source_ids))]} />
+  </div>)}</div>
+}
+function Lab03Application({ reproduced }: { reproduced: boolean }) {
   const criteria = ['Giải thích lý do', 'Kiểm tra đường dẫn', 'Hỗ trợ tiếng Việt', 'Giới hạn đã xác minh']
   const evidence = [
     { title: 'Tái tạo trên tập dữ liệu của paper', source: 'Thực nghiệm tái tạo của nhóm trên tập dữ liệu gốc', needed: 'Chờ nguồn dữ liệu, phiên bản mô hình, cách chia tập, giao thức và lệnh tái lập.' },
@@ -93,10 +127,12 @@ function Lab03Application() {
     <section id="lab03-evidence" tabIndex={-1} className="lab03-application">
       <h2>Bằng chứng cần hoàn thiện</h2>
       <p className="research-muted">Kết quả không so sánh trực tiếp được với paper nếu khác tập dữ liệu hoặc giao thức.</p>
-      <p>Bốn hồ sơ dưới đây là khung thu thập bằng chứng của nhóm, chưa chứa số liệu hoặc kết quả từ paper.</p>
-      {evidence.map(item => <article className="lab03-evidence" key={item.title}>
-        <h3>{item.title}</h3><p className="research-origin">Nguồn dự kiến: {item.source}</p>
-        <p className="lab03-empty">Chưa có dữ liệu</p><p>{item.needed}</p>
+      <p>{reproduced ? 'Hồ sơ tái tạo đã có số liệu của nhóm; ba hồ sơ còn lại vẫn là khung chờ bằng chứng.' : 'Bốn hồ sơ dưới đây là khung thu thập bằng chứng của nhóm, chưa chứa số liệu hoặc kết quả từ paper.'}</p>
+      {evidence.map((item, index) => <article className="lab03-evidence" key={item.title}>
+        <h3>{item.title}</h3>
+        {reproduced && index === 0
+          ? <><p className="research-origin">Nguồn: {item.source}</p><p>Số liệu, cấu hình và giới hạn nằm ở mục <a href="#evaluation">Đánh giá</a> và <a href="#reproduction">Giới hạn và tái lập</a>.</p></>
+          : <><p className="research-origin">Nguồn dự kiến: {item.source}</p><p className="lab03-empty">Chưa có dữ liệu</p><p>{item.needed}</p></>}
       </article>)}
     </section>
   </>
@@ -107,24 +143,25 @@ function ProjectPage({ project }: { project: ProjectId }) {
   const a = state.status === 'ready' ? state.artifact : null
   const sections = a?.sections ?? []
   const info = projects[project]
+  const reproduced = project === 'lab03' && !!a?.evaluations.some(e => e.origin === 'group')
   return <Container className="rc-project"><header className="research-project-heading"><Link to="/research">Research Center</Link><h1>{info.name} Research</h1><p>{info.description}</p><nav aria-label="Hai nghiên cứu độc lập">{Object.entries(projects).map(([id, p]) => <Link key={id} to={`/research/${id}`} aria-current={id === project ? 'page' : undefined}>{p.name}</Link>)}</nav></header>
     <div className="research-reading-layout"><nav className="research-contents" aria-label="Mục lục nghiên cứu"><p>Trong nghiên cứu này</p><a href="#scope">Phạm vi</a>{project === 'lab03' && <><a href="#lab03-problem">Vấn đề và người dùng</a><a href="#lab03-solutions">Giải pháp hiện có</a><a href="#lab03-contributions">Bản đồ đóng góp</a><a href="#lab03-evidence">Bằng chứng cần hoàn thiện</a></>}<a href="#data">Dữ liệu & phương pháp</a><a href="#evaluation">Đánh giá</a><a href="#reproduction">{project === 'lab03' ? 'Giới hạn và tái lập' : 'Giới hạn & tái lập'}</a><a href="#sources">Nguồn & phiên bản</a></nav><div className="research-reading">
       <ResourceNotice {...resource} />
       {state.status === 'ready' && !a && <aside className="research-pending" data-testid="research-pending"><h2>Chờ artifacts nghiên cứu được duyệt</h2><p>Chưa có bản công bố kèm nguồn, version và protocol cho nghiên cứu này. Các kết quả paper và kết quả nhóm sẽ được trình bày riêng khi có dữ liệu hợp lệ.</p></aside>}
       {a && <aside className="research-provenance"><p>Artifact {a.artifact_version} / schema {a.schema_version}</p><p>{a.summary}</p><Sources ids={a.source_ids} /></aside>}
-      <section id="scope" tabIndex={-1}><h2>Phạm vi nghiên cứu</h2>{project === 'viguard' ? <><p>Ứng dụng hướng tới phân loại SMS tiếng Việt để hỗ trợ người đọc nhận diện tin nhắn cần kiểm tra.</p><p>Taxonomy dự kiến của sản phẩm: <strong>Safe, Advertisement, Scam</strong>. Đây chưa phải xác nhận ground truth hoặc mapping của artifact huấn luyện.</p></> : <><p>Khu vực này dành cho paper SmishX, quá trình tái lập và phần đánh giá mới của nhóm Lab03.</p><p>Nhóm Lab03 đã chọn Option 1 — Ứng dụng thực tiễn. Đóng góp học thuật và dữ liệu thực nghiệm đang thực hiện, chưa có kết quả.</p><p>Hệ nhãn và giao thức đánh giá của SmishX độc lập với ViGuard.</p></>}{sections.filter(s => ['overview', 'threat_model'].includes(s.key)).map(s => <Note key={`${s.origin}-${s.key}`} note={s} />)}</section>
-      {project === 'lab03' && <Lab03Application />}
+      <section id="scope" tabIndex={-1}><h2>Phạm vi nghiên cứu</h2>{project === 'viguard' ? <><p>Ứng dụng hướng tới phân loại SMS tiếng Việt để hỗ trợ người đọc nhận diện tin nhắn cần kiểm tra.</p><p>Taxonomy dự kiến của sản phẩm: <strong>Safe, Advertisement, Scam</strong>. Đây chưa phải xác nhận ground truth hoặc mapping của artifact huấn luyện.</p></> : <><p>Khu vực này dành cho paper SmishX, quá trình tái lập và phần đánh giá mới của nhóm Lab03.</p><p>{reproduced ? 'Nhóm Lab03 đã chọn Option 1 — Ứng dụng thực tiễn. Đã có số liệu tái tạo; đóng góp học thuật và các thực nghiệm còn lại đang thực hiện.' : 'Nhóm Lab03 đã chọn Option 1 — Ứng dụng thực tiễn. Đóng góp học thuật và dữ liệu thực nghiệm đang thực hiện, chưa có kết quả.'}</p><p>Hệ nhãn và giao thức đánh giá của SmishX độc lập với ViGuard.</p></>}{sections.filter(s => ['overview', 'threat_model'].includes(s.key)).map(s => <Note key={`${s.origin}-${s.key}`} note={s} />)}</section>
+      {project === 'lab03' && <Lab03Application reproduced={reproduced} />}
       <section id="data" tabIndex={-1}><h2>Dữ liệu & phương pháp</h2>{!a?.datasets.length && <p className="research-muted">Chưa có dataset metadata, EDA hoặc pipeline được duyệt để công bố. Không coi dữ liệu cũ hay nhãn đề xuất là ground truth.</p>}
         {a?.datasets.map(d => <article className="research-dataset" key={d.id}><p className="research-origin">{originName[d.origin]}</p><h3>{d.name}</h3><p>{d.description}</p><dl className="research-definition"><div><dt>Dataset ID / version</dt><dd>{d.id} / {d.version}</dd></div><div><dt>Khả dụng dữ liệu</dt><dd>{{ available: 'Có dữ liệu theo artifact', restricted: 'Giới hạn truy cập', pending: 'Chưa có dữ liệu' }[d.availability]}</dd></div><div><dt>Kích thước</dt><dd>{d.size == null ? 'Chưa cung cấp' : formatNumber(d.size)}</dd></div><div><dt>Annotation</dt><dd>{d.annotation ?? 'Chưa cung cấp'}</dd></div><div><dt>Chất lượng</dt><dd>{d.quality ?? 'Chưa cung cấp'}</dd></div><div><dt>Trùng lặp</dt><dd>{d.duplicates == null ? 'Chưa cung cấp' : formatNumber(d.duplicates)}</dd></div></dl><Sources ids={d.source_ids} /></article>)}
         {a?.distributions.map(d => { const dataset = a.datasets.find(item => item.id === d.dataset_id)!; return <article key={d.id} className="research-distribution"><h3>{d.title}</h3><p>{dataset.name} / {dataset.version}. {d.population}; {formatNumber(d.sample_size)} mẫu. Đơn vị: số lượng.</p><ChartPanel title={d.title} data={{ kind: 'bars', labels: d.bins.map(b => b.label), values: d.bins.map(b => b.count), unit: 'số lượng' }} /><Table title={d.title}><thead><tr><th scope="col">{d.kind === 'class' ? 'Nhãn' : 'Khoảng / đặc trưng'}</th><th scope="col">Số lượng</th></tr></thead><tbody>{d.bins.map((bin, i) => <tr key={i}><th scope="row">{bin.label}</th><td>{formatNumber(bin.count)}</td></tr>)}</tbody></Table><Sources ids={d.source_ids} /></article> })}
         {sections.filter(s => ['methodology', 'features'].includes(s.key)).map(s => <Note key={`${s.origin}-${s.key}`} note={s} />)}
         {a?.models.map(model => <article key={model.id} className="research-model"><h3>{model.name}</h3><p className="research-origin">{originName[model.origin]}</p><p>{model.description}</p><dl className="research-definition"><div><dt>Model ID / version</dt><dd>{model.id} / {model.version}</dd></div><div><dt>Native labels</dt><dd>{model.labels.join(', ')}</dd></div></dl><Sources ids={model.source_ids} /></article>)}
       </section>
-      <section id="evaluation" tabIndex={-1}><h2>Đánh giá</h2><p className="research-muted">Chỉ đối chiếu model trong cùng dataset, split và protocol được artifact khai báo. Không có so sánh định lượng giữa hai engine.</p>{(['paper', 'group'] as const).map(origin => <section className="research-result-origin" key={origin} aria-label={project === 'lab03' ? (origin === 'paper' ? 'Kết quả của paper' : 'Kết quả của nhóm') : originName[origin]}><h3>{project === 'lab03' ? (origin === 'paper' ? 'Kết quả của paper' : 'Kết quả của nhóm') : originName[origin]}</h3>{!a?.evaluations.some(e => e.origin === origin) ? <p className="research-muted">{origin === 'paper' ? 'Chưa có kết quả paper kèm nguồn có thể kiểm tra.' : 'Chưa có kết quả thực nghiệm nhóm được bàn giao.'}</p> : a.evaluations.filter(e => e.origin === origin).map(e => <Evaluation key={e.id} evaluation={e} artifact={a} />)}</section>)}
-        {a && a.error_analysis.length > 0 && <div className="research-errors"><h3>Phân tích lỗi</h3>{a.error_analysis.map((e, i) => <article key={i}><h4>{e.category}</h4><p>{e.summary}</p><p>{a.models.find(m => m.id === e.model_id)!.name} / {a.evaluations.find(item => item.id === e.evaluation_id)!.title}{e.count != null ? `; ${formatNumber(e.count)} trường hợp` : '; chưa có số lượng'}</p><Sources ids={e.source_ids} /></article>)}</div>}
+      <section id="evaluation" tabIndex={-1}><h2>Đánh giá</h2><p className="research-muted">Chỉ đối chiếu model trong cùng dataset, split và protocol được artifact khai báo. Không có so sánh định lượng giữa hai engine.</p>{project === 'lab03' && a && <Lab03Comparison artifact={a} />}{(['paper', 'group'] as const).map(origin => <section className="research-result-origin" key={origin} aria-label={project === 'lab03' ? (origin === 'paper' ? 'Kết quả của paper' : 'Kết quả của nhóm') : originName[origin]}><h3>{project === 'lab03' ? (origin === 'paper' ? 'Kết quả của paper' : 'Kết quả của nhóm') : originName[origin]}</h3>{!a?.evaluations.some(e => e.origin === origin) ? <p className="research-muted">{origin === 'paper' ? 'Chưa có kết quả paper kèm nguồn có thể kiểm tra.' : 'Chưa có kết quả thực nghiệm nhóm được bàn giao.'}</p> : a.evaluations.filter(e => e.origin === origin).map(e => <Evaluation key={e.id} evaluation={e} artifact={a} />)}</section>)}
+        {a && a.error_analysis.length > 0 && <ErrorAnalysis artifact={a} />}
       </section>
       <section id="reproduction" tabIndex={-1}><h2>{project === 'lab03' ? 'Giới hạn và tái lập' : 'Giới hạn & tái lập'}</h2>{project === 'lab03' && <> <ul className="lab03-risks">
-        <li>Nếu dùng mô hình thay thế GPT-4o, cần công bố tên, phiên bản và cấu hình; khác biệt mô hình có thể ảnh hưởng kết quả tái tạo. Chưa xác nhận mô hình thay thế nào.</li>
+        <li>Nếu dùng mô hình thay thế GPT-4o, cần công bố tên, phiên bản và cấu hình; khác biệt mô hình có thể ảnh hưởng kết quả tái tạo.{reproduced ? ' Mô hình đã dùng được ghi trong cấu hình bên dưới.' : ' Chưa xác nhận mô hình thay thế nào.'}</li>
         <li>Khảo sát quy mô nhỏ có thể lệch về nhóm người tham gia và cách tuyển mẫu. Không suy rộng phản hồi của mẫu nhỏ thành hiệu quả cho mọi người dùng.</li>
         <li>Dữ liệu mới, cách gán nhãn hoặc giao thức khác làm hạn chế khả năng đối chiếu với paper. Cần kiểm soát trùng lặp và rò rỉ dữ liệu trước đánh giá.</li>
         <li>Giải thích và kiểm tra đường dẫn là mục tiêu cần kiểm chứng, chưa phải tính năng phân tích đang hoạt động. Không công bố SMS cá nhân hoặc thông tin nhận diện người tham gia.</li>

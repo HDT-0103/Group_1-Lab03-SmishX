@@ -129,6 +129,8 @@ class ResearchEvaluation(Contract):
     dataset_id: Identifier
     split: Text
     protocol: Text
+    # How the evaluated system obtained its external evidence (e.g. live or cached).
+    evidence: Text | None = None
     sample_size: Annotated[int, Field(gt=0, le=1_000_000_000)]
     source_ids: Refs
     metrics: Annotated[list[ResearchMetric], Field(min_length=1, max_length=40)]

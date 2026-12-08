@@ -11,6 +11,10 @@
 !backend/recorded_runs/
 !backend/recorded_runs/smishx/
 !backend/recorded_runs/smishx/*.json
+# Reviewed aggregate research export (no SMS text).
+!backend/research_release/
+!backend/research_release/lab03/
+!backend/research_release/lab03/research.json
 !frontend/
 !frontend/package.json
 !frontend/package-lock.json

@@ -1685,6 +1685,20 @@
             "pattern": "\\S",
             "title": "Protocol"
           },
+          "evidence": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4000,
+                "minLength": 1,
+                "pattern": "\\S"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence"
+          },
           "sample_size": {
             "type": "integer",
             "maximum": 1000000000.0,

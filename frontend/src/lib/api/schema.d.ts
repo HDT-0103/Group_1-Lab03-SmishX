@@ -506,6 +506,8 @@ export interface components {
             split: string;
             /** Protocol */
             protocol: string;
+            /** Evidence */
+            evidence?: string | null;
             /** Sample Size */
             sample_size: number;
             /** Source Ids */

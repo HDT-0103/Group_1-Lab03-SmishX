@@ -32,6 +32,22 @@ Tests contain clearly named test-only engines and transport fixtures. They are n
 
 Tests: [test_smishx_worker.py](../backend/tests/test_smishx_worker.py) (mock worker is a real local HTTP server, test-only) and `frontend/tests/smishx-worker.spec.ts` (TEST ONLY transport fixtures).
 
+## P6.E — Lab03 benchmark release
+
+**Status: IMPLEMENTED on branch `feat/lab03-benchmark-results`, awaiting review. Not ACCEPTED; academic gate stays OPEN. ViGuard is untouched.**
+
+[`backend/research_release/lab03/research.json`](../backend/research_release/lab03/research.json) is generated, not hand-edited. Inputs are the two per-message JSONL files of the group's SmishX runs (not in Git: they contain SMS text; identified by SHA-256 inside the export) and `data/dataset.csv` of SmishX-Code:
+
+```powershell
+backend/.venv/Scripts/python.exe backend/scripts/lab03_metrics.py gemma3_12b.jsonl qwen3-vl_8b-instruct.jsonl --dataset <SmishX-Code>/data/dataset.csv --reviewed-by "<name>" --reviewed-at <YYYY-MM-DD> --out backend/research_release/lab03/research.json
+```
+
+- Scoring matches `experiments/evaluate.py` (SmishX-Code `04ba7b5`): positive = smishing + spam, bool or "True"/"False" accepted, unreadable verdicts counted and not scored (the export refuses to build if any exist). Unlike `evaluate.py`, duplicate/missing/mismatched rows stop the script.
+- The paper (§4.2, Tables 1–2) uses the same binary definition and reports only accuracies; precision, F1 and FPR are ours. Its numbers are copied, never recomputed.
+- Error groups are keyword matches on the model's own `brief_reason`, split by the dataset's `if_URL`. They are not verified causes. Examples are row index plus a hand-written description, no SMS text.
+- Not recorded in the inputs and published as "chưa cung cấp": run date and evidence collection date. Ollama settings are read from the committed notebook generator, not from run logs.
+- Contract change: optional `ResearchEvaluation.evidence`.
+
 ## Pre-integration handoff checklist — P7.1 / partial P7.2
 
 Both handoffs are **PENDING**. Website polish does not enable an adapter or authorize Phase 6. Each research owner supplies a reviewed release with version/commit, integrity information, permissions and reproducible instructions:

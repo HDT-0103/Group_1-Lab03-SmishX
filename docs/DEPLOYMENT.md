@@ -17,7 +17,7 @@ One Free Render Web Service builds the root [Dockerfile](../Dockerfile): Node 24
 | `APP_ENV` | `production` |
 | `FRONTEND_DIST_PATH` | `/app/frontend` |
 | `ALLOWED_ORIGINS` | Empty; production rejects a nonempty CORS allowlist |
-| `RESEARCH_ARTIFACT_PATH` | Empty; no approved public release |
+| `RESEARCH_ARTIFACT_PATH` | `/app/research_release` on Render (set in `render.yaml`): the reviewed Lab03 aggregate export baked into the image; ViGuard has none and stays pending. Unset in the Dockerfile. An already-created service needs the variable added in the dashboard, then a manual deploy |
 | Provider/model keys | None; no live inference enabled |
 | `SMISHX_WORKER_URL`, `SMISHX_WORKER_TOKEN` | Unset by default (engine stays not-ready). Optional, server-only: the separately-run SmishX worker; https required off-host, never in the image or Git. See [ML_INTEGRATION](ML_INTEGRATION.md#p6b--smishx-worker-adapter) |
 | `SMISHX_RECORDED_RUNS_PATH` | `/app/recorded_runs/smishx` on Render (set in `render.yaml`): the reviewed recorded runs baked into the image. Unset in the Dockerfile, so a plain container stays not-ready |
