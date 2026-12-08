@@ -1,5 +1,5 @@
 {
-  "note": "expected_label is the team's own judgement for illustration; it is not ground truth.",
+  "note": "expected_label is the team's own judgement for illustration; it is not ground truth. Each case lists the model it was recorded with; f, i and j were re-recorded with gemini-3.5-flash because gemini-3.5-flash-lite extracted no URL for them.",
   "cases": [
     {
       "id": "a-parcel-legit-url",
@@ -7,7 +7,8 @@
       "language": "en",
       "outside_paper": false,
       "expected_label": "legitimate",
-      "run_file": "34556c80c552.json"
+      "run_file": "34556c80c552.json",
+      "model": "gemini-3.5-flash-lite"
     },
     {
       "id": "b-friend-no-url",
@@ -15,7 +16,8 @@
       "language": "en",
       "outside_paper": false,
       "expected_label": "legitimate",
-      "run_file": "f199cc86ed86.json"
+      "run_file": "f199cc86ed86.json",
+      "model": "gemini-3.5-flash-lite"
     },
     {
       "id": "c-bank-phish",
@@ -23,7 +25,8 @@
       "language": "en",
       "outside_paper": false,
       "expected_label": "phishing_or_spam",
-      "run_file": "64eee99ee230.json"
+      "run_file": "64eee99ee230.json",
+      "model": "gemini-3.5-flash-lite"
     },
     {
       "id": "d-dead-host",
@@ -31,7 +34,8 @@
       "language": "en",
       "outside_paper": false,
       "expected_label": "phishing_or_spam",
-      "run_file": "74281753f7b0.json"
+      "run_file": "74281753f7b0.json",
+      "model": "gemini-3.5-flash-lite"
     },
     {
       "id": "e-internal-url",
@@ -39,7 +43,8 @@
       "language": "en",
       "outside_paper": false,
       "expected_label": "phishing_or_spam",
-      "run_file": "27e0b6a32e40.json"
+      "run_file": "27e0b6a32e40.json",
+      "model": "gemini-3.5-flash-lite"
     },
     {
       "id": "f-delivery-legit",
@@ -47,7 +52,8 @@
       "language": "en",
       "outside_paper": false,
       "expected_label": "legitimate",
-      "run_file": "0b275a20a7b5.json"
+      "run_file": "2386adc1193a.json",
+      "model": "gemini-3.5-flash"
     },
     {
       "id": "g-bank-otp-legit",
@@ -55,7 +61,8 @@
       "language": "en",
       "outside_paper": false,
       "expected_label": "legitimate",
-      "run_file": "34e6bce813ca.json"
+      "run_file": "34e6bce813ca.json",
+      "model": "gemini-3.5-flash-lite"
     },
     {
       "id": "h-appointment-legit",
@@ -63,7 +70,8 @@
       "language": "en",
       "outside_paper": false,
       "expected_label": "legitimate",
-      "run_file": "bff1d1235b32.json"
+      "run_file": "bff1d1235b32.json",
+      "model": "gemini-3.5-flash-lite"
     },
     {
       "id": "i-bank-phish-brand",
@@ -71,7 +79,8 @@
       "language": "en",
       "outside_paper": false,
       "expected_label": "phishing_or_spam",
-      "run_file": "e8af32881204.json"
+      "run_file": "6990d96f8219.json",
+      "model": "gemini-3.5-flash"
     },
     {
       "id": "j-parcel-phish",
@@ -79,7 +88,8 @@
       "language": "en",
       "outside_paper": false,
       "expected_label": "phishing_or_spam",
-      "run_file": "750b6c3eab8a.json"
+      "run_file": "d22693f2d097.json",
+      "model": "gemini-3.5-flash"
     },
     {
       "id": "k-spam-promo",
@@ -87,7 +97,8 @@
       "language": "en",
       "outside_paper": false,
       "expected_label": "phishing_or_spam",
-      "run_file": "91d2d9b86ea3.json"
+      "run_file": "91d2d9b86ea3.json",
+      "model": "gemini-3.5-flash-lite"
     },
     {
       "id": "l-spam-gambling",
@@ -95,7 +106,8 @@
       "language": "en",
       "outside_paper": false,
       "expected_label": "phishing_or_spam",
-      "run_file": "9f3334ae94b5.json"
+      "run_file": "9f3334ae94b5.json",
+      "model": "gemini-3.5-flash-lite"
     },
     {
       "id": "m-smish-no-url",
@@ -103,7 +115,8 @@
       "language": "en",
       "outside_paper": false,
       "expected_label": "phishing_or_spam",
-      "run_file": "8f9fa4eab87e.json"
+      "run_file": "8f9fa4eab87e.json",
+      "model": "gemini-3.5-flash-lite"
     },
     {
       "id": "n-shortlink-phish",
@@ -111,7 +124,8 @@
       "language": "en",
       "outside_paper": false,
       "expected_label": "phishing_or_spam",
-      "run_file": "4d2276d5b5bd.json"
+      "run_file": "4d2276d5b5bd.json",
+      "model": "gemini-3.5-flash-lite"
     },
     {
       "id": "v1-otp-legit",
@@ -119,7 +133,8 @@
       "language": "vi",
       "outside_paper": true,
       "expected_label": "legitimate",
-      "run_file": "b0d0495486ab.json"
+      "run_file": "b0d0495486ab.json",
+      "model": "gemini-3.5-flash-lite"
     },
     {
       "id": "v2-bank-phish",
@@ -127,7 +142,8 @@
       "language": "vi",
       "outside_paper": true,
       "expected_label": "phishing_or_spam",
-      "run_file": "bc71f1d20177.json"
+      "run_file": "bc71f1d20177.json",
+      "model": "gemini-3.5-flash-lite"
     },
     {
       "id": "v3-spam-promo",
@@ -135,7 +151,8 @@
       "language": "vi",
       "outside_paper": true,
       "expected_label": "phishing_or_spam",
-      "run_file": "7b90329fe8ed.json"
+      "run_file": "7b90329fe8ed.json",
+      "model": "gemini-3.5-flash-lite"
     }
   ]
 }

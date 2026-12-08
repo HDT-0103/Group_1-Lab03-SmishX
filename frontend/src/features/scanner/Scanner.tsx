@@ -17,7 +17,7 @@ const demoGroups: { title: string; items: SmishxDemo[] }[] = [
   { title: 'Tiếng Anh (ngôn ngữ prompt của paper)', items: smishxDemos.filter(item => item.language === 'en') },
   { title: 'Tiếng Việt (thử nghiệm ngoài paper)', items: smishxDemos.filter(item => item.language === 'vi') },
 ]
-const demoTag = (item: SmishxDemo) => `${item.recordedLabel === item.expectedLabel ? 'khớp kỳ vọng' : 'lệch kỳ vọng'}${item.failedSteps > 0 ? ' · có bước lỗi' : ''}`
+const demoTag = (item: SmishxDemo) => `${item.recordedLabel === item.expectedLabel ? 'khớp kỳ vọng' : 'lệch kỳ vọng'}${item.failedSteps > 0 ? ' · có bước lỗi' : ''} · ${item.model}`
 
 const samples = [
   { name: 'Lời nhắn', text: 'Ví dụ hư cấu: Chiều nay mình gặp nhau lúc 17 giờ ở thư viện nhé. Nếu đến muộn, mình sẽ nhắn lại.' },

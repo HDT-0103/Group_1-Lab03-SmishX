@@ -441,6 +441,15 @@ def test_manifest_matches_runs_and_demo_file_is_generated():
     for case in manifest["cases"]:
         assert case["expected_label"] in {"legitimate", "phishing_or_spam"}
         assert json.loads((root / case["run_file"]).read_text(encoding="utf-8"))["approved_by_user"]
+    for case in manifest["cases"]:  # the model named per case is the one that produced the run
+        run = json.loads((root / case["run_file"]).read_text(encoding="utf-8"))
+        assert case["model"] == run["result"]["metadata"]["model"]
+    by_id = {case["id"]: case for case in manifest["cases"]}
+    for case_id in ("f-delivery-legit", "i-bank-phish-brand", "j-parcel-phish"):
+        assert by_id[case_id]["model"] == "gemini-3.5-flash"  # flash-lite extracted no URL
+    f_run = json.loads((root / by_id["f-delivery-legit"]["run_file"]).read_text(encoding="utf-8"))
+    # f is a genuine model miss kept as recorded (team expects legitimate)
+    assert by_id["f-delivery-legit"]["expected_label"] != f_run["result"]["verdict"]["label"]
     path = Path(__file__).resolve().parents[1] / "scripts" / "export_smishx_demos.py"
     spec = importlib.util.spec_from_file_location("export_smishx_demos", path)
     module = importlib.util.module_from_spec(spec)

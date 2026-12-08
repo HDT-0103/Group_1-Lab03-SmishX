@@ -24,7 +24,7 @@ HEADER = """\
 // illustration only (not ground truth); `recordedLabel` is what the worker returned when recorded.
 export type SmishxDemo = {
   id: string; name: string; language: 'en' | 'vi'; outsidePaper: boolean
-  expectedLabel: string; recordedLabel: string; failedSteps: number; text: string
+  expectedLabel: string; recordedLabel: string; model: string; failedSteps: number; text: string
 }
 
 export const smishxDemos: readonly SmishxDemo[] = [
@@ -47,7 +47,8 @@ def render() -> str:
             f"language: {ts(case['language'])}, "
             f"outsidePaper: {str(case['outside_paper']).lower()}, "
             f"expectedLabel: {ts(case['expected_label'])}, "
-            f"recordedLabel: {ts(result['verdict']['label'])}, failedSteps: {failed},\n"
+            f"recordedLabel: {ts(result['verdict']['label'])}, "
+            f"model: {ts(result['metadata']['model'])}, failedSteps: {failed},\n"
             f"    text: {ts(run['sms'])} }},\n"
         )
     lines.append("]\n")
