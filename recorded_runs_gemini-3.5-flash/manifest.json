@@ -1,0 +1,29 @@
+{
+  "note": "expected_label is the team's own judgement for illustration; it is not ground truth.",
+  "cases": [
+    {
+      "id": "f-delivery-legit",
+      "name": "Giao hàng hợp lệ",
+      "language": "en",
+      "outside_paper": false,
+      "expected_label": "legitimate",
+      "run_file": "2386adc1193a.json"
+    },
+    {
+      "id": "i-bank-phish-brand",
+      "name": "Phishing giả ngân hàng (có brand)",
+      "language": "en",
+      "outside_paper": false,
+      "expected_label": "phishing_or_spam",
+      "run_file": "6990d96f8219.json"
+    },
+    {
+      "id": "j-parcel-phish",
+      "name": "Phishing giả bưu kiện (phí)",
+      "language": "en",
+      "outside_paper": false,
+      "expected_label": "phishing_or_spam",
+      "run_file": "d22693f2d097.json"
+    }
+  ]
+}
