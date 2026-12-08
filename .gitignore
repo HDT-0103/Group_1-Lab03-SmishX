@@ -126,3 +126,17 @@ evidence_collect.log
 # worker: staged (not yet reviewed) recordings
 recorded_runs/staging/
 recorded_runs_*/staging/
+
+# Local worker settings and benchmark dumps (may hold keys or dataset SMS)
+worker/config.env
+*.jsonl
+# Screenshots next to recorded runs are never committed
+recorded_runs*/**/*.png
+recorded_runs*/**/*.jpg
+recorded_runs*/**/*.jpeg
+recorded_runs*/**/*.webp
+# New per-model recording folders stay local until someone reviews them.
+# The reviewed f/i/j source folder is listed as an exception.
+recorded_runs_*/
+!recorded_runs_gemini-3.5-flash/
+recorded_runs_gemini-3.5-flash/staging/
