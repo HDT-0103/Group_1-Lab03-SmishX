@@ -26,7 +26,6 @@ RUN groupadd --gid 10001 viguard \
     && useradd --uid 10001 --gid 10001 --no-create-home viguard
 COPY --from=dependencies /opt/venv /opt/venv
 COPY backend/app ./app
-COPY backend/recorded_runs/smishx ./recorded_runs/smishx
 # Served only when RESEARCH_ARTIFACT_PATH=/app/research_release is set.
 COPY backend/research_release ./research_release
 COPY --from=frontend /build/frontend/dist ./frontend

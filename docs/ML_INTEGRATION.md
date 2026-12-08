@@ -1,6 +1,6 @@
-# Engine handoff — Phase 2 boundary
+# Engine handoff
 
-[`AnalysisEngine`](../backend/app/engines.py) defines `get_info()`, `is_ready()` and async `analyze(MessageRequest) -> AnalysisResult`. `EngineRegistry` owns stable IDs `viguard-ml` and `smishx-agent`. The application has no pipeline imports or provider calls; both shipped adapters always remain not-ready and return 503 MODEL_NOT_READY.
+[`AnalysisEngine`](../backend/app/engines.py) defines `get_info()`, `is_ready()` and async `analyze(MessageRequest) -> AnalysisResult`. `EngineRegistry` owns stable IDs `viguard-ml` and `smishx-agent`. The application has no pipeline imports or LLM calls. By default both adapters are not-ready and return 503 MODEL_NOT_READY; the one exception is the [SmishX backend adapter](#p6b--smishx-worker-adapter). The web is waiting for Trí's analysis backend.
 
 To enable either engine at the ML integration checkpoint, its research team must provide:
 
@@ -11,30 +11,30 @@ To enable either engine at the ML integration checkpoint, its research team must
 - SmishX provider/configuration, consent/privacy boundary and safe tools/egress before forwarding SMS or fetching URLs. Credentials remain server-only.
 - Evidence/trace summaries filtered by the adapter, only when supplied by real execution. No fabricated explanation, confidence or progress.
 
-ViGuard discovery labels Safe/Advertisement/Scam describe the planned product contract, not a validated artifact mapping. SmishX discovery labels are currently empty. Versions/taxonomy versions remain null. Merely setting an environment variable or adding a file cannot mark an engine ready; no untrusted model is deserialized.
+ViGuard discovery labels Safe/Advertisement/Scam describe the planned product contract, not a validated artifact mapping. SmishX discovery labels stay empty until the backend adapter is configured. For ViGuard, setting an environment variable or adding a file cannot mark the engine ready; no untrusted model is deserialized.
 
-Research now reads `RESEARCH_ARTIFACT_PATH/{viguard|lab03}/research.json` using the Phase 5 contract below. The overview endpoint projects summary/version/protocol from that same release. Legacy unversioned `overview.json` is no longer imported. No production artifacts or release root are bundled/configured.
+Research now reads `RESEARCH_ARTIFACT_PATH/{viguard|lab03}/research.json` using the Phase 5 contract below. The overview endpoint projects summary/version/protocol from that same release. Legacy unversioned `overview.json` is no longer imported. The Lab03 aggregate release is bundled (see P6.E); ViGuard has none.
 
 Tests contain clearly named test-only engines and transport fixtures. They are never imported/registered by the production application. No live inference has been verified. Academic scope gate remains **OPEN**.
 
 ## P6.B — SmishX worker adapter
 
-**Status: IMPLEMENTED on branch `feat/smishx-worker-adapter`, awaiting Technical Lead review. Owner-requested exception to "an env var cannot make an engine ready" for `smishx-agent` only; ViGuard ML is untouched and still not-ready. Not ACCEPTED; academic gate stays OPEN.**
+**Status: merged to `main` (#1), not ACCEPTED; academic gate stays OPEN. Owner-requested exception to "an env var cannot make an engine ready" for `smishx-agent` only; ViGuard ML is untouched and still not-ready.**
 
 `SmishXWorkerEngine` ([smishx_worker.py](../backend/app/smishx_worker.py)) replaces the not-ready adapter **only** when `SMISHX_WORKER_URL` (+ `SMISHX_WORKER_TOKEN`) or `SMISHX_RECORDED_RUNS_PATH` is set. The worker (repo SmishX-Code, branch `live-worker`) runs the paper pipeline with a non-GPT-4o model, so every result carries `comparable_to_paper=false`.
 
 - **Mapping (no invented data):** worker `verdict.label` → `prediction.label` (null if absent; `scores` always null); evidence `ok/failed/skipped` → `available/error/unavailable`; steps `ok/failed/skipped` → `completed/failed/skipped` (`timeout` only when the worker's own summary says it timed out); step ids `step-N` are positional identifiers, no step is added; worker deviations become `warnings`.
 - **Readiness:** `GET /health` with the token, cached `SMISHX_HEALTH_TTL_SECONDS` (default 5 s), refreshed in a background thread after the first probe so an unreachable worker never stalls the event loop. A reachable worker with a wrong token counts as not ready.
 - **Errors (no auto retry):** worker down → replay if recorded, else 503 `MODEL_NOT_READY`; timeout → 504; worker 401/5xx/502/malformed → 502 `UPSTREAM_FAILURE`; worker busy → 429; SMS over 1,000 codepoints → 422 before any call. The SmishX per-engine timeout is `SMISHX_TIMEOUT_SECONDS` (default 90 s), longer than the global 30 s because real tools run; the frontend waits 100 s for Deep/Compare.
-- **Recorded runs:** JSON files from the worker's `--record` mode (`{sms, approved_by_user: true, result}`); invalid, unapproved, failed or label-less files are skipped. Replay needs the SHA-256 of the **exact** message text (no trimming or case folding); only the hash is kept in memory. Live is preferred whenever the worker is up. An unknown message gets 503 `MODEL_NOT_READY` with "no reviewed recorded run for this exact message"; nothing is fabricated. Five reviewed synthetic runs (committed JSON only, no screenshots) are in `backend/recorded_runs/smishx/`; the Scanner demo buttons are byte-identical to them (test-enforced).
+- **Recorded runs:** JSON files from the worker's `--record` mode (`{sms, approved_by_user: true, result}`); invalid, unapproved, failed or label-less files are skipped. Replay needs the SHA-256 of the **exact** message text (no trimming or case folding); only the hash is kept in memory. Live is preferred whenever the worker is up. An unknown message gets 503 `MODEL_NOT_READY` with "no reviewed recorded run for this exact message"; nothing is fabricated. The repository ships no recorded runs and the Scanner has no demo list or expected labels (removed in P6.G); replay stays available for a backend that only provides prepared JSON.
 - **Privacy:** live mode sends the SMS to the worker, Jina Reader and the worker's LLM provider, and the worker opens the SMS URLs in its sandbox. The Scanner states this before the user submits; use synthetic or non-sensitive text. The web backend never logs the SMS or the token, never follows worker redirects, and refuses `http://` workers off loopback.
-- **Known limits:** the worker allows one analysis at a time (a second request gets 429); free LLM tiers can answer 429 mid-run, which shows as a failed step; recorded runs are baked into the image (read-only) and change only by redeploying, see [DEPLOYMENT](DEPLOYMENT.md#smishx-on-render-p6b); the worker's English warnings are shown as received; mapped labels are the worker's binary category, not the paper's taxonomy.
+- **Known limits:** the worker allows one analysis at a time (a second request gets 429); free LLM tiers can answer 429 mid-run, which shows as a failed step; the image carries no recorded runs, see [DEPLOYMENT](DEPLOYMENT.md#smishx-on-render-p6b); the worker's English warnings are shown as received; mapped labels are the worker's binary category, not the paper's taxonomy.
 
 Tests: [test_smishx_worker.py](../backend/tests/test_smishx_worker.py) (mock worker is a real local HTTP server, test-only) and `frontend/tests/smishx-worker.spec.ts` (TEST ONLY transport fixtures).
 
 ## P6.E — Lab03 benchmark release
 
-**Status: IMPLEMENTED on branch `feat/lab03-benchmark-results`, awaiting review. Not ACCEPTED; academic gate stays OPEN. ViGuard is untouched.**
+**Status: merged to `main` (#4), not ACCEPTED; academic gate stays OPEN. ViGuard is untouched.**
 
 [`backend/research_release/lab03/research.json`](../backend/research_release/lab03/research.json) is generated, not hand-edited. Inputs are the two per-message JSONL files of the group's SmishX runs (not in Git: they contain SMS text; identified by SHA-256 inside the export) and `data/dataset.csv` of SmishX-Code:
 

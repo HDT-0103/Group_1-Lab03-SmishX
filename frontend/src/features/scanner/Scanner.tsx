@@ -7,18 +7,10 @@ import { Tabs } from '../../components/ui/Tabs'
 import { motionTokens } from '../../lib/motion'
 import { EngineAvailability, EngineOutcome, ErrorState } from './Results'
 import { HowItWorks } from './HowItWorks'
-import { smishxDemos } from './smishxDemo'
-import type { SmishxDemo } from './smishxDemo'
 import { engineName, idsForMode, modes } from './model'
 import { useScanner } from './useScanner'
 import { prepareInvestigation } from '../investigation/context'
 import './scanner.css'
-
-const demoGroups: { title: string; items: SmishxDemo[] }[] = [
-  { title: 'Tiếng Anh (ngôn ngữ prompt của paper)', items: smishxDemos.filter(item => item.language === 'en') },
-  { title: 'Tiếng Việt (thử nghiệm ngoài paper)', items: smishxDemos.filter(item => item.language === 'vi') },
-]
-const demoTag = (item: SmishxDemo) => `${item.recordedLabel === item.expectedLabel ? 'khớp kỳ vọng' : 'lệch kỳ vọng'}${item.failedSteps > 0 ? ' · có bước lỗi' : ''} · ${item.model}`
 
 const samples = [
   { name: 'Lời nhắn', text: 'Ví dụ hư cấu: Chiều nay mình gặp nhau lúc 17 giờ ở thư viện nhé. Nếu đến muộn, mình sẽ nhắn lại.' },
@@ -79,11 +71,6 @@ export function Scanner() {
           <fieldset className="scanner-samples"><legend>Thử với tin nhắn hư cấu</legend><div>{samples.map(item => <button key={item.name} type="button" aria-pressed={sample === item.name} onClick={() => {
             scanner.changeText(item.text); setSample(item.name); setTouched(false)
           }}>{item.name}</button>)}</div><p>Các mẫu chỉ để thử thao tác, chưa có nhãn hay kết luận từ model. Tên miền .example không phải liên kết.</p></fieldset>
-          {agentMode && <fieldset className="scanner-samples scanner-demos"><legend>Ca demo SmishX (đã có kết quả chạy thật)</legend>
-            {demoGroups.map(group => <div key={group.title} role="group" aria-label={group.title} className="scanner-demo-group"><p className="scanner-demo-group-title">{group.title}</p><div>{group.items.map(item => <button key={item.id} type="button" aria-pressed={sample === item.id} onClick={() => {
-              scanner.changeText(item.text); setSample(item.id); setTouched(false)
-            }}>{item.name}<span className={`demo-tag ${item.recordedLabel === item.expectedLabel ? 'match' : 'mismatch'}`}>{demoTag(item)}</span></button>)}</div></div>)}
-            <p>Tin nhắn hư cấu, khớp với các lần chạy đã ghi. {agentMode === 'live' ? 'Dịch vụ phân tích đang bật nên mẫu sẽ chạy trực tiếp.' : 'Dịch vụ phân tích đang offline nên mẫu sẽ được phát lại từ bản ghi.'} Nhãn kỳ vọng do nhóm soạn, chỉ để minh họa chỗ model đồng ý hay lệch; không phải ground truth.</p></fieldset>}
           {agentMode === 'live' && <p className="scanner-agent-notice" data-testid="live-notice">Live agent gửi nội dung SMS tới dịch vụ phân tích SmishX và các bên thứ ba mà dịch vụ dùng (hiện là Jina Reader và một API LLM). Dịch vụ này tải các URL trong tin trong sandbox cô lập. Chỉ dùng tin hư cấu hoặc tin không nhạy cảm.</p>}
           {agentMode === 'recorded' && <p className="scanner-agent-notice" data-testid="recorded-notice">Dịch vụ phân tích đang offline. SmishX chỉ phát lại tin đã ghi, khớp chính xác từng ký tự; tin khác sẽ báo không có kết quả recorded.</p>}
           <div className="scanner-submit-row"><m.button type="submit" className="button scanner-submit" aria-disabled={blocked} aria-describedby={`${fieldId}-submit-hint`} whileTap={reduced || blocked ? undefined : { scale: .98 }} transition={{ duration: motionTokens.duration.instant }}>
@@ -98,7 +85,7 @@ export function Scanner() {
               <p className="scanner-result-summary">{analysis.overall === 'partial' ? 'Đã nhận kết quả một phần' : analysis.overall === 'error' ? 'Chưa có kết luận từ hai engine' : 'Đã nhận phản hồi từ engine'}</p>
               <div className={`scanner-outcomes ${mode === 'compare' ? 'comparison' : ''}`}>{selectedIds.map(id => {
                 const outcome = analysis.outcomes.find(item => item.engine_id === id)
-                return outcome && <EngineOutcome key={id} outcome={outcome} engine={connection.engines.find(engine => engine.engine_id === id)} demo={id === 'smishx-agent' ? smishxDemos.find(item => item.text === scanner.text) : undefined} onInvestigate={() => {
+                return outcome && <EngineOutcome key={id} outcome={outcome} engine={connection.engines.find(engine => engine.engine_id === id)} onInvestigate={() => {
                   if (analysis.status !== 'done') return
                   const key = prepareInvestigation(scanner.text, mode, analysis, id)
                   if (key) {

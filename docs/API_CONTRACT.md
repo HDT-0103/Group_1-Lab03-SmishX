@@ -1,4 +1,4 @@
-# API v1 — Phase 2
+# API v1
 
 Authoritative machine contract: [`backend/openapi.json`](../backend/openapi.json), served at `/openapi.json`; Swagger at `/docs`. Pydantic source: [`contracts.py`](../backend/app/contracts.py). Regenerate from root with `backend/.venv/Scripts/python.exe backend/scripts/export_openapi.py`, then from `frontend/` run `npm.cmd run api:generate`. `--check` on the Python command detects schema drift; generated TypeScript is checked by regeneration/diff in CI.
 
@@ -6,7 +6,7 @@ Authoritative machine contract: [`backend/openapi.json`](../backend/openapi.json
 |---|---|
 | GET `/health` | 200 `{status: "ok", api_version: "v1"}`; independent of engine readiness |
 | GET `/engines` | 200 `{engines: EngineInfo[]}`; native labels, capabilities, null version/taxonomy until handoff |
-| POST `/analyze` | `{text, engine_id, options?: {include_explanation?: boolean}}`; 200 AnalysisResult, currently 503 MODEL_NOT_READY |
+| POST `/analyze` | `{text, engine_id, options?: {include_explanation?: boolean}}`; 200 AnalysisResult; 503 MODEL_NOT_READY while the engine has no backend |
 | POST `/compare` | `{text, options?}`; fixed pair of engines; 200 completed/partial if any success, 503 with both independent errors if neither succeeds |
 | GET `/research/projects` | Independent `viguard` and `lab03` project metadata; no claimed research results |
 | GET `/research/{project_id}/overview` | Summary/version/protocol projected from the validated research release; missing release gives 200 `status: "not_ready"` and null content; unknown project 404 |
@@ -23,3 +23,23 @@ AnalysisResult keeps native label/taxonomy; scores may be null, and are model sc
 No raw SMS storage/logging; responses are no-store. GET health/discovery needs no SMS. Cancellation aborts the browser request; it is not a guarantee that future external providers stop billing. Service tasks release capacity when cancelled or timed out. Blocking model calls must be isolated during real integration to honor deadlines.
 
 Phase 5 adds [research schemas](../backend/app/research_contracts.py) for public sections, dataset/model metadata, count distributions, evaluation metrics/matrices, aggregate errors and reproducibility configuration. The file is `research.json`; the legacy `overview.json` export is not imported. See [handoff](ML_INTEGRATION.md) for filenames, permissions and validation commands. No raw dataset download, remote fetching, new inference contract or streaming was introduced. Availability never implies verification/academic approval; paper and group provenance are explicit.
+
+## Hợp đồng backend SmishX
+
+Mô tả những gì `backend/app/smishx_worker.py` đang đọc; file đó là nguồn chuẩn. Đây không phải API công khai của web.
+
+**Gọi đi:** `GET /health` và `POST /analyze` với body `{"text": "..."}` (tối đa 1.000 codepoint), header `Authorization: Bearer <SMISHX_WORKER_TOKEN>`. Health được coi là sẵn sàng khi trả 200 với `status: "ok"` và có trường `model` (`code_commit` tùy chọn). Không theo redirect; body phản hồi tối đa 512 KiB.
+
+**Phản hồi 200** (trường thừa bị bỏ qua, trường được đọc phải đúng kiểu):
+
+| Trường | Nội dung |
+|---|---|
+| `status` | `ok` \| `degraded` \| `failed` |
+| `verdict` | `label`: `legitimate` \| `phishing_or_spam` \| null; `explanation`, `user_explanation`, `advice`: string hoặc null |
+| `steps[]` | `name`, `source`, `status` (`ok`\|`failed`\|`skipped`), `summary`, `latency_ms`, `evidence_ids[]`; web giữ đúng thứ tự mảng |
+| `evidence[]` | `id`, `kind`, `source`, `status` (`ok`\|`failed`\|`skipped`), `summary` |
+| `metadata` | `run_id`, `model`, `endpoint_host`, `code_commit`, `timestamp_utc`, `total_latency_ms`, `deviations[]`, `comparable_to_paper` |
+
+**Mã lỗi:** 429 → `RATE_LIMITED`; 413/422 → `INVALID_REQUEST`; 504 hoặc quá thời gian → `UPSTREAM_TIMEOUT`; mọi mã khác ngoài 200 và body sai kiểu → `UPSTREAM_FAILURE`.
+
+**Chỉ phục vụ JSON sẵn:** mỗi file là `{"sms": "...", "approved_by_user": true, "result": <phản hồi trên>}` trong thư mục `SMISHX_RECORDED_RUNS_PATH`. Phát lại khi tin khớp chính xác từng ký tự; file `failed`, không có nhãn hoặc chưa duyệt bị bỏ qua.

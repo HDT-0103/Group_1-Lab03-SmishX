@@ -48,7 +48,7 @@ This project is indexed by GitNexus as **web-application-Vigurad** (2 symbols, 1
 ## Nguồn và phạm vi
 
 - Đọc `docs/STATUS.md`, brief/checkpoint được giao và phần liên quan của `docs/ROADMAP.md` trước khi làm. `docs/MASTER_PLAN.md` v1.1 là source of truth; `docs/PRODUCT_BRIEF.md` tóm tắt scope tạm thời. Chỉ đọc thêm nguồn khi cần, không kiểm kê lại môi trường/Skills đã xác minh ở Discovery.
-- Canonical web workspace: `D:\HCMUS\HK7\ML\Web\web-application-Vigurad`; giữ GitHub repository hiện tại. Website cũ chỉ tham khảo/reuse chọn lọc ở phase phù hợp; không sửa, xóa hoặc di chuyển source chưa commit. Không sửa repo nghiên cứu.
+- Giữ GitHub repository hiện tại; workspace có thể nằm ở bất kỳ đường dẫn nào. Website cũ chỉ tham khảo/reuse chọn lọc ở phase phù hợp; không sửa, xóa hoặc di chuyển source chưa commit. Không sửa repo nghiên cứu.
 - Một website, hai engine và hai research areas độc lập. React + TypeScript + Vite; Python + FastAPI; Modular Monolith + Engine Adapter Pattern. Không training trong repo web, không tự thay stack.
 - Làm Lean: thay đổi tối thiểu đủ nghiệm thu, không tạo thư mục/tài liệu/framework không có use case. Chỉ thực hiện checkpoint được giao; không tự chuyển phase. Design exploration có thể tiếp tục dưới scope tạm thời sau review, nhưng academic scope gate vẫn OPEN.
 

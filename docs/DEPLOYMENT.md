@@ -1,10 +1,10 @@
 # P7.4a — Render public preview
 
-The Project Owner authorized an initial public deployment on 02/12/2026, superseding the previous local-only decision. This is a pre-integration public preview. Phase 6 remains blocked; Design Quality is pending and the academic gate is open. Technical acceptance of this checkpoint requires Technical Lead review.
+The Project Owner authorized an initial public deployment on 02/12/2026, superseding the previous local-only decision. This is a public preview without an analysis backend (the web is waiting for Trí's); Design Quality is pending and the academic gate is open. Technical acceptance of this checkpoint requires Technical Lead review.
 
 ## Architecture and configuration
 
-One Free Render Web Service builds the root [Dockerfile](../Dockerfile): Node 24.12.0 installs `frontend/package-lock.json` with `npm ci` and builds Vite; a Python 3.12 builder installs the pinned [runtime subset](../backend/requirements-runtime.txt) without dependency resolution and runs `pip check`. The final Python 3.12 image contains only the virtualenv, `backend/app`, compiled frontend and bundled licenses. It runs as UID/GID 10001; application files are root-owned. Development tools, source fixtures, research releases, models, secrets and datasets are excluded. Dev modules are TypeScript build inputs only; the DEV-only playground is tree-shaken from the output. No source maps are published.
+One Free Render Web Service builds the root [Dockerfile](../Dockerfile): Node 24.12.0 installs `frontend/package-lock.json` with `npm ci` and builds Vite; a Python 3.12 builder installs the pinned [runtime subset](../backend/requirements-runtime.txt) without dependency resolution and runs `pip check`. The final Python 3.12 image contains only the virtualenv, `backend/app`, compiled frontend and bundled licenses. It runs as UID/GID 10001; application files are root-owned. The reviewed Lab03 aggregate in `backend/research_release` is included. Development tools, source fixtures, models, secrets, datasets and recorded runs are excluded. Dev modules are TypeScript build inputs only; the DEV-only playground is tree-shaken from the output. No source maps are published.
 
 `python -m app.serve` starts the existing app on `0.0.0.0:$PORT` (default 10000), one worker, no access log, no reload/debug/server header, no proxy-header trust or WebSocket support. Render terminates HTTPS and redirects HTTP at its edge. Frontend requests remain same-origin `/api/v1`; the Vite proxy is used only in local development/preview. Local install/start commands in README remain unchanged.
 
@@ -18,25 +18,24 @@ One Free Render Web Service builds the root [Dockerfile](../Dockerfile): Node 24
 | `FRONTEND_DIST_PATH` | `/app/frontend` |
 | `ALLOWED_ORIGINS` | Empty; production rejects a nonempty CORS allowlist |
 | `RESEARCH_ARTIFACT_PATH` | `/app/research_release` on Render (set in `render.yaml`): the reviewed Lab03 aggregate export baked into the image; ViGuard has none and stays pending. Unset in the Dockerfile. An already-created service needs the variable added in the dashboard, then a manual deploy |
-| Provider/model keys | None; no live inference enabled |
+| Provider/model keys | None in the web service; they belong to the analysis backend |
 | `SMISHX_WORKER_URL`, `SMISHX_WORKER_TOKEN` | Unset by default (engine stays not-ready). Optional, server-only: the separately-run SmishX worker; https required off-host, never in the image or Git. See [ML_INTEGRATION](ML_INTEGRATION.md#p6b--smishx-worker-adapter) |
-| `SMISHX_RECORDED_RUNS_PATH` | `/app/recorded_runs/smishx` on Render (set in `render.yaml`): the reviewed recorded runs baked into the image. Unset in the Dockerfile, so a plain container stays not-ready |
+| `SMISHX_RECORDED_RUNS_PATH` | Unset; the image ships no recorded runs |
 | `SMISHX_TIMEOUT_SECONDS`, `SMISHX_HEALTH_TTL_SECONDS` | 90 / 5 |
 
 ### SmishX on Render (P6.B)
 
-**Packaged:** `backend/recorded_runs/smishx/*.json` (5 reviewed synthetic runs, JSON only, no screenshots) are copied into the image at `/app/recorded_runs/smishx`, root-owned and read-only (`.dockerignore` allowlist + one `COPY` in the Dockerfile). Verified by building the image and running it read-only, non-root, `--cap-drop ALL` with the variable below: `/api/v1/engines` reported `smishx-agent` `ready`/`recorded`, a recorded message replayed with `provenance.source: "recorded"`, and an unknown message returned 503 `MODEL_NOT_READY` ("no reviewed recorded run for this exact message"). Without the variable the same image answers 503 as before.
+Without a backend, `smishx-agent` is not-ready. To connect one that follows the [contract](API_CONTRACT.md#hợp-đồng-backend-smishx):
 
-| Variable | Required | Value |
-|---|---|---|
-| `SMISHX_RECORDED_RUNS_PATH` | Yes, for replay | `/app/recorded_runs/smishx` (already in `render.yaml`) |
-| `SMISHX_WORKER_URL` | No (live agent only) | HTTPS URL of a stable tunnel to the worker, no credentials/query; `http://` is rejected off loopback |
-| `SMISHX_WORKER_TOKEN` | With the URL | Same value as the worker's `WORKER_TOKEN`; set as a Render secret in the dashboard, never in Git or the image |
-| `SMISHX_TIMEOUT_SECONDS` / `SMISHX_HEALTH_TTL_SECONDS` | No | Defaults 90 / 5 |
+| Variable | Value |
+|---|---|
+| `SMISHX_WORKER_URL` | Stable HTTPS URL, no credentials/query; `http://` is rejected off loopback |
+| `SMISHX_WORKER_TOKEN` | The backend's token; set as a Render secret in the dashboard, never in Git or the image |
+| `SMISHX_TIMEOUT_SECONDS` / `SMISHX_HEALTH_TTL_SECONDS` | Optional; defaults 90 / 5 |
 
-Recommended Free-tier setup is **recorded-only**: set nothing but `SMISHX_RECORDED_RUNS_PATH`. Free tunnels change URL on restart and the worker is a developer machine, so add the URL/token only while a worker is deliberately running; when it goes down the site falls back to replay by itself. Live mode sends visitors' SMS to the worker, Jina Reader and an LLM provider and makes the worker open the SMS URLs, so it needs the abuse/rate-limit/budget decisions required for any live inference first.
+Live mode sends visitors' SMS to that backend and whatever providers it uses, so it needs the abuse, rate-limit and budget decisions required for any live inference first.
 
-**An already-created Render service does not pick up `render.yaml` automatically** (auto-deploy is off): add `SMISHX_RECORDED_RUNS_PATH` in the dashboard (**Environment**) or sync the Blueprint, then manually deploy the reviewed commit. Adding recorded runs later means committing reviewed JSON and redeploying; the files are not editable at runtime. Only commit runs a person has reviewed (synthetic SMS only).
+**An already-created Render service does not pick up `render.yaml` automatically** (auto-deploy is off). If it still has `SMISHX_RECORDED_RUNS_PATH` in the dashboard, remove it (a missing directory only leaves the engine not-ready), add `RESEARCH_ARTIFACT_PATH`, then manually deploy the reviewed commit.
 
 The [Blueprint](../render.yaml) records these settings. For manual creation, choose **New → Web Service**, connect `TruongSn/web-application-Vigurad`, choose the reviewed branch/commit and Docker, retain the root context, select **Free**, configure the health check/environment above, and leave the Docker Command empty to use image CMD. Do not create a separate static site, backend, database or disk. Never change to a paid plan to resolve a free-tier limit without Owner authorization.
 
@@ -60,9 +59,9 @@ docker rm viguard-p74a-check
 
 The non-default container port verifies `PORT` handling. Chromium tests use the actual production server without response fixtures: direct navigation/reload at desktop/mobile sizes, same-origin resources, API/not-ready states, missing assets/API errors, disabled docs/playground, request limits, privacy notice, keyboard navigation and reduced motion. Screenshots/traces stay in ignored `frontend/test-results/production/`. To repeat against a deployed HTTPS service, set `PRODUCTION_BASE_URL` to its observed URL in the process environment before running the same command. These tests send only synthetic input. CI includes the production image and smoke tests; local results do not establish a GitHub CI pass.
 
-After a public deployment, verify HTTPS and HTTP→HTTPS, all six document routes, static fonts/JS/CSS, health, discovery, research pending, analysis/compare 503, JSON 404s, security headers and browser console. Inspect Render logs using synthetic requests; there must be no request body, OTP, provider error content or secrets. Check actual service plan and environment, not just the Blueprint. Free-tier cold starts can display a provider loading page before the app responds.
+After a public deployment, verify HTTPS and HTTP→HTTPS, all six document routes, static fonts/JS/CSS, health, discovery, Lab03 research available and ViGuard pending, analysis/compare 503, JSON 404s, security headers and browser console. Inspect Render logs using synthetic requests; there must be no request body, OTP, provider error content or secrets. Check actual service plan and environment, not just the Blueprint. Free-tier cold starts can display a provider loading page before the app responds.
 
-## Public verification record — 03/12/2026
+## Public verification record — 03/12/2026 (historical, before P6)
 
 Observed URL: https://viguard-intelligence.onrender.com. Window: **03/12/2026 21:12–21:14 Asia/Saigon** (14:12–14:14 UTC). Owner reports deployed commit `0fbb6de`; local HEAD is `0fbb6deeba3358761b16cd4e2048e484728b8e33`. Public responses do not establish the deployed Git SHA; dashboard verification remains NOT RUN. Technical Lead review pending; this is smoke evidence, not checkpoint acceptance.
 
@@ -99,15 +98,15 @@ Final commands exit 0. Production suite **4 passed (39.6s)**, no fixtures; only 
 ## Security and readiness boundary
 
 - Only `/`, `/scanner`, `/investigation`, `/research`, `/research/viguard`, `/research/lab03` serve the SPA document. React Router handles in-app navigation; trailing-slash requests redirect to the matching document route. `/assets` and `/licenses` use containment-checked static serving without symlink following. Unknown API endpoints, missing assets, filesystem-like paths and `/__motion` return sanitized JSON errors, never SPA HTML.
-- Production disables `/docs`, `/redoc`, `/openapi.json`. Existing API schemas/contracts remain unchanged. All responses retain `no-store` and `nosniff`; referrer, framing, permissions, production HSTS and CSP headers are added. CSP permits self-hosted scripts/connections/fonts plus inline styles needed by Motion and build-generated data fonts/images. No remote scripts, telemetry or model providers are introduced.
+- Production disables `/docs`, `/redoc`, `/openapi.json`. Existing API schemas/contracts remain unchanged. All responses retain `no-store` and `nosniff`; referrer, framing, permissions, production HSTS and CSP headers are added. CSP permits self-hosted scripts/connections/fonts plus inline styles needed by Motion and build-generated data fonts/images. No remote scripts or telemetry; the browser calls no model provider.
 - Requests retain the 64 KiB body limit, strict schema/5000-code-point SMS validation, bounded concurrency and timeout, sanitized validation/provider/internal errors. Concurrency is not per-client rate limiting. Startup logs are enabled; Uvicorn access logs are disabled. The app does not log or persist raw SMS, auto-open suspicious URLs, fetch SMS URLs or expose arbitrary file downloads. Render's own edge logs are outside application logging controls; never put SMS in query strings.
-- Both shipped adapters return `ready=false`, null versions, and `503 MODEL_NOT_READY` for analysis; compare preserves two independent errors. Research reports remain `not_ready`, without metrics or evidence. Provider/model environment variables cannot enable inference. No research artifacts have been approved or bundled. Scanner discourages OTPs, passwords, personal information and sensitive financial details.
+- Without a configured backend both engines return `ready=false` and `503 MODEL_NOT_READY`; compare preserves two independent errors. ViGuard research stays `not_ready`; Lab03 serves the reviewed aggregate when `RESEARCH_ARTIFACT_PATH` is set. No environment variable can make ViGuard ready. Scanner discourages OTPs, passwords, personal information and sensitive financial details.
 - **Mandatory before any public live inference:** reviewed research/provenance handoff; per-client and global rate limits; abuse protection with safe client identification; enforced concurrency/time/token/tool/egress budgets; provider hard spending caps and alerts; an operator kill switch; privacy/consent and filtered logging; safety tests for URL/tool access. No paid LLM inference or unapproved model may be exposed by this checkpoint. Enabling an adapter requires a separate reviewed implementation and authorization.
 
 ## Free-tier operating limits
 
 Render's official docs state that Free services spin down after 15 idle minutes and can take about a minute to restart; files are ephemeral, persistent disks and shell access are unavailable, and the workspace shares 750 free instance hours monthly. This preview must tolerate sleep/restarts and does not store uploads or state. Keep one service; do not add keep-alive traffic. It is not an inference capacity benchmark or availability commitment.
 
-Free compute does not guarantee zero incidental charges: bandwidth/build usage can incur supplementary charges when a payment method is present. Review workspace usage and spend limits; do not add billing details, upgrade resources or authorize paid overages as part of this checkpoint. Without a payment method, usage exhaustion can suspend services/builds instead. The current preview makes no provider calls. Render recommends Free for previews rather than production workloads.
+Free compute does not guarantee zero incidental charges: bandwidth/build usage can incur supplementary charges when a payment method is present. Review workspace usage and spend limits; do not add billing details, upgrade resources or authorize paid overages as part of this checkpoint. Without a payment method, usage exhaustion can suspend services/builds instead. Without a backend the preview makes no outbound calls. Render recommends Free for previews rather than production workloads.
 
 Official references consulted: [Docker](https://render.com/docs/docker), [Web Services / PORT / HTTPS](https://render.com/docs/web-services), [Free services and limits](https://render.com/docs/free), [Health checks](https://render.com/docs/health-checks), [Blueprint fields](https://render.com/docs/blueprint-spec). Deployment state and verification evidence belong in [STATUS](STATUS.md).

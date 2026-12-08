@@ -4,7 +4,6 @@ import { Disclosure } from '../../components/motion/Patterns'
 import { motionTokens } from '../../lib/motion'
 import type { AnalysisResult, ApiError, EngineInfo } from '../../lib/api/client'
 import { engineName, smishxLabelGloss } from './model'
-import type { SmishxDemo } from './smishxDemo'
 import type { Outcome } from './model'
 
 const errorCopy: Record<ApiError['code'], { title: string; detail: string }> = {
@@ -24,7 +23,7 @@ const errorCopy: Record<ApiError['code'], { title: string; detail: string }> = {
   ARTIFACT_INVALID: { title: 'Artifact chưa hợp lệ', detail: 'Chưa thể sử dụng artifact từ engine. Hãy kiểm tra lại trạng thái.' },
 }
 
-const recordedMissCopy = { title: 'Chưa có kết quả recorded cho tin này', detail: 'Dịch vụ phân tích đang offline nên chỉ phát lại được những tin đã ghi và duyệt, khớp chính xác từng ký tự. Hệ thống không tự tạo kết quả. Hãy chọn một ca demo có sẵn, hoặc nhờ người vận hành bật dịch vụ rồi thử lại.' }
+const recordedMissCopy = { title: 'Chưa có kết quả recorded cho tin này', detail: 'Dịch vụ phân tích đang offline nên chỉ phát lại được những tin đã ghi và duyệt, khớp chính xác từng ký tự. Hệ thống không tự tạo kết quả. Nhờ người vận hành bật dịch vụ rồi thử lại.' }
 
 export function ErrorState({ code, recordedMiss = false }: { code: ApiError['code']; recordedMiss?: boolean }) {
   const copy = code === 'MODEL_NOT_READY' && recordedMiss ? recordedMissCopy : errorCopy[code] ?? errorCopy.INVALID_RESPONSE
@@ -45,7 +44,7 @@ export function ProvenanceBadge({ provenance }: { provenance: AnalysisResult['pr
 
 // Written from the structured mode, never by translating backend prose.
 function availabilityCopy(engine: EngineInfo) {
-  if (engine.mode === 'recorded') return 'Dịch vụ phân tích đang offline, chỉ phát lại được tin đã ghi và duyệt (khớp từng ký tự). Hãy chọn một ca demo, hoặc nhờ người vận hành bật dịch vụ rồi bấm “Kiểm tra lại kết nối”.'
+  if (engine.mode === 'recorded') return 'Dịch vụ phân tích đang offline, chỉ phát lại được tin đã ghi và duyệt (khớp từng ký tự). Nhờ người vận hành bật dịch vụ rồi bấm “Kiểm tra lại kết nối”.'
   return engine.engine_id === 'smishx-agent'
     ? 'Chưa thể phân tích: không có dịch vụ SmishX đang kết nối và không có bản ghi để phát lại. Người vận hành cần bật dịch vụ, sau đó bấm “Kiểm tra lại kết nối”.'
     : 'Chưa thể phân tích: mô hình chưa được tích hợp vào backend. Bạn có thể đọc trang nghiên cứu trong lúc chờ.'
@@ -74,13 +73,7 @@ function EngineNotes({ result }: { result: AnalysisResult }) {
   </div>
 }
 
-function DemoCheck({ demo, label }: { demo: SmishxDemo; label: string }) {
-  const match = label === demo.expectedLabel
-  return <p className="result-demo-check" data-testid="demo-check" data-match={match}>Ca demo: nhóm kỳ vọng <strong>{demo.expectedLabel}</strong>, model trả <strong>{label}</strong> ({match ? 'khớp' : 'lệch'}; ghi bằng {demo.model}).{' '}
-    Nhãn kỳ vọng do nhóm soạn, chỉ để minh họa, không phải ground truth.{demo.outsidePaper ? ' Ca tiếng Việt là thử nghiệm ngoài paper.' : ''}</p>
-}
-
-export function EngineOutcome({ outcome, engine, demo, onInvestigate }: { outcome: Outcome; engine?: EngineInfo; demo?: SmishxDemo; onInvestigate?: () => void }) {
+export function EngineOutcome({ outcome, engine, onInvestigate }: { outcome: Outcome; engine?: EngineInfo; onInvestigate?: () => void }) {
   const reduced = useReducedMotion()
   if (outcome.status === 'error') return <article className="engine-result" data-testid={`result-${outcome.engine_id}`}>
     <h3 className="result-engine-name">{engineName(outcome.engine_id)}</h3><ErrorState code={outcome.error.code} recordedMiss={engine?.mode === 'recorded'} />
@@ -97,7 +90,6 @@ export function EngineOutcome({ outcome, engine, demo, onInvestigate }: { outcom
     <p className="result-label-caption">{outcome.engine_id === 'viguard-ml' ? 'Phân loại từ engine' : 'Kết luận từ engine'}</p>
     <p className={`result-verdict ${tone}`}><Icon size={24} aria-hidden="true" />{label ?? 'Chưa có kết luận'}</p>
     {outcome.engine_id === 'smishx-agent' && label && smishxLabelGloss[label] && <p className="result-label-gloss">Nhãn gốc của engine, nghĩa là {smishxLabelGloss[label]}.</p>}
-    {demo && label && <DemoCheck demo={demo} label={label} />}
     {outcome.status === 'partial' && <p className="result-partial">Kết quả một phần</p>}
     {!result.prediction && <p>Engine không cung cấp prediction cho lần phân tích này.</p>}
     {result.explanation ? <div className="result-explanation"><p>{result.explanation.summary}</p>

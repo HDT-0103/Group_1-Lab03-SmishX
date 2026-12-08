@@ -19,10 +19,8 @@ services:
       # Reviewed aggregate research export baked into the image (Lab03 only).
       - key: RESEARCH_ARTIFACT_PATH
         value: /app/research_release
-      # SmishX: recorded-only by default. Replays the reviewed runs baked into the image.
-      - key: SMISHX_RECORDED_RUNS_PATH
-        value: /app/recorded_runs/smishx
-      # Optional live agent. Leave unset unless a stable HTTPS tunnel to the worker exists;
+      # SmishX is not-ready until a backend is connected; no recorded runs ship in the image.
+      # Live backend: leave unset until a stable HTTPS endpoint following the worker contract exists;
       # then set BOTH in the Render dashboard (the token is a secret, never in Git).
       # - key: SMISHX_WORKER_URL
       #   sync: false

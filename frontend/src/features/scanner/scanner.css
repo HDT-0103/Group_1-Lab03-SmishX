@@ -125,7 +125,6 @@
 @media (prefers-reduced-motion: reduce) { .scanner .request-spinner { animation: none; }.scanner progress { appearance: none; border: 1px solid var(--border); background: var(--hover); } }
 @media (forced-colors: active) { .scanner-tabs .tab[aria-selected='true'] { outline: 2px solid Highlight; outline-offset: -3px; }.scanner .tab-indicator { background: Highlight; }.scanner-workspace, .scanner textarea, .scanner-samples button { border-color: CanvasText; } }
 
-.scanner-demos { margin-top: 0; }
 .scanner-agent-notice { margin: 0 0 16px; padding: 10px 12px; border-left: 3px solid var(--brand); background: var(--hover); color: var(--text); font-size: var(--text-small); line-height: 1.7; }
 .result-provenance { margin: 0 0 16px; font-size: .75rem; color: var(--muted); line-height: 1.7; }
 .result-provenance p { margin: 4px 0 0; }
@@ -133,9 +132,3 @@
 .provenance-badge { display: inline-block; padding: 2px 10px; border: 1px solid var(--brand); border-radius: 999px; color: var(--text); font-weight: 600; letter-spacing: .02em; }
 .provenance-badge.recorded { border-style: dashed; }
 .result-label-gloss { margin: 0 0 8px; font-size: .75rem; color: var(--muted); }
-.scanner-demo-group { margin-bottom: 12px; }
-.scanner-demo-group-title { margin: 0 0 6px; color: var(--muted); font-size: .75rem; }
-.scanner-demos button { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; }
-.demo-tag { font-size: .6875rem; color: var(--muted); }
-.demo-tag.mismatch { color: var(--text); font-weight: 600; }
-.result-demo-check { margin: 0 0 12px; font-size: .75rem; color: var(--muted); line-height: 1.7; }

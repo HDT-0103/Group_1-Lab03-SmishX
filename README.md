@@ -1,22 +1,27 @@
-****# ViGuard Intelligence
+# ViGuard Intelligence
 
 Understand the message. Uncover the threat.
 
 Website thống nhất cho ViGuard ML Engine (Vietnamese SMS classification) và Lab03 SmishX Agent Engine (LLM-based SMS phishing detection). Hai engine, taxonomy và hai research areas độc lập; kết quả và bằng chứng luôn có nguồn rõ ràng.
 
-Canonical workspace: `D:\HCMUS\HK7\ML\web-application-Vigurad`. Giữ repository GitHub hiện tại. Website cũ chỉ là nguồn tham khảo để tái sử dụng có chọn lọc sau này.
-
-Local checkpoint 30/11/2026: Technical Lead technically ACCEPTED implementation được hỗ trợ Phase 0–5 và P7.1 + partial P7.2. Website development **PAUSED**; Phase 6 **BLOCKED** chờ research handoff. Design Quality **PENDING**, academic gate **OPEN**. Final release chỉ chạy **local**; public cloud deployment ngoài scope. P7.4 là **Local Release & Final Handoff**, chưa hoàn thành.
+Giữ repository GitHub hiện tại. Website cũ chỉ là nguồn tham khảo để tái sử dụng có chọn lọc.
 
 ## Trạng thái
 
-P0.1, P0.2 + P0.3, Phase 1 và Phase 1.5 **technically ACCEPTED**. Giữ Palette A — Tidal Observatory và **Signal Field**. P3.1 Production Home được chuyển lên trước Phase 2, đã triển khai và **chờ Project Owner design review**; technical acceptance không đồng nghĩa Design Quality được duyệt. Academic scope gate vẫn **OPEN**.
+**Web đang chờ backend phân tích của Trí.** Web chỉ nhận tin nhắn và hiển thị kết quả qua API mỏng; nó không tự tìm kiếm, mở liên kết hay gọi LLM.
 
-Home giữ cinematic Signal Field và visual identity hiện hữu. Phase 2–4 đã technically ACCEPTED; Design Quality chờ Project Owner. `/scanner` có Quick/Deep/Compare qua API thật và `/investigation` có graph/list/inspector cùng public execution steps theo contract. Hai engine vẫn not-ready; result previews chỉ ở tests, không có mock production mode. Research Center tại `/research` và `/research/{viguard|lab03}` đọc aggregate artifacts có schema/provenance; production hiện pending, chưa có kết quả nghiên cứu được công bố. Phase 5 và P7.1 + partial P7.2 pre-integration polish đã technically ACCEPTED; website tạm dừng, Phase 6 BLOCKED chờ research handoff. Playground dev-only `/__motion` giữ A/B/C và motion foundation.
+| Phần | Hiện trạng |
+|---|---|
+| SmishX (Deep/Compare) | `not-ready` cho đến khi nối một backend theo [hợp đồng](docs/API_CONTRACT.md#hợp-đồng-backend-smishx). Không có bản ghi hay ca demo đi kèm repo |
+| ViGuard ML (Quick/Compare) | `not-ready`; biến môi trường hay file thả vào không làm nó sẵn sàng |
+| `/research/lab03` | Có bản tổng hợp benchmark đã duyệt trong `backend/research_release/` (cần `RESEARCH_ARTIFACT_PATH`) |
+| `/research/viguard` | Pending, chưa có artifact |
+
+Design Quality chờ Project Owner duyệt; academic scope gate **OPEN**. Lịch sử checkpoint và nghiệm thu ở [STATUS](docs/STATUS.md). Playground `/__motion` chỉ có ở bản dev.
 
 Từ một kết quả Scanner, chọn **Mở Investigation**. SMS/result chỉ giữ trong RAM của tab, ngữ cảnh điều tra có hạn 15 phút; URL/history chỉ nhận nonce, không lưu payload vào browser storage. Trở về Scanner giữ input/mode/outcomes; sửa input/mode hoặc clear sẽ hủy handoff. Direct entry/reload hiển thị empty state, không tự phân tích lại. Graph chỉ nối analysis→evidence theo cấu trúc response, không suy ra quan hệ hay xác minh. Mobile mặc định danh sách native. Workspace và graph tải lazy; Home không tải graph implementation.
 
-Research dùng `RESEARCH_ARTIFACT_PATH/{viguard|lab03}/research.json`; xem [schema và handoff commands](docs/ML_INTEGRATION.md#phase-5--research-artifact-handoff). Bảng dữ liệu luôn đọc được, chart ECharts chỉ tải khi người dùng chủ động mở. Ảnh center, pending pages và chart TEST ONLY ở `frontend/test-results/research-review/`; chạy riêng `npm.cmd run test:browser -- tests/research.spec.ts --output=test-results/research-focused` từ `frontend/`.
+Research dùng `RESEARCH_ARTIFACT_PATH/{viguard|lab03}/research.json`; xem [schema và handoff commands](docs/ML_INTEGRATION.md#phase-5--research-artifact-handoff). Để xem kết quả Lab03 ở local, đặt `$env:RESEARCH_ARTIFACT_PATH = (Resolve-Path backend\research_release).Path` trước khi chạy backend. Bảng dữ liệu luôn đọc được, chart ECharts chỉ tải khi người dùng chủ động mở.
 
 ## Chạy project sau khi clone/pull — Windows / PowerShell
 
@@ -59,9 +64,36 @@ Mở **http://127.0.0.1:5173/**. Các trang: [Scanner](http://127.0.0.1:5173/sca
 
 Nếu báo cổng 8000 hoặc 5173 đã được sử dụng, thử mở các link trên để kiểm tra server đang chạy. Dừng instance cũ trong terminal của nó trước khi khởi động lại; Vite dùng strict port để giữ đúng cấu hình proxy.
 
-**Trạng thái hiện tại:** Scanner báo engine chưa sẵn sàng, Investigation chưa có kết quả và Research chờ artifacts là đúng trạng thái baseline. Chưa có model để phân tích SMS thật. Không cần model, API key, database, Docker hoặc Chromium để chạy giao diện. `backend/.env.example` chỉ là tài liệu mẫu, ứng dụng không tự load `.env`; các giá trị mặc định đủ để chạy local.
+**Mặc định khi chạy local:** cả hai engine báo chưa sẵn sàng, Investigation chưa có kết quả. Không cần model, API key, database, Docker hoặc Chromium để chạy giao diện. Ứng dụng đọc biến môi trường của tiến trình và không tự load `.env`; `backend/.env.example` liệt kê các biến.
 
-### 4. Xem bản build local — tùy chọn
+### 4. Nối backend SmishX — tùy chọn
+
+Đặt hai biến trong terminal backend trước khi khởi động:
+
+```powershell
+$env:SMISHX_WORKER_URL = "http://127.0.0.1:8099"   # https bắt buộc nếu không phải loopback
+$env:SMISHX_WORKER_TOKEN = "<cùng giá trị WORKER_TOKEN của worker>"
+```
+
+Backend đang có là worker trong repo SmishX-Code, nhánh `live-worker` (xin chủ repo nếu nhánh chưa có trên remote). Chạy từ repo đó, theo `worker/README.md` và `worker/sandbox.md`:
+
+```bash
+cp worker/config.example.env worker/.env    # điền LLM_* và WORKER_TOKEN; không commit
+docker compose up --build                   # 127.0.0.1:8099
+```
+
+Worker mở URL trong tin nhắn, nên chỉ chạy trong container; chỉ gửi tin hư cấu hoặc không nhạy cảm. Backend khác dùng được nếu trả đúng hợp đồng.
+
+| Biến của web | Ý nghĩa | Mặc định |
+|---|---|---|
+| `SMISHX_WORKER_URL`, `SMISHX_WORKER_TOKEN` | Backend SmishX trực tiếp | trống (not-ready) |
+| `SMISHX_RECORDED_RUNS_PATH` | Thư mục JSON kết quả đã duyệt để phát lại; repo không kèm file nào | trống |
+| `SMISHX_TIMEOUT_SECONDS`, `SMISHX_HEALTH_TTL_SECONDS` | Giới hạn thời gian và cache health | 90, 5 |
+| `RESEARCH_ARTIFACT_PATH` | Thư mục artifact nghiên cứu | trống (pending) |
+| `ENGINE_TIMEOUT_SECONDS`, `MAX_CONCURRENT_ANALYSES` | Giới hạn của API | 30, 4 |
+| `ALLOWED_ORIGINS`, `APP_ENV`, `FRONTEND_DIST_PATH`, `PORT` | CORS và production, xem [DEPLOYMENT](docs/DEPLOYMENT.md) | |
+
+### 5. Xem bản build local — tùy chọn
 
 Giữ backend ở terminal 1 chạy. Trong terminal frontend, dừng dev server bằng Ctrl+C rồi chạy:
 
@@ -70,13 +102,13 @@ npm.cmd run build
 npm.cmd run preview
 ```
 
-Mở **http://127.0.0.1:4173/**. Preview này dùng bản build local; P7.4 Local Release & Final Handoff vẫn chưa hoàn thành.
+Mở **http://127.0.0.1:4173/**.
 
 ## Backend checks và API contracts
 
 Dependencies Python pin trong `backend/requirements.txt`. Có thể dùng `uv venv backend/.venv --python 3.12` và `uv pip install --python backend/.venv/Scripts/python.exe -r backend/requirements.txt` thay bước tạo/cài environment ở trên. Cấu hình đọc từ process environment.
 
-API: `http://127.0.0.1:8000/api/v1/health`; Swagger: `http://127.0.0.1:8000/docs`. Vite dev/preview proxy `/api` sang backend. Hai engine đều trả 503 `MODEL_NOT_READY`; health 200 không có nghĩa model ready. Compare trả trạng thái/lỗi độc lập, không quy đổi taxonomy.
+API: `http://127.0.0.1:8000/api/v1/health`; Swagger: `http://127.0.0.1:8000/docs`. Vite dev/preview proxy `/api` sang backend. Khi chưa nối backend, hai engine đều trả 503 `MODEL_NOT_READY`; health 200 không có nghĩa model ready. Compare trả trạng thái/lỗi độc lập, không quy đổi taxonomy.
 
 ```powershell
 backend/.venv/Scripts/python.exe -m pytest -q backend
@@ -102,7 +134,7 @@ npm.cmd run test:browser
 npm.cmd run preview
 ```
 
-Production preview tại `http://127.0.0.1:4173/`. Sau build, browser tests tự khởi động/reuse backend, Vite dev và preview; cần tạo Python environment trước. Chromium nằm trong `node_modules/.cache/ms-playwright`; screenshots/report nằm trong `test-results`/`playwright-report` và được ignore. Bộ kiểm tra có 84 Chromium tests (79 regression hiện có + 5 product-polish checks). Evidence polish tại `frontend/test-results/p7-review/final/`; các bộ Scanner/Investigation giữ evidence riêng; ảnh/video có kết quả minh họa ghi TEST ONLY. Chạy riêng `npm.cmd run test:browser -- tests/investigation.spec.ts --output=test-results/investigation-focused` để giữ evidence các suite khác. Kết quả và giới hạn trong STATUS; không phải chứng nhận accessibility hoặc hiệu năng toàn diện. CI workflow đã cấu hình, chưa được chạy trên GitHub.
+Production preview tại `http://127.0.0.1:4173/`. Sau build, browser tests tự khởi động/reuse backend, Vite dev và preview; cần tạo Python environment trước. Chromium nằm trong `node_modules/.cache/ms-playwright`; screenshots/report nằm trong `test-results`/`playwright-report` và được ignore. Các bộ Scanner/Investigation giữ evidence riêng; ảnh/video có kết quả minh họa ghi TEST ONLY. Chạy riêng `npm.cmd run test:browser -- tests/investigation.spec.ts --output=test-results/investigation-focused` để giữ evidence các suite khác. Kết quả và giới hạn trong STATUS; không phải chứng nhận accessibility hoặc hiệu năng toàn diện. CI chạy trên GitHub cho mỗi push và pull request.
 
 ## Định hướng kỹ thuật
 
@@ -119,8 +151,8 @@ MVP mục tiêu gồm Home cinematic nhẹ, Scanner Quick/Deep/Compare, Investig
 - [Discovery Report](docs/DISCOVERY_REPORT.md): snapshot P0.1 đã được chấp nhận; các trạng thái lịch sử giữ nguyên.
 - [Agent workflow](AGENTS.md): quy tắc làm việc và GitNexus.
 
-Secrets, SMS riêng tư, model lớn và tài liệu tham khảo chưa xác nhận quyền công bố không đưa vào Git. `docs/references/` mặc định ignored; workspace hiện chưa có reference PDFs hoặc approved research exports. Người clone repo cần nguồn được phép chia sẻ từ Project Owner. P7.4a đã được Owner cho phép triển khai public preview trên Render Free, thay quyết định local-only trước đó; Phase 6 vẫn ngoài scope.
+Secrets, SMS riêng tư, model lớn và tài liệu tham khảo chưa xác nhận quyền công bố không đưa vào Git. `docs/references/` mặc định ignored.
 
 ## Render public preview — P7.4a
 
-Một Docker Web Service phục vụ cả FastAPI và frontend Vite production, cùng origin `/api/v1`. Xem [deployment, cấu hình và smoke tests](docs/DEPLOYMENT.md) và [trạng thái thực tế](docs/STATUS.md). Giữ nguyên cách chạy local ở trên. Cả hai engine vẫn not-ready, research chưa có approved release; public preview không có live inference. Rate limiting, abuse protection và provider cost controls bắt buộc trước khi bật inference công khai.
+Một Docker Web Service phục vụ cả FastAPI và frontend Vite production, cùng origin `/api/v1`. Xem [deployment, cấu hình và smoke tests](docs/DEPLOYMENT.md) và [trạng thái thực tế](docs/STATUS.md). Chưa nối backend phân tích thì public preview không có inference. Rate limiting, abuse protection và provider cost controls bắt buộc trước khi bật inference công khai.

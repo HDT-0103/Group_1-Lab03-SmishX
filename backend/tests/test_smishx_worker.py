@@ -410,54 +410,6 @@ def test_missing_recorded_directory_is_not_ready(tmp_path):
     assert client.get("/api/v1/engines").json()["engines"][1]["mode"] == "not_ready"
 
 
-def test_committed_recorded_runs_are_valid_and_cover_demo_samples():
-    root = Path(__file__).resolve().parents[1] / "recorded_runs" / "smishx"
-    client, _ = make_client(free_port_url(), root)
-    assert client.get("/api/v1/engines").json()["engines"][1]["mode"] == "recorded"
-    docs = [
-        json.loads(path.read_text(encoding="utf-8"))
-        for path in root.glob("*.json")
-        if path.name != "manifest.json"
-    ]
-    assert len(docs) >= 10
-    for doc in docs:  # every committed run replays through the real engine
-        body = analyze(client, text=doc["sms"]).json()
-        assert body["provenance"]["source"] == "recorded"
-        assert body["provenance"]["comparable_to_paper"] is False
-        assert body["prediction"]["label"] == doc["result"]["verdict"]["label"]  # unchanged output
-    assert any(  # at least one recorded run keeps a failed tool step, as it really happened
-        step["status"] == "failed" for doc in docs for step in doc["result"]["steps"]
-    )
-
-
-def test_manifest_matches_runs_and_demo_file_is_generated():
-    import importlib.util
-
-    root = Path(__file__).resolve().parents[1] / "recorded_runs" / "smishx"
-    manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
-    files = {path.name for path in root.glob("*.json")} - {"manifest.json"}
-    assert {case["run_file"] for case in manifest["cases"]} == files  # no orphan, no missing run
-    assert len({case["id"] for case in manifest["cases"]}) == len(manifest["cases"])
-    for case in manifest["cases"]:
-        assert case["expected_label"] in {"legitimate", "phishing_or_spam"}
-        assert json.loads((root / case["run_file"]).read_text(encoding="utf-8"))["approved_by_user"]
-    for case in manifest["cases"]:  # the model named per case is the one that produced the run
-        run = json.loads((root / case["run_file"]).read_text(encoding="utf-8"))
-        assert case["model"] == run["result"]["metadata"]["model"]
-    by_id = {case["id"]: case for case in manifest["cases"]}
-    for case_id in ("f-delivery-legit", "i-bank-phish-brand", "j-parcel-phish"):
-        assert by_id[case_id]["model"] == "gemini-3.5-flash"  # flash-lite extracted no URL
-    f_run = json.loads((root / by_id["f-delivery-legit"]["run_file"]).read_text(encoding="utf-8"))
-    # f is a genuine model miss kept as recorded (team expects legitimate)
-    assert by_id["f-delivery-legit"]["expected_label"] != f_run["result"]["verdict"]["label"]
-    path = Path(__file__).resolve().parents[1] / "scripts" / "export_smishx_demos.py"
-    spec = importlib.util.spec_from_file_location("export_smishx_demos", path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    current = module.TARGET.read_text(encoding="utf-8").replace("\r\n", "\n")
-    assert current == module.render(), "run backend/scripts/export_smishx_demos.py"
-
-
 def test_manifest_is_not_mistaken_for_a_run(tmp_path):
     (tmp_path / "manifest.json").write_text('{"cases": []}', encoding="utf-8")
     client, _ = make_client(free_port_url(), tmp_path)

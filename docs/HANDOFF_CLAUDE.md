@@ -1,5 +1,7 @@
 # ViGuard Intelligence — Bàn giao Claude Code
 
+> **Lịch sử, đã lỗi thời.** Ảnh chụp trạng thái ngày 02/12/2026, giữ để tra cứu. Không dùng làm hiện trạng; xem [STATUS](STATUS.md).
+
 Kiểm tra ngày **03/12/2026, hoàn tất khoảng 20:13, Asia/Saigon**. Snapshot source: `2504234f8f37237b62b133061b7e4511ff117efb`, branch `main`. Đây là bàn giao pre-integration, chưa phải final release hoặc xác nhận nghiệm thu P7.4a.
 
 ## 1. Kết luận để tiếp quản ngay

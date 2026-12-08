@@ -1,5 +1,12 @@
 # ViGuard Intelligence — Status
 
+08/12/2026 — P6.G dọn dẹp sau Phase 6 (branch `chore/cleanup-phase6`), chờ review; không ACCEPTED. **Hiện trạng: web chờ backend phân tích của Trí.** Các mục P6 bên dưới là lịch sử; PR #1–#5 đã merge.
+
+- Gỡ khỏi web: 17 recorded run Gemini và manifest, danh sách demo và nhãn kỳ vọng ở Scanner, script sinh demo. SmishX về `not-ready` cho tới khi nối backend; ảnh chụp/quan sát về các ca đó trong mục cũ không còn tái hiện được trên web. Bản gốc các lần ghi ở repo SmishX-Code, nhánh `live-worker`.
+- Giữ: adapter, cơ chế phát lại (test bằng fixture TEST ONLY), hợp đồng API (không đổi), `research_release/lab03` và `lab03_metrics.py`.
+- Trang 404 bỏ chữ "Placeholder"; bỏ wrapper `ScannerFoundation`. Docs và `.env.example` cập nhật theo hiện trạng.
+- Render: service đã tạo không tự nhận `render.yaml`; nên bỏ `SMISHX_RECORDED_RUNS_PATH` trong dashboard khi deploy.
+
 08/12/2026 — P6.F chỉnh Scanner/Investigation cho dễ hiểu (branch `feat/ui-explain-process`, từ `main` khi PR #3 và #4 chưa merge), chờ Technical Lead review; không ACCEPTED. Chỉ frontend, không đổi hợp đồng API, backend, dependency hay ViGuard ML.
 
 - "Lưu ý từ engine": tóm tắt tiếng Việt từ `provenance`, `warnings` và trace (model, khác paper, brand search bị bỏ qua nếu có); nguyên văn thu gọn, mặc định đóng. Thông báo trạng thái/lỗi viết theo `mode` và mã lỗi, kèm việc người dùng có thể làm; `reason` gốc của backend nằm trong mục mở được.
