@@ -42,10 +42,10 @@ test('TEST ONLY live result shows Live agent badge, model, non-comparability and
   const badge = page.getByTestId('provenance')
   await expect(badge).toHaveAttribute('data-source', 'live')
   await expect(badge).toContainText('Live agent'); await expect(badge).toContainText('test-model')
-  await expect(badge).toContainText('Model khác GPT-4o, không so sánh trực tiếp với paper.')
+  await expect(badge).toContainText('Không so sánh trực tiếp với kết quả trong paper.')
   await expect(badge).not.toContainText('Recorded')
   await expect(page.locator('.result-verdict')).toHaveText('phishing_or_spam')
-  await expect(page.getByText('Nhãn gốc của worker, nghĩa là lừa đảo hoặc spam.')).toBeVisible()
+  await expect(page.getByText('Nhãn gốc của engine, nghĩa là lừa đảo hoặc spam.')).toBeVisible()
   expect(body).toEqual({ engine_id: 'smishx-agent', text: smishxDemos[2].text })
   await page.getByRole('button', { name: 'Mở Investigation' }).click()
   await expect(page.getByTestId('provenance')).toContainText('Live agent')
@@ -64,8 +64,8 @@ test('TEST ONLY recorded result is labelled as a replay with model and recording
   await expect(badge).toHaveAttribute('data-source', 'recorded')
   await expect(badge).toContainText('Recorded run'); await expect(badge).toContainText('test-model'); await expect(badge).toContainText('ghi ngày')
   await expect(badge).toContainText('không phải phân tích mới')
-  await expect(badge).toContainText('Model khác GPT-4o, không so sánh trực tiếp với paper.')
-  await expect(page.getByText(/Replayed from a recorded run/)).toBeVisible()
+  await expect(badge).toContainText('Không so sánh trực tiếp với kết quả trong paper.')
+  await expect(page.getByTestId('engine-notes')).toContainText('Replayed from a recorded run')
 })
 
 const smishxDemoButton = (page: Page, index: number) => page.locator('.scanner-demos button').nth(index)
@@ -151,4 +151,95 @@ test('TEST ONLY a message that is not a demo gets no expected-label claim', asyn
   await field(page).fill('Any other message'); await submit(page).click()
   await expect(page.locator('.result-verdict')).toBeVisible()
   await expect(page.getByTestId('demo-check')).toHaveCount(0)
+})
+
+test('TEST ONLY engine notes: Vietnamese summary from provenance, original text collapsed by default', async ({ page }) => {
+  await mock(page, 'recorded')
+  const value = agent('recorded')
+  value.provenance!.model = 'another-backend-model'
+  value.warnings = ['TEST ONLY original note.', 'Brand search skipped (no Google key): TEST ONLY.']
+  await page.route('**/api/v1/analyze', route => route.fulfill({ json: value }))
+  await openDeep(page)
+  await field(page).fill('Any other message'); await submit(page).click()
+  const notes = page.getByTestId('engine-notes')
+  await expect(notes).toContainText('Mô hình LLM: another-backend-model.')
+  await expect(notes).toContainText('khác thiết lập của paper')
+  await expect(notes).toContainText('brand search')
+  const toggle = notes.getByRole('button', { name: 'Nguyên văn từ engine (2)' })
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  await expect(notes.getByRole('listitem')).toHaveCount(0)
+  await toggle.focus(); await page.keyboard.press('Enter')
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+  await expect(notes.getByRole('listitem')).toHaveText(value.warnings)
+  await expect(page.getByTestId('result-smishx-agent')).not.toContainText('Gemini')
+})
+
+test('TEST ONLY engine notes claim nothing the response does not say', async ({ page }) => {
+  await mock(page, 'live')
+  const value = agent('live')
+  value.provenance!.comparable_to_paper = true
+  value.warnings = []; value.execution_trace = []
+  await page.route('**/api/v1/analyze', route => route.fulfill({ json: value }))
+  await openDeep(page)
+  await field(page).fill('Any other message'); await submit(page).click()
+  const notes = page.getByTestId('engine-notes')
+  await expect(notes).toContainText('Mô hình LLM: test-model.')
+  await expect(notes).not.toContainText('khác thiết lập')
+  await expect(notes).not.toContainText('brand search')
+  await expect(notes.getByRole('button')).toHaveCount(0)
+})
+
+test('TEST ONLY How it works is collapsed, only for agent modes, and states the boundaries', async ({ page }) => {
+  await mock(page, 'recorded')
+  await page.goto('/scanner'); await connected(page)
+  await expect(page.getByTestId('how-it-works')).toHaveCount(0)
+  await page.getByRole('tab', { name: 'Deep', exact: true }).click()
+  const how = page.getByTestId('how-it-works')
+  const toggle = how.getByRole('button', { name: 'Cách hoạt động' })
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  await toggle.click()
+  await expect(how).toContainText('Web không tự truy cập liên kết, tìm kiếm hay gọi LLM')
+  await expect(how).toContainText('kế thừa từ paper SmishX')
+  await expect(how).toContainText('do nhóm xây dựng')
+  await expect(how).toContainText('không có phân tích mới')
+})
+
+for (const [code, status, title, action] of [
+  ['UPSTREAM_TIMEOUT', 504, 'Engine xử lý quá thời gian', 'thử lại sau'],
+  ['UPSTREAM_FAILURE', 502, 'Engine chưa hoàn tất phân tích', 'báo cho người vận hành'],
+  ['RATE_LIMITED', 429, 'Engine đang bận', 'Đợi khoảng một phút'],
+] as const) test(`TEST ONLY ${code} is explained in Vietnamese with a next action`, async ({ page }) => {
+  await mock(page, 'live')
+  await page.route('**/api/v1/analyze', route => route.fulfill({ status, json: { error: { code, message: 'English backend message' }, engine_id: 'smishx-agent' } }))
+  await openDeep(page)
+  await field(page).fill('Any other message'); await submit(page).click()
+  await expect(page.getByRole('heading', { name: title })).toBeVisible()
+  await expect(page.locator('.scanner-error')).toContainText(action)
+  await expect(page.locator('.scanner-error')).not.toContainText('English backend message')
+})
+
+test('TEST ONLY offline status is Vietnamese; the backend wording stays available', async ({ page }) => {
+  await page.route('**/api/v1/engines', route => route.fulfill({ json: { engines: engines(false, true).map(item => item.engine_id === 'smishx-agent' ? { ...item, mode: 'recorded', reason: 'TEST ONLY English reason' } : item) } }))
+  await openDeep(page)
+  const status = page.getByTestId('availability-smishx-agent')
+  await expect(status).toContainText('chỉ phát lại được tin đã ghi')
+  await expect(status).toContainText('Kiểm tra lại kết nối')
+  await expect(status.locator('.scanner-original')).not.toHaveAttribute('open', '')
+})
+
+test('TEST ONLY trace keeps response order and explains failed and skipped steps', async ({ page }) => {
+  await mock(page, 'recorded')
+  const value = agent('recorded')
+  value.execution_trace.push({ id: 'step-3', name: 'a_future_tool', source: 'other-backend', status: 'completed', summary: 'TEST ONLY done', latency_ms: 12, evidence_ids: [] })
+  await page.route('**/api/v1/analyze', route => route.fulfill({ json: value }))
+  await openDeep(page)
+  await field(page).fill('Any other message'); await submit(page).click()
+  await page.getByRole('button', { name: 'Mở Investigation' }).click()
+  await expect(page.getByTestId('trace-counts')).toHaveText('3 bước: 1 hoàn tất · 1 không hoàn tất · 1 bỏ qua')
+  const first = page.getByTestId('trace-step-0')
+  await expect(first).toContainText('Theo chuỗi chuyển hướng'); await expect(first).toContainText('redirect_chain')
+  await expect(first).toContainText('Lý do không hoàn tất: Quá thời gian chờ.'); await expect(first).toContainText('10.000 ms')
+  await expect(page.getByTestId('trace-step-1')).toContainText('Lý do bỏ qua: Chưa cấu hình khóa API')
+  await expect(page.getByTestId('trace-step-2').getByRole('heading')).toHaveText('a_future_tool')
+  await expect(page.locator('.trace-step')).toHaveCount(3)
 })

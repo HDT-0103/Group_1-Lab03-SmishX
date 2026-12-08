@@ -64,8 +64,15 @@
 .trace-step { padding: 0 0 24px 16px; margin-bottom: 24px; border-bottom: 1px solid var(--border); }
 .trace-step::marker { font-family: var(--font-code); color: var(--muted); font-size: var(--text-small); }
 .trace-step-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 24px; margin-bottom: 12px; }
-.trace-step-heading span { font-size: var(--text-small); color: var(--muted); }
-.trace-step.failed .trace-step-heading span, .trace-step.timeout .trace-step-heading span { color: var(--accent); }
+.trace-step-heading code { font-family: var(--font-code); font-size: .8125rem; color: var(--muted); overflow-wrap: anywhere; }
+.trace-status { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; font-size: var(--text-small); color: var(--muted); border: 1px solid var(--border); border-radius: var(--radius-control); }
+.trace-step.failed, .trace-step.timeout, .trace-step.skipped { padding: 16px; background: var(--surface); border-left: 4px solid var(--accent); }
+.trace-step.skipped { border-left: 4px dashed var(--muted); }
+.trace-step.failed .trace-status, .trace-step.timeout .trace-status { color: var(--accent); border-color: var(--accent); font-weight: 500; }
+.trace-step.skipped .trace-status { color: var(--text); border-style: dashed; border-color: var(--muted); }
+.trace-reason { font-size: var(--text-small); overflow-wrap: anywhere; }
+.trace-original { color: var(--muted); margin-top: 4px; white-space: pre-wrap; }
+.trace-counts { margin-top: 16px; font-weight: 500; }
 .trace-step > p { font-size: var(--text-small); white-space: pre-wrap; overflow-wrap: anywhere; }
 .trace-step dl { display: flex; flex-wrap: wrap; gap: 16px 32px; margin-top: 16px; }
 .trace-step dl > div { min-width: 0; max-width: 100%; }

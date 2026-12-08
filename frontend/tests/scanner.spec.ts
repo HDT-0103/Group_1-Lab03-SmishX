@@ -249,6 +249,7 @@ test('mobile, reduced motion, contrast and keyboard remain usable; capture live 
   }
   await page.getByRole('tab', { name: 'Quick', exact: true }).focus()
   await page.keyboard.press('ArrowRight'); await expect(page.getByRole('tab', { name: 'Deep', exact: true })).toBeFocused()
+  await page.keyboard.press('Tab'); await expect(page.getByRole('button', { name: 'Cách hoạt động' })).toBeFocused()
   await page.keyboard.press('Tab'); await expect(page.getByRole('button', { name: 'Xóa nội dung' })).toBeFocused()
   await page.keyboard.press('Tab'); await expect(field(page)).toBeFocused()
   const style = await field(page).evaluate(node => ({ outline: getComputedStyle(node).outlineStyle, font: parseFloat(getComputedStyle(node).fontSize) }))

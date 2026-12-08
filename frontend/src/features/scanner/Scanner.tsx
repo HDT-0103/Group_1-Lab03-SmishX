@@ -6,6 +6,7 @@ import { Container } from '../../components/ui/Primitives'
 import { Tabs } from '../../components/ui/Tabs'
 import { motionTokens } from '../../lib/motion'
 import { EngineAvailability, EngineOutcome, ErrorState } from './Results'
+import { HowItWorks } from './HowItWorks'
 import { smishxDemos } from './smishxDemo'
 import type { SmishxDemo } from './smishxDemo'
 import { engineName, idsForMode, modes } from './model'
@@ -55,7 +56,7 @@ export function Scanner() {
     </header>
     <div className="scanner-announcer" role="status" aria-live="polite" aria-atomic="true">{announcement}</div>
     <Tabs label="Chế độ phân tích" className="scanner-tabs" selectedIndex={modes.findIndex(item => item.id === mode)} onSelect={index => scanner.changeMode(modes[index].id)}
-      items={modes.map(item => ({ label: item.label, content: <div className="scanner-mode-intro"><p className="scanner-mode-description">{item.description}</p><p className="scanner-mode-availability">{connection.status === 'checking' ? 'Đang kiểm tra engine…' : connection.status === 'disconnected' ? 'Cần kết nối lại backend' : !scanner.canRun ? 'Engine chưa sẵn sàng để phân tích' : mode === 'compare' && scanner.selected.some(engine => !engine.ready) ? 'Một engine sẵn sàng; kết quả được trả riêng' : 'Sẵn sàng phân tích'}</p></div> }))}
+      items={modes.map(item => ({ label: item.label, content: <div className="scanner-mode-intro"><p className="scanner-mode-description">{item.description}</p><p className="scanner-mode-availability">{connection.status === 'checking' ? 'Đang kiểm tra engine…' : connection.status === 'disconnected' ? 'Cần kết nối lại backend' : !scanner.canRun ? 'Engine chưa sẵn sàng để phân tích' : mode === 'compare' && scanner.selected.some(engine => !engine.ready) ? 'Một engine sẵn sàng; kết quả được trả riêng' : 'Sẵn sàng phân tích'}</p>{item.id !== 'quick' && <HowItWorks agentMode={smishx?.ready ? smishx.mode : null} />}</div> }))}
       sharedContent={<div className={`scanner-workspace ${mode === 'compare' ? 'is-compare' : ''}`}>
         <form className="scanner-input" noValidate onSubmit={event => {
           event.preventDefault()
@@ -82,9 +83,9 @@ export function Scanner() {
             {demoGroups.map(group => <div key={group.title} role="group" aria-label={group.title} className="scanner-demo-group"><p className="scanner-demo-group-title">{group.title}</p><div>{group.items.map(item => <button key={item.id} type="button" aria-pressed={sample === item.id} onClick={() => {
               scanner.changeText(item.text); setSample(item.id); setTouched(false)
             }}>{item.name}<span className={`demo-tag ${item.recordedLabel === item.expectedLabel ? 'match' : 'mismatch'}`}>{demoTag(item)}</span></button>)}</div></div>)}
-            <p>Tin nhắn hư cấu, khớp với các lần chạy đã ghi. {agentMode === 'live' ? 'Worker đang bật nên mẫu sẽ chạy trực tiếp.' : 'Worker đang offline nên mẫu sẽ được phát lại từ bản ghi.'} Nhãn kỳ vọng do nhóm soạn, chỉ để minh họa chỗ model đồng ý hay lệch; không phải ground truth.</p></fieldset>}
-          {agentMode === 'live' && <p className="scanner-agent-notice" data-testid="live-notice">Live agent gửi nội dung SMS tới worker SmishX, dịch vụ Jina Reader và API LLM bên thứ ba. Worker tải các URL trong tin trong sandbox cô lập. Chỉ dùng tin hư cấu hoặc tin không nhạy cảm.</p>}
-          {agentMode === 'recorded' && <p className="scanner-agent-notice" data-testid="recorded-notice">Worker live đang offline. SmishX chỉ phát lại tin đã ghi, khớp chính xác từng ký tự; tin khác sẽ báo không có kết quả recorded.</p>}
+            <p>Tin nhắn hư cấu, khớp với các lần chạy đã ghi. {agentMode === 'live' ? 'Dịch vụ phân tích đang bật nên mẫu sẽ chạy trực tiếp.' : 'Dịch vụ phân tích đang offline nên mẫu sẽ được phát lại từ bản ghi.'} Nhãn kỳ vọng do nhóm soạn, chỉ để minh họa chỗ model đồng ý hay lệch; không phải ground truth.</p></fieldset>}
+          {agentMode === 'live' && <p className="scanner-agent-notice" data-testid="live-notice">Live agent gửi nội dung SMS tới dịch vụ phân tích SmishX và các bên thứ ba mà dịch vụ dùng (hiện là Jina Reader và một API LLM). Dịch vụ này tải các URL trong tin trong sandbox cô lập. Chỉ dùng tin hư cấu hoặc tin không nhạy cảm.</p>}
+          {agentMode === 'recorded' && <p className="scanner-agent-notice" data-testid="recorded-notice">Dịch vụ phân tích đang offline. SmishX chỉ phát lại tin đã ghi, khớp chính xác từng ký tự; tin khác sẽ báo không có kết quả recorded.</p>}
           <div className="scanner-submit-row"><m.button type="submit" className="button scanner-submit" aria-disabled={blocked} aria-describedby={`${fieldId}-submit-hint`} whileTap={reduced || blocked ? undefined : { scale: .98 }} transition={{ duration: motionTokens.duration.instant }}>
             {pending ? <><span aria-hidden="true" className="request-spinner" />Đang phân tích</> : <><ScanLine size={18} aria-hidden="true" />Phân tích SMS</>}
           </m.button>{pending && <button type="button" className="scanner-text-button" onClick={scanner.cancel}>Ngừng chờ</button>}</div>
@@ -116,6 +117,6 @@ export function Scanner() {
           <p className="scanner-result-footnote">{mode === 'compare' ? 'Giữ nguyên taxonomy từng engine. Không gộp điểm số hoặc suy ra engine tốt hơn từ một tin nhắn.' : 'Kết quả AI có giới hạn. Hãy xác minh yêu cầu đáng ngờ qua kênh chính thức.'}</p>
         </section>
       </div>} />
-    <aside className="scanner-boundary"><p>{agentMode === 'live' ? 'Trình duyệt của bạn không mở URL trong SMS; ở chế độ Live agent, worker SmishX tải URL trong sandbox cô lập.' : 'Không tự mở URL trong SMS.'} Không lưu nội dung trên trình duyệt. Khi engine chưa sẵn sàng, không có suy luận được thực hiện.</p></aside>
+    <aside className="scanner-boundary"><p>{agentMode === 'live' ? 'Trình duyệt của bạn không mở URL trong SMS; ở chế độ Live agent, dịch vụ phân tích SmishX tải URL trong sandbox cô lập.' : 'Không tự mở URL trong SMS.'} Không lưu nội dung trên trình duyệt. Khi engine chưa sẵn sàng, không có suy luận được thực hiện.</p></aside>
   </Container></div>
 }

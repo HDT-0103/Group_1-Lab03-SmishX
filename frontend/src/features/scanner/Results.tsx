@@ -12,19 +12,19 @@ const errorCopy: Record<ApiError['code'], { title: string; detail: string }> = {
   TIMEOUT: { title: 'Yêu cầu đã quá thời gian chờ', detail: 'Chưa nhận được kết quả. Bạn có thể thử lại; yêu cầu trước có thể vẫn đang chạy trên máy chủ.' },
   CANCELLED: { title: 'Đã ngừng chờ phản hồi', detail: 'Trình duyệt đã hủy yêu cầu. Chưa có xác nhận tác vụ trên máy chủ đã dừng.' },
   INVALID_RESPONSE: { title: 'Phản hồi chưa đúng định dạng', detail: 'Không thể trình bày kết quả một cách tin cậy. Hãy kiểm tra kết nối và thử lại.' },
-  MODEL_NOT_READY: { title: 'Engine chưa sẵn sàng', detail: 'Engine chưa thể phân tích tin nhắn. Kiểm tra lại trạng thái trước khi thử lại.' },
+  MODEL_NOT_READY: { title: 'Engine chưa sẵn sàng', detail: 'Backend chưa có mô hình hoặc dịch vụ phân tích cho engine này. Bấm “Kiểm tra lại kết nối”; nếu vẫn vậy, người vận hành cần bật dịch vụ.' },
   ENGINE_NOT_FOUND: { title: 'Không tìm thấy engine', detail: 'Hãy kiểm tra lại danh sách engine từ backend.' },
   INVALID_REQUEST: { title: 'Nội dung chưa được API chấp nhận', detail: 'Kiểm tra nội dung và giới hạn ký tự trước khi gửi lại.' },
   REQUEST_TOO_LARGE: { title: 'Yêu cầu vượt giới hạn kích thước', detail: 'Hãy rút ngắn tin nhắn trước khi gửi lại.' },
-  RATE_LIMITED: { title: 'Engine đang bận', detail: 'Hãy đợi rồi chủ động thử lại. Không có yêu cầu tự động gửi thêm.' },
-  UPSTREAM_TIMEOUT: { title: 'Engine xử lý quá thời gian', detail: 'Engine chưa hoàn tất trong thời gian cho phép. Bạn có thể thử lại.' },
-  UPSTREAM_FAILURE: { title: 'Engine chưa hoàn tất phân tích', detail: 'Không có kết luận cho lần xử lý này. Bạn có thể chủ động thử lại.' },
+  RATE_LIMITED: { title: 'Engine đang bận', detail: 'Dịch vụ phân tích đang xử lý yêu cầu khác hoặc đã chạm giới hạn. Đợi khoảng một phút rồi bấm “Phân tích SMS” lại; không có yêu cầu tự động gửi thêm.' },
+  UPSTREAM_TIMEOUT: { title: 'Engine xử lý quá thời gian', detail: 'Dịch vụ phân tích không trả lời kịp, ví dụ do trang trong liên kết hoặc LLM phản hồi chậm. Chưa có kết luận. Bạn có thể thử lại sau; yêu cầu trước có thể vẫn đang chạy.' },
+  UPSTREAM_FAILURE: { title: 'Engine chưa hoàn tất phân tích', detail: 'Dịch vụ phân tích phía sau báo lỗi hoặc trả dữ liệu không hợp lệ nên không có kết luận. Hãy thử lại; nếu lỗi lặp lại, báo cho người vận hành.' },
   INTERNAL_ERROR: { title: 'Chưa thể xử lý yêu cầu', detail: 'Backend gặp lỗi. Nội dung tin nhắn vẫn được giữ để bạn thử lại.' },
   NOT_FOUND: { title: 'Không tìm thấy tài nguyên', detail: 'Hãy kiểm tra lại kết nối backend.' },
   ARTIFACT_INVALID: { title: 'Artifact chưa hợp lệ', detail: 'Chưa thể sử dụng artifact từ engine. Hãy kiểm tra lại trạng thái.' },
 }
 
-const recordedMissCopy = { title: 'Chưa có kết quả recorded cho tin này', detail: 'Worker live đang offline và chỉ phát lại được những tin đã ghi và duyệt, khớp chính xác từng ký tự. Hệ thống không tự tạo kết quả. Hãy thử một ca demo có sẵn hoặc bật worker.' }
+const recordedMissCopy = { title: 'Chưa có kết quả recorded cho tin này', detail: 'Dịch vụ phân tích đang offline nên chỉ phát lại được những tin đã ghi và duyệt, khớp chính xác từng ký tự. Hệ thống không tự tạo kết quả. Hãy chọn một ca demo có sẵn, hoặc nhờ người vận hành bật dịch vụ rồi thử lại.' }
 
 export function ErrorState({ code, recordedMiss = false }: { code: ApiError['code']; recordedMiss?: boolean }) {
   const copy = code === 'MODEL_NOT_READY' && recordedMiss ? recordedMissCopy : errorCopy[code] ?? errorCopy.INVALID_RESPONSE
@@ -39,14 +39,38 @@ export function ProvenanceBadge({ provenance }: { provenance: AnalysisResult['pr
     <p><span className={`provenance-badge ${provenance.source}`}>{recorded ? 'Recorded run' : 'Live agent'}</span>
       <span className="provenance-detail">{recorded ? `Phát lại bản ghi${provenance.model ? ` · ${provenance.model}` : ''}${when ? ` · ghi ngày ${when}` : ''}` : `Chạy trực tiếp${provenance.model ? ` · ${provenance.model}` : ''}${when ? ` · ${when}` : ''}`}</span></p>
     {recorded && <p>Đây là kết quả của một lần chạy thật trước đó, không phải phân tích mới.</p>}
-    {!provenance.comparable_to_paper && <p>Model khác GPT-4o, không so sánh trực tiếp với paper.</p>}
+    {!provenance.comparable_to_paper && <p>Không so sánh trực tiếp với kết quả trong paper.</p>}
   </div>
+}
+
+// Written from the structured mode, never by translating backend prose.
+function availabilityCopy(engine: EngineInfo) {
+  if (engine.mode === 'recorded') return 'Dịch vụ phân tích đang offline, chỉ phát lại được tin đã ghi và duyệt (khớp từng ký tự). Hãy chọn một ca demo, hoặc nhờ người vận hành bật dịch vụ rồi bấm “Kiểm tra lại kết nối”.'
+  return engine.engine_id === 'smishx-agent'
+    ? 'Chưa thể phân tích: không có dịch vụ SmishX đang kết nối và không có bản ghi để phát lại. Người vận hành cần bật dịch vụ, sau đó bấm “Kiểm tra lại kết nối”.'
+    : 'Chưa thể phân tích: mô hình chưa được tích hợp vào backend. Bạn có thể đọc trang nghiên cứu trong lúc chờ.'
 }
 
 export function EngineAvailability({ engine, id }: { engine?: EngineInfo; id: string }) {
   return <div className="scanner-availability" data-testid={`availability-${id}`}>
-    <div><h3>{engineName(id)}</h3><span className="scanner-engine-state"><span aria-hidden="true" className={`engine-dot ${engine?.ready ? 'ready' : ''}`} />{!engine ? 'Chưa xác định' : engine.mode === 'recorded' ? 'Worker offline · chỉ phát lại bản ghi' : engine.ready ? engine.mode === 'live' && id === 'smishx-agent' ? 'Sẵn sàng · Live agent' : 'Sẵn sàng' : 'Chưa sẵn sàng'}</span></div>
-    {engine && (!engine.ready || engine.mode === 'recorded') && <p>{engine.reason || 'Engine chưa cung cấp lý do. Hãy kiểm tra lại trạng thái.'}</p>}
+    <div><h3>{engineName(id)}</h3><span className="scanner-engine-state"><span aria-hidden="true" className={`engine-dot ${engine?.ready ? 'ready' : ''}`} />{!engine ? 'Chưa xác định' : engine.mode === 'recorded' ? 'Offline · chỉ phát lại bản ghi' : engine.ready ? engine.mode === 'live' && id === 'smishx-agent' ? 'Sẵn sàng · Live agent' : 'Sẵn sàng' : 'Chưa sẵn sàng'}</span></div>
+    {engine && (!engine.ready || engine.mode === 'recorded') && <><p>{availabilityCopy(engine)}</p>
+      {engine.reason && <details className="scanner-original"><summary>Thông báo gốc từ backend</summary><p><bdi>{engine.reason}</bdi></p></details>}</>}
+  </div>
+}
+
+// Summary lines come only from provenance, warnings and the trace; the original text stays intact.
+function EngineNotes({ result }: { result: AnalysisResult }) {
+  const { provenance, warnings } = result
+  const lines: string[] = []
+  if (provenance) lines.push(provenance.model ? `Mô hình LLM: ${provenance.model}.` : 'Engine không cho biết mô hình LLM đã dùng.')
+  if (provenance && !provenance.comparable_to_paper) lines.push('Mô hình hoặc công cụ khác thiết lập của paper.')
+  if (warnings.some(warning => /brand search skipped/i.test(warning)) || result.execution_trace.some(step => step.name === 'brand_search' && step.status === 'skipped'))
+    lines.push('Đã bỏ qua bước tìm tên miền chính thức của thương hiệu (brand search).')
+  if (!lines.length && !warnings.length) return null
+  return <div className="result-warnings" data-testid="engine-notes"><h4>Lưu ý từ engine</h4>
+    {lines.map(line => <p key={line}>{line}</p>)}
+    {warnings.length > 0 && <Disclosure title={`Nguyên văn từ engine (${warnings.length})`}><ul>{warnings.map((warning, index) => <li key={index}><bdi>{warning}</bdi></li>)}</ul></Disclosure>}
   </div>
 }
 
@@ -72,14 +96,14 @@ export function EngineOutcome({ outcome, engine, demo, onInvestigate }: { outcom
     <ProvenanceBadge provenance={result.provenance} />
     <p className="result-label-caption">{outcome.engine_id === 'viguard-ml' ? 'Phân loại từ engine' : 'Kết luận từ engine'}</p>
     <p className={`result-verdict ${tone}`}><Icon size={24} aria-hidden="true" />{label ?? 'Chưa có kết luận'}</p>
-    {outcome.engine_id === 'smishx-agent' && label && smishxLabelGloss[label] && <p className="result-label-gloss">Nhãn gốc của worker, nghĩa là {smishxLabelGloss[label]}.</p>}
+    {outcome.engine_id === 'smishx-agent' && label && smishxLabelGloss[label] && <p className="result-label-gloss">Nhãn gốc của engine, nghĩa là {smishxLabelGloss[label]}.</p>}
     {demo && label && <DemoCheck demo={demo} label={label} />}
     {outcome.status === 'partial' && <p className="result-partial">Kết quả một phần</p>}
     {!result.prediction && <p>Engine không cung cấp prediction cho lần phân tích này.</p>}
     {result.explanation ? <div className="result-explanation"><p>{result.explanation.summary}</p>
       {result.explanation.advice.length > 0 && <div className="result-advice"><h4>Khuyến nghị từ engine</h4><ul>{result.explanation.advice.map((advice, index) => <li key={index}>{advice}</li>)}</ul></div>}
     </div> : <p className="result-missing">Engine không cung cấp giải thích</p>}
-    {result.warnings.length > 0 && <div className="result-warnings"><h4>Lưu ý từ engine</h4><ul>{result.warnings.map((warning, index) => <li key={index}>{warning}</li>)}</ul></div>}
+    <EngineNotes result={result} />
     {scores && Object.keys(scores).length > 0 && <Disclosure title="Điểm số từ model">
       <p className="result-disclaimer">Điểm số model không mặc định là xác suất hoặc độ tin cậy đã hiệu chuẩn.</p>
       <dl className="result-metadata">{Object.entries(scores).map(([name, score]) => <div key={name}><dt>{name}</dt><dd>{score.toLocaleString('vi-VN', { maximumFractionDigits: 6 })}</dd></div>)}</dl>

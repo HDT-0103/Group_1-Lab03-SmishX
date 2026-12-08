@@ -74,6 +74,14 @@
 .result-partial { color: var(--accent); margin-bottom: 16px; font-size: var(--text-small); }
 .result-explanation { font-size: var(--text-small); margin-block: 24px; }
 .result-advice, .result-warnings { margin-top: 24px; font-size: var(--text-small); }
+.result-warnings p { margin-top: 8px; }
+.result-warnings li { overflow-wrap: anywhere; margin-bottom: 8px; }
+.scanner-how { flex-basis: 100%; font-size: var(--text-small); }
+.scanner-how ol { padding-left: 20px; list-style: decimal; }
+.scanner-how li { margin-bottom: 8px; max-width: 80ch; }
+.scanner-how p { margin-top: 12px; max-width: 80ch; color: var(--muted); }
+.scanner-original { margin-top: 12px; font-size: var(--text-small); color: var(--muted); }
+.scanner-original summary { cursor: pointer; min-height: 32px; }
 .engine-result h4 { font-size: var(--text-small); font-weight: 500; margin: 0 0 8px; }
 .engine-result ul { padding-left: 20px; margin: 0; }
 .engine-result li + li { margin-top: 8px; }

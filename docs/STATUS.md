@@ -1,5 +1,14 @@
 # ViGuard Intelligence — Status
 
+08/12/2026 — P6.F chỉnh Scanner/Investigation cho dễ hiểu (branch `feat/ui-explain-process`, từ `main` khi PR #3 và #4 chưa merge), chờ Technical Lead review; không ACCEPTED. Chỉ frontend, không đổi hợp đồng API, backend, dependency hay ViGuard ML.
+
+- "Lưu ý từ engine": tóm tắt tiếng Việt từ `provenance`, `warnings` và trace (model, khác paper, brand search bị bỏ qua nếu có); nguyên văn thu gọn, mặc định đóng. Thông báo trạng thái/lỗi viết theo `mode` và mã lỗi, kèm việc người dùng có thể làm; `reason` gốc của backend nằm trong mục mở được.
+- Deep/Compare có khối "Cách hoạt động" thu gọn. Nó thêm một điểm dừng Tab trước ô nhập; assertion thứ tự bàn phím trong `scanner.spec.ts` đã cập nhật.
+- Investigation: đếm bước, tên tiếng Việt cho các bước đã biết (giữ tên gốc; bước lạ hiện nguyên), bước thất bại/bỏ qua có viền và lý do. Thứ tự giữ nguyên mảng trả về.
+- Bỏ chuỗi gắn với "worker"/"GPT-4o" trong thông báo; tên model lấy từ `provenance`. Còn lại: ghi chú riêng tư chế độ Live nêu "hiện là Jina Reader" và sandbox, đúng với dịch vụ hiện tại; backend khác phải rà lại câu này.
+- Quan sát dữ liệu (không sửa): recorded run `7b90329fe8ed` có nhãn `phishing_or_spam` nhưng `user_explanation` của model nói tin an toàn.
+- Kiểm chứng local Windows: lint, typecheck, build PASS; Playwright `smishx-worker`, `scanner`, `scanner-demo`, `investigation`, `polish` 61/61. NOT RUN local: full suite, Firefox/WebKit, mobile thật/screenreader.
+
 08/12/2026 — P6.E kết quả benchmark Lab03 lên `/research/lab03` (branch `feat/lab03-benchmark-results`), chờ Technical Lead review; không ACCEPTED, academic gate OPEN, ViGuard ML không đổi. Trí chạy SmishX trên 1.200 SMS của paper bằng mô hình mở, bằng chứng web thu thập sẵn: accuracy Gemma 3 12B **83,75%** (TN 438, FP 184, FN 11, TP 567), Qwen3-VL 8B **90,75%** (TN 559, FP 63, FN 48, TP 530), khớp `experiments/evaluate.py`. Paper (GPT-4o) báo 98,8%; **không so sánh trực tiếp** (khác mô hình, bằng chứng, brand search tắt). Một phán quyết dự phòng của Qwen (idx 922) vẫn được chấm. Ngày chạy và ngày thu thập bằng chứng **chưa cung cấp**; cần hỏi Trí. Chi tiết và lệnh tái lập: [ML_INTEGRATION](ML_INTEGRATION.md#p6e--lab03-benchmark-release).
 
 - Dữ liệu: hai file JSONL đủ 1.200 idx, khớp SMS/nhãn với dataset, không commit. Bản thân dataset có 13 dòng lặp nguyên văn (cùng nhãn, giữ nguyên) và cột `if_URL` đánh dấu 628 tin trong khi paper ghi 636.

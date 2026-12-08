@@ -73,7 +73,7 @@ export function useScanner(resumeKey?: unknown) {
     if (!unavailable.length) return
     setConnection(current => ({ ...current, engines: current.engines.map(engine => unavailable.includes(engine.engine_id)
       && engine.mode !== 'recorded'  // recorded replay stays available: a miss only means this message has no recording
-      ? { ...engine, ready: false, mode: 'not_ready', reason: 'Engine vừa báo chưa sẵn sàng. Hãy kiểm tra lại trạng thái.' } : engine) }))
+      ? { ...engine, ready: false, mode: 'not_ready', reason: null } : engine) }))
   }
   async function run() {
     if (active.current || validation || !canRun) return
