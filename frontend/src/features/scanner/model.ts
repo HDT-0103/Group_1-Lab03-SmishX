@@ -1,9 +1,10 @@
-import type { AnalysisResult, CompareResponse, EngineInfo } from '../../lib/api/client'
+import type { AnalysisResult, AsyncAnalysis, AsyncAnalysisCreated, CompareResponse, EngineInfo } from '../../lib/api/client'
 
 export const engineIds = ['viguard-ml', 'smishx-agent'] as const
 export type EngineId = typeof engineIds[number]
 export type Mode = 'quick' | 'deep' | 'compare'
-export type Outcome = CompareResponse['engines'][number]
+// `job` is set only for outcomes that came from an async SmishX job; an errored job keeps the evidence it collected.
+export type Outcome = CompareResponse['engines'][number] & { job?: AsyncAnalysis }
 export const modes: { id: Mode; label: string; description: string }[] = [
   { id: 'quick', label: 'Quick', description: 'Phân loại SMS tiếng Việt với ViGuard ML' },
   { id: 'deep', label: 'Deep', description: 'Đọc kết luận và bằng chứng từ SmishX Agent' },
@@ -13,6 +14,7 @@ export const modes: { id: Mode; label: string; description: string }[] = [
 export const messageLimits = { min: 1, max: 5000 } as const
 export const idsForMode = (mode: Mode): readonly EngineId[] => mode === 'compare' ? engineIds : [mode === 'quick' ? engineIds[0] : engineIds[1]]
 export const smishxLabelGloss: Record<string, string> = { legitimate: 'tin hợp lệ', phishing_or_spam: 'lừa đảo hoặc spam' }
+export const isAsyncEngine = (engine?: EngineInfo) => engine?.capabilities.includes('async_analyses') === true
 export const engineName = (id: string) => id === 'viguard-ml' ? 'ViGuard ML' : id === 'smishx-agent' ? 'SmishX Agent' : id
 
 export function validateMessage(text: string, max: number): string | null {
@@ -38,26 +40,79 @@ export function validDiscovery(value: unknown): value is EngineInfo[] {
       && ((item.ready === true && (item.mode === 'live' || item.mode === 'recorded')) || (item.ready === false && item.mode === 'not_ready')))
 }
 
-export function validResult(value: unknown, id: string): value is AnalysisResult {
-  if (!object(value) || value.engine_id !== id || typeof value.analysis_id !== 'string'
-    || typeof value.engine_version !== 'string' || !['completed', 'partial'].includes(String(value.status))
-    || !timing(value.latency_ms) || !strings(value.warnings)) return false
+const optString = (value: unknown) => value === undefined || value === null || typeof value === 'string'
+const optStrings = (value: unknown) => value === undefined || value === null || strings(value)
+
+// Shape shared by AnalysisResult and a finished/errored async job (all new P7.A fields are optional).
+function validBody(value: Record<string, unknown>): boolean {
+  if (!strings(value.warnings)) return false
   const prediction = value.prediction
   if (prediction !== null && (!object(prediction) || typeof prediction.label !== 'string'
     || typeof prediction.taxonomy_version !== 'string' || !(prediction.scores === null
-      || (object(prediction.scores) && Object.values(prediction.scores).every(score => typeof score === 'number' && Number.isFinite(score)))))) return false
+      || (object(prediction.scores) && Object.values(prediction.scores).every(score => typeof score === 'number' && Number.isFinite(score))))
+    || !optString(prediction.brand_impersonated) || !optStrings(prediction.urls))) return false
   const explanation = value.explanation
   if (explanation !== null && (!object(explanation) || typeof explanation.summary !== 'string'
-    || !strings(explanation.advice) || typeof explanation.method !== 'string')) return false
+    || !strings(explanation.advice) || typeof explanation.method !== 'string'
+    || !optString(explanation.brief_reason) || !optString(explanation.detailed_report) || !optStrings(explanation.evidence_ids))) return false
   const provenance = value.provenance
   if (provenance !== undefined && provenance !== null && (!object(provenance) || !['live', 'recorded'].includes(String(provenance.source))
     || !nullableString(provenance.model) || !nullableString(provenance.endpoint_host) || !nullableString(provenance.code_commit)
-    || !nullableString(provenance.run_at) || typeof provenance.comparable_to_paper !== 'boolean')) return false
+    || !nullableString(provenance.run_at) || typeof provenance.comparable_to_paper !== 'boolean'
+    || !optString(provenance.provider) || !optStrings(provenance.deviations))) return false
   if (!Array.isArray(value.evidence) || !value.evidence.every(item => object(item)
-    && strings([item.id, item.kind, item.source]) && ['available', 'unavailable', 'error'].includes(String(item.status)) && nullableString(item.summary))) return false
+    && strings([item.id, item.kind, item.source]) && ['available', 'unavailable', 'error'].includes(String(item.status)) && nullableString(item.summary)
+    && optString(item.url) && (item.fed_to_model === undefined || item.fed_to_model === null || typeof item.fed_to_model === 'boolean')
+    && (item.data === undefined || item.data === null || object(item.data)))) return false
   return Array.isArray(value.execution_trace) && value.execution_trace.every(item => object(item)
     && strings([item.id, item.name, item.source]) && ['completed', 'failed', 'skipped', 'timeout'].includes(String(item.status))
     && nullableString(item.summary) && (item.latency_ms === null || timing(item.latency_ms)) && strings(item.evidence_ids))
+}
+
+export function validResult(value: unknown, id: string): value is AnalysisResult {
+  if (!object(value) || value.engine_id !== id || typeof value.analysis_id !== 'string'
+    || typeof value.engine_version !== 'string' || !['completed', 'partial'].includes(String(value.status))
+    || !timing(value.latency_ms)) return false
+  return validBody(value)
+}
+
+const jobStatuses = ['pending', 'running', 'completed', 'partial', 'error']
+export const finishedStatuses = ['completed', 'partial', 'error']
+
+export function validCreated(value: unknown): value is AsyncAnalysisCreated {
+  return object(value) && value.engine_id === 'smishx-agent' && value.status === 'pending'
+    && typeof value.analysis_id === 'string' && /^an_[A-Za-z0-9_-]{6,64}$/.test(value.analysis_id)
+    && typeof value.model === 'string' && (value.queue_position === null || Number.isInteger(value.queue_position))
+    && Number.isInteger(value.poll_after_ms) && Number(value.poll_after_ms) >= 0
+    && strings([value.created_at, value.expires_at])
+}
+
+export function validJob(value: unknown, analysisId: string): value is AsyncAnalysis {
+  if (!object(value) || value.analysis_id !== analysisId || value.engine_id !== 'smishx-agent'
+    || !jobStatuses.includes(String(value.status)) || !strings([value.engine_version, value.model, value.created_at, value.updated_at, value.expires_at])
+    || !nullableString(value.current_step) || !(value.queue_position === null || Number.isInteger(value.queue_position))
+    || !Number.isInteger(value.poll_after_ms) || Number(value.poll_after_ms) < 0
+    || !(value.latency_ms === null || timing(value.latency_ms)) || !validBody(value)) return false
+  const error = value.error
+  if (error !== null && (!object(error) || !strings([error.code, error.message]))) return false
+  if (value.status === 'completed' || value.status === 'partial') {
+    return error === null && value.prediction !== null && timing(value.latency_ms)
+  }
+  if (value.status === 'error') return error !== null && value.prediction === null && value.explanation === null
+  return value.prediction === null && value.explanation === null && error === null
+}
+
+// Contract section 7: a finished job is an AnalysisResult; an errored job has no decision.
+export function jobToOutcome(job: AsyncAnalysis): Outcome {
+  if (job.status === 'error' || job.status === 'pending' || job.status === 'running') {
+    return { engine_id: 'smishx-agent', status: 'error', error: { code: 'UPSTREAM_FAILURE', message: job.error?.code ?? '' }, job }
+  }
+  const result: AnalysisResult = {
+    analysis_id: job.analysis_id, engine_id: job.engine_id, engine_version: job.engine_version, status: job.status,
+    prediction: job.prediction, explanation: job.explanation, evidence: job.evidence, execution_trace: job.execution_trace,
+    latency_ms: job.latency_ms ?? 0, warnings: job.warnings, provenance: job.provenance,
+  }
+  return { engine_id: 'smishx-agent', status: job.status, result, job }
 }
 
 export function validComparison(value: CompareResponse): boolean {

@@ -46,7 +46,7 @@ jobs:
       - name: Production container
         run: |
           docker build -t viguard:ci .
-          docker run -d --name viguard-ci -p 127.0.0.1:10000:10037 -e PORT=10037 --memory=512m --read-only --tmpfs /tmp viguard:ci
+          docker run -d --name viguard-ci -p 127.0.0.1:10000:10037 -e PORT=10037 -e RESEARCH_ARTIFACT_PATH=/app/research_release --memory=512m --read-only --tmpfs /tmp viguard:ci
       - name: Production routing and security smoke
         working-directory: frontend
         run: npx playwright test --config playwright.production.config.ts

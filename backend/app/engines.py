@@ -63,6 +63,9 @@ class EngineRegistry:
                 raise ValueError("Duplicate engine ID.")
             self._engines[engine_id] = engine
 
+    def all(self) -> list[AnalysisEngine]:
+        return list(self._engines.values())
+
     def list_info(self) -> list[EngineInfo]:
         return [engine.get_info() for engine in self._engines.values()]
 

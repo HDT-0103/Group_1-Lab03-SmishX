@@ -72,6 +72,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/analyses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Analysis */
+        post: operations["create_analysis_api_v1_analyses_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analyses/{analysis_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Analysis */
+        get: operations["get_analysis_api_v1_analyses__analysis_id__get"];
+        put?: never;
+        post?: never;
+        /** Cancel Analysis */
+        delete: operations["cancel_analysis_api_v1_analyses__analysis_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/research/projects": {
         parameters: {
             query?: never;
@@ -168,6 +203,100 @@ export interface components {
             warnings: string[];
             provenance?: components["schemas"]["Provenance"] | null;
         };
+        /**
+         * AsyncAnalysis
+         * @description Progress or result of one job on an async engine (SmishX backend contract v1, section 3).
+         *
+         *     For `completed`/`partial` the prediction/explanation/evidence/trace fields are the same shapes
+         *     as AnalysisResult (contract section 7). For `error` there is no prediction, ever.
+         */
+        AsyncAnalysis: {
+            /** Analysis Id */
+            analysis_id: string;
+            /** Engine Id */
+            engine_id: string;
+            /** Engine Version */
+            engine_version: string;
+            /** Model */
+            model: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "running" | "completed" | "partial" | "error";
+            /** Current Step */
+            current_step: string | null;
+            /** Queue Position */
+            queue_position: number | null;
+            /** Poll After Ms */
+            poll_after_ms: number;
+            /** Created At */
+            created_at: string;
+            /** Updated At */
+            updated_at: string;
+            /** Expires At */
+            expires_at: string;
+            /** Latency Ms */
+            latency_ms: number | null;
+            prediction: components["schemas"]["Prediction"] | null;
+            explanation: components["schemas"]["Explanation"] | null;
+            /** Evidence */
+            evidence: components["schemas"]["EvidenceItem"][];
+            /** Execution Trace */
+            execution_trace: components["schemas"]["ExecutionStep"][];
+            /** Warnings */
+            warnings: string[];
+            provenance: components["schemas"]["Provenance"] | null;
+            error: components["schemas"]["AsyncError"] | null;
+        };
+        /** AsyncAnalysisCancelled */
+        AsyncAnalysisCancelled: {
+            /** Analysis Id */
+            analysis_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "running" | "completed" | "partial" | "error";
+        };
+        /** AsyncAnalysisCreated */
+        AsyncAnalysisCreated: {
+            /** Analysis Id */
+            analysis_id: string;
+            /** Engine Id */
+            engine_id: string;
+            /**
+             * Status
+             * @constant
+             */
+            status: "pending";
+            /** Model */
+            model: string;
+            /** Queue Position */
+            queue_position: number | null;
+            /** Poll After Ms */
+            poll_after_ms: number;
+            /** Created At */
+            created_at: string;
+            /** Expires At */
+            expires_at: string;
+        };
+        /** AsyncAnalysisRequest */
+        AsyncAnalysisRequest: {
+            /** Engine Id */
+            engine_id: string;
+            /** Text */
+            text: string;
+            /** Model */
+            model?: string | null;
+        };
+        /** AsyncError */
+        AsyncError: {
+            /** Code */
+            code: string;
+            /** Message */
+            message: string;
+        };
         /** CompareResponse */
         CompareResponse: {
             /**
@@ -217,6 +346,20 @@ export interface components {
              * @default 5000
              */
             max_text_codepoints: number;
+            /** Default Model */
+            default_model?: string | null;
+            /** Models */
+            models?: components["schemas"]["ModelOption"][] | null;
+            limits?: components["schemas"]["EngineLimits"] | null;
+        };
+        /** EngineLimits */
+        EngineLimits: {
+            /** Daily Jobs Limit */
+            daily_jobs_limit: number;
+            /** Daily Jobs Remaining */
+            daily_jobs_remaining: number;
+            /** Resets At */
+            resets_at: string | null;
         };
         /** EngineSuccess */
         EngineSuccess: {
@@ -238,12 +381,14 @@ export interface components {
          * ErrorCode
          * @enum {string}
          */
-        ErrorCode: "INVALID_REQUEST" | "ENGINE_NOT_FOUND" | "MODEL_NOT_READY" | "UPSTREAM_TIMEOUT" | "UPSTREAM_FAILURE" | "RATE_LIMITED" | "REQUEST_TOO_LARGE" | "NOT_FOUND" | "INTERNAL_ERROR" | "ARTIFACT_INVALID";
+        ErrorCode: "INVALID_REQUEST" | "ENGINE_NOT_FOUND" | "MODEL_NOT_READY" | "UPSTREAM_TIMEOUT" | "UPSTREAM_FAILURE" | "RATE_LIMITED" | "REQUEST_TOO_LARGE" | "NOT_FOUND" | "INTERNAL_ERROR" | "ARTIFACT_INVALID" | "UPSTREAM_AUTH" | "MODEL_UNAVAILABLE" | "UNKNOWN_MODEL" | "DAILY_LIMIT_REACHED" | "QUEUE_FULL";
         /** ErrorDetail */
         ErrorDetail: {
             code: components["schemas"]["ErrorCode"];
             /** Message */
             message: string;
+            /** Retry After S */
+            retry_after_s?: number | null;
         };
         /** ErrorResponse */
         ErrorResponse: {
@@ -266,6 +411,14 @@ export interface components {
             status: "available" | "unavailable" | "error";
             /** Summary */
             summary: string | null;
+            /** Url */
+            url?: string | null;
+            /** Fed To Model */
+            fed_to_model?: boolean | null;
+            /** Data */
+            data?: {
+                [key: string]: components["schemas"]["JsonValue"];
+            } | null;
         };
         /** ExecutionStep */
         ExecutionStep: {
@@ -295,6 +448,12 @@ export interface components {
             advice: string[];
             /** Method */
             method: string;
+            /** Brief Reason */
+            brief_reason?: string | null;
+            /** Detailed Report */
+            detailed_report?: string | null;
+            /** Evidence Ids */
+            evidence_ids?: string[] | null;
         };
         /** HealthResponse */
         HealthResponse: {
@@ -311,11 +470,74 @@ export interface components {
              */
             api_version: "v1";
         };
+        JsonValue: unknown;
         /** MessageRequest */
         MessageRequest: {
             /** Text */
             text: string;
             options?: components["schemas"]["AnalysisOptions"];
+        };
+        /** ModelBenchmark */
+        ModelBenchmark: {
+            /** Dataset */
+            dataset?: string | null;
+            /** N */
+            n?: number | null;
+            /** Positive Class */
+            positive_class?: string | null;
+            /** Accuracy */
+            accuracy?: number | null;
+            /** Precision */
+            precision?: number | null;
+            /** Recall */
+            recall?: number | null;
+            /** F1 */
+            f1?: number | null;
+            /** Measured With */
+            measured_with?: string | null;
+            /** Same Setup As Served */
+            same_setup_as_served?: boolean | null;
+        };
+        /**
+         * ModelOption
+         * @description A selectable model of an async engine, as reported by the engine's own backend.
+         */
+        ModelOption: {
+            /** Model Id */
+            model_id: string;
+            /** Display Name */
+            display_name: string;
+            /** Provider */
+            provider: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "api" | "local";
+            /** Capabilities */
+            capabilities: string[];
+            /** Ready */
+            ready: boolean;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "available" | "rate_limited" | "unavailable";
+            /** Reason */
+            reason: string | null;
+            quota: components["schemas"]["ModelQuota"] | null;
+            benchmark: components["schemas"]["ModelBenchmark"] | null;
+            /** Data Notice */
+            data_notice: string | null;
+        };
+        /** ModelQuota */
+        ModelQuota: {
+            /** Requests Per Day */
+            requests_per_day?: number | null;
+            /** Remaining Today Estimate */
+            remaining_today_estimate?: number | null;
+            /** Resets At */
+            resets_at?: string | null;
         };
         /** Prediction */
         Prediction: {
@@ -327,6 +549,10 @@ export interface components {
             } | null;
             /** Taxonomy Version */
             taxonomy_version: string;
+            /** Brand Impersonated */
+            brand_impersonated?: string | null;
+            /** Urls */
+            urls?: string[] | null;
         };
         /**
          * Provenance
@@ -348,6 +574,10 @@ export interface components {
             run_at: string | null;
             /** Comparable To Paper */
             comparable_to_paper: boolean;
+            /** Provider */
+            provider?: string | null;
+            /** Deviations */
+            deviations?: string[] | null;
         };
         /** ResearchArtifact */
         ResearchArtifact: {
@@ -754,6 +984,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Request Entity Too Large */
             413: {
                 headers: {
@@ -850,6 +1089,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Request Entity Too Large */
             413: {
                 headers: {
@@ -915,6 +1163,321 @@ export interface operations {
             };
         };
     };
+    create_analysis_api_v1_analyses_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AsyncAnalysisRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AsyncAnalysisCreated"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request Entity Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Gateway Timeout */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_analysis_api_v1_analyses__analysis_id__get: {
+        parameters: {
+            query?: {
+                engine_id?: string;
+            };
+            header?: never;
+            path: {
+                analysis_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AsyncAnalysis"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request Entity Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Gateway Timeout */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    cancel_analysis_api_v1_analyses__analysis_id__delete: {
+        parameters: {
+            query?: {
+                engine_id?: string;
+            };
+            header?: never;
+            path: {
+                analysis_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AsyncAnalysisCancelled"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request Entity Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Gateway Timeout */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     research_projects_api_v1_research_projects_get: {
         parameters: {
             query?: never;
@@ -957,6 +1520,15 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1051,6 +1623,15 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

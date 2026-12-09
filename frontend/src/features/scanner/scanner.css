@@ -132,3 +132,34 @@
 .provenance-badge { display: inline-block; padding: 2px 10px; border: 1px solid var(--brand); border-radius: 999px; color: var(--text); font-weight: 600; letter-spacing: .02em; }
 .provenance-badge.recorded { border-style: dashed; }
 .result-label-gloss { margin: 0 0 8px; font-size: .75rem; color: var(--muted); }
+
+/* P7.A: SmishX async jobs. All backend text is rendered as plain text; these rules only style it. */
+.model-picker { margin: 16px 0; padding: 16px; border: 1px solid var(--border, currentColor); border-radius: 8px; }
+.model-picker legend { padding-inline: 8px; font-weight: 600; }
+.model-picker-hint, .model-limits { font-size: .8125rem; color: var(--muted); }
+.model-list { display: grid; gap: 8px; margin-block: 12px; }
+.model-option { display: grid; grid-template-columns: auto 1fr auto; gap: 2px 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--border, currentColor); border-radius: 6px; cursor: pointer; }
+.model-option:has(input:disabled) { cursor: not-allowed; opacity: .75; }
+.model-option:has(input:checked) { outline: 2px solid var(--brand); outline-offset: 1px; }
+.model-option .model-meta { grid-column: 2 / 4; font-size: .75rem; color: var(--muted); }
+.model-status { font-size: .75rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; border: 1px solid currentColor; }
+.model-status.rate_limited, .model-status.unavailable { border-style: dashed; }
+.model-details p, .model-selected, .model-unusable { font-size: .8125rem; margin-block: 6px; overflow-wrap: anywhere; }
+.model-data-notice, .result-data-notice { padding: 8px 12px; border-left: 3px solid var(--brand); background: color-mix(in srgb, var(--brand) 10%, transparent); }
+.job-progress h3 .job-model { font-weight: 400; font-size: .875rem; }
+.job-note { font-size: .75rem; color: var(--muted); }
+.result-urls code, .evidence-data, .result-source code { overflow-wrap: anywhere; word-break: break-word; }
+.result-urls ul { padding-left: 1.25rem; }
+.result-brand, .result-brief, .result-language-note { margin-block: 8px; }
+.result-language-note { font-size: .75rem; color: var(--muted); }
+.result-part { margin-block: 12px 4px; }
+.result-report { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .8125rem; }
+.evidence-data { max-height: 220px; overflow: auto; padding: 8px; font-size: .75rem; border: 1px solid var(--border, currentColor); border-radius: 4px; white-space: pre-wrap; }
+.evidence-fed { font-size: .75rem; }
+.evidence-fed.no, .evidence-status.error, .evidence-status.unavailable { opacity: .85; font-style: italic; }
+.result-trace { padding-left: 1.25rem; font-size: .8125rem; }
+.result-trace li { padding-block: 6px; }
+.trace-status { display: inline-block; margin-right: 8px; padding: 1px 8px; border-radius: 4px; font-size: .75rem; font-weight: 700; border: 1px solid currentColor; }
+.trace-status.failed, .trace-status.timeout { border-width: 2px; text-decoration: underline wavy; }
+.trace-status.skipped { border-style: dashed; }
+.provenance-deviations { font-size: .75rem; margin-top: 6px; }

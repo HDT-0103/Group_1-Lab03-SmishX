@@ -69,9 +69,12 @@ test('production API contracts, asset errors and private endpoints', async ({ re
   const comparison = await request.post('/api/v1/compare', { data: { text: 'TEST ONLY synthetic message' } })
   expect(comparison.status()).toBe(503)
   expect((await comparison.json()).engines).toHaveLength(2)
-  for (const project of ['viguard', 'lab03']) {
-    expect((await (await request.get(`/api/v1/research/${project}/report`)).json()).status).toBe('not_ready')
-  }
+  // Same environment as render.yaml (RESEARCH_ARTIFACT_PATH=/app/research_release): Lab03 serves the reviewed aggregate, ViGuard has none.
+  expect((await (await request.get('/api/v1/research/viguard/report')).json()).status).toBe('not_ready')
+  const lab03 = await (await request.get('/api/v1/research/lab03/report')).json()
+  expect(lab03.status).toBe('available')
+  expect(lab03.artifact.project_id).toBe('lab03')
+  expect(lab03.artifact.evaluations.length).toBeGreaterThan(0)
   const oversized = await request.post('/api/v1/compare', { data: 'x'.repeat(65537) })
   expect(oversized.status()).toBe(413)
 })

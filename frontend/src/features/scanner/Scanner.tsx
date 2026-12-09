@@ -5,9 +5,11 @@ import { RefreshCw, ScanLine, X } from 'lucide-react'
 import { Container } from '../../components/ui/Primitives'
 import { Tabs } from '../../components/ui/Tabs'
 import { motionTokens } from '../../lib/motion'
-import { EngineAvailability, EngineOutcome, ErrorState } from './Results'
+import { EngineAvailability, EngineOutcome, ErrorState, JobProgress } from './Results'
+import { ModelPicker } from './ModelPicker'
+import { slowAfterMs } from './asyncJob'
 import { HowItWorks } from './HowItWorks'
-import { engineName, idsForMode, modes } from './model'
+import { engineName, idsForMode, isAsyncEngine, modes } from './model'
 import { useScanner } from './useScanner'
 import { prepareInvestigation } from '../investigation/context'
 import './scanner.css'
@@ -30,13 +32,15 @@ export function Scanner() {
   const { analysis, connection, mode } = scanner
   const invalid = touched && scanner.validation !== null
   const pending = analysis.status === 'pending'
+  const progress = analysis.status === 'pending' ? analysis.progress : undefined
   const blocked = !scanner.canRun || pending
   const selectedIds = idsForMode(mode)
   const smishx = connection.engines.find(engine => engine.engine_id === 'smishx-agent')
   const agentSelected = selectedIds.includes('smishx-agent')
   const agentMode = agentSelected && smishx?.ready ? smishx.mode : null
+  const asyncAgent = agentSelected && smishx?.ready === true && isAsyncEngine(smishx)
   useEffect(() => { const previous = document.title; document.title = 'Scanner SMS | ViGuard'; return () => { document.title = previous } }, [])
-  const announcement = analysis.status === 'done' ? analysis.overall === 'partial' ? 'Đã nhận kết quả một phần. Đọc riêng kết quả của từng engine.' : analysis.overall === 'error' ? 'Cả hai engine chưa hoàn tất phân tích.' : 'Đã nhận kết quả phân tích.'
+  const announcement = analysis.status === 'done' ? analysis.overall === 'partial' ? 'Đã nhận kết quả một phần. Đọc riêng kết quả của từng engine.' : analysis.overall === 'error' ? mode === 'compare' ? 'Cả hai engine chưa hoàn tất phân tích.' : 'Engine chưa đưa ra kết luận.' : 'Đã nhận kết quả phân tích.'
     : analysis.status === 'cancelled' ? 'Đã ngừng chờ phản hồi. Chưa xác nhận tác vụ trên máy chủ đã dừng.'
       : analysis.status === 'error' ? 'Yêu cầu phân tích chưa hoàn tất. Xem thông báo trong vùng kết quả.' : ''
 
@@ -71,18 +75,20 @@ export function Scanner() {
           <fieldset className="scanner-samples"><legend>Thử với tin nhắn hư cấu</legend><div>{samples.map(item => <button key={item.name} type="button" aria-pressed={sample === item.name} onClick={() => {
             scanner.changeText(item.text); setSample(item.name); setTouched(false)
           }}>{item.name}</button>)}</div><p>Các mẫu chỉ để thử thao tác, chưa có nhãn hay kết luận từ model. Tên miền .example không phải liên kết.</p></fieldset>
+          {asyncAgent && smishx && mode === 'deep' && <ModelPicker engine={smishx} value={scanner.model} onChange={scanner.chooseModel} disabled={pending} />}
+          {asyncAgent && mode === 'compare' && <p className="scanner-agent-notice" data-testid="compare-model-note">Trong Compare, SmishX dùng model mặc định{scanner.model ? <>: <bdi>{scanner.model}</bdi></> : ''}. Kết quả từng engine hiện ngay khi engine đó xong; hai taxonomy không được gộp.</p>}
           {agentMode === 'live' && <p className="scanner-agent-notice" data-testid="live-notice">Live agent gửi nội dung SMS tới dịch vụ phân tích SmishX và các bên thứ ba mà dịch vụ dùng (hiện là Jina Reader và một API LLM). Dịch vụ này tải các URL trong tin trong sandbox cô lập. Chỉ dùng tin hư cấu hoặc tin không nhạy cảm.</p>}
           {agentMode === 'recorded' && <p className="scanner-agent-notice" data-testid="recorded-notice">Dịch vụ phân tích đang offline. SmishX chỉ phát lại tin đã ghi, khớp chính xác từng ký tự; tin khác sẽ báo không có kết quả recorded.</p>}
           <div className="scanner-submit-row"><m.button type="submit" className="button scanner-submit" aria-disabled={blocked} aria-describedby={`${fieldId}-submit-hint`} whileTap={reduced || blocked ? undefined : { scale: .98 }} transition={{ duration: motionTokens.duration.instant }}>
             {pending ? <><span aria-hidden="true" className="request-spinner" />Đang phân tích</> : <><ScanLine size={18} aria-hidden="true" />Phân tích SMS</>}
-          </m.button>{pending && <button type="button" className="scanner-text-button" onClick={scanner.cancel}>Ngừng chờ</button>}</div>
+          </m.button>{pending && <button type="button" className="scanner-text-button" onClick={scanner.cancel}>{progress?.length ? 'Hủy phân tích' : 'Ngừng chờ'}</button>}</div>
           <p className="scanner-submit-hint" id={`${fieldId}-submit-hint`}>{connection.status === 'checking' ? 'Đợi kiểm tra kết nối để biết engine có thể sử dụng.' : connection.status === 'disconnected' ? 'Kiểm tra lại kết nối backend để tiếp tục.' : !scanner.canRun ? 'Chưa thể phân tích: engine được chọn chưa sẵn sàng.' : mode === 'compare' && scanner.selected.some(engine => !engine.ready) ? 'Có thể phân tích bằng engine sẵn sàng. Engine còn lại sẽ có trạng thái riêng.' : 'Chỉ gửi một yêu cầu khi bạn chủ động phân tích.'}</p>
         </form>
         <section className="scanner-results" data-theme="dark" aria-labelledby={`${fieldId}-results`} aria-busy={pending}>
           <header className="scanner-results-heading"><h2 id={`${fieldId}-results`}>Kết quả phân tích</h2><span>{mode === 'compare' ? 'Hai engine độc lập' : engineName(selectedIds[0])}</span></header>
           <div className="scanner-result-content">
             {analysis.status === 'done' ? <>
-              <p className="scanner-result-summary">{analysis.overall === 'partial' ? 'Đã nhận kết quả một phần' : analysis.overall === 'error' ? 'Chưa có kết luận từ hai engine' : 'Đã nhận phản hồi từ engine'}</p>
+              <p className="scanner-result-summary">{analysis.overall === 'partial' ? 'Đã nhận kết quả một phần' : analysis.overall === 'error' ? mode === 'compare' ? 'Chưa có kết luận từ hai engine' : 'Engine chưa đưa ra kết luận' : 'Đã nhận phản hồi từ engine'}</p>
               <div className={`scanner-outcomes ${mode === 'compare' ? 'comparison' : ''}`}>{selectedIds.map(id => {
                 const outcome = analysis.outcomes.find(item => item.engine_id === id)
                 return outcome && <EngineOutcome key={id} outcome={outcome} engine={connection.engines.find(engine => engine.engine_id === id)} onInvestigate={() => {
@@ -94,8 +100,15 @@ export function Scanner() {
                   }
                 }} />
               })}</div>
+            </> : pending && (analysis.progress?.length || analysis.outcomes?.length) ? <>
+              <div className={`scanner-outcomes ${mode === 'compare' ? 'comparison' : ''}`}>{selectedIds.map(id => {
+                const outcome = analysis.outcomes?.find(item => item.engine_id === id)
+                const live = analysis.progress?.find(item => item.engine_id === id)
+                return outcome ? <EngineOutcome key={id} outcome={outcome} engine={connection.engines.find(engine => engine.engine_id === id)} />
+                  : live ? <JobProgress key={id} progress={live} slowAfterMs={smishx?.models?.find(item => item.model_id === live.model)?.kind === 'local' ? slowAfterMs.local : slowAfterMs.api} /> : <div key={id} className="scanner-pending"><progress aria-label="Đang chờ kết quả phân tích" /><h3>{engineName(id)}</h3><p>Đang chờ phản hồi.</p></div>
+              })}</div>
             </> : pending ? <div className="scanner-pending"><progress aria-label="Đang chờ kết quả phân tích" /><h3>Đang chờ phản hồi</h3><p>Engine đang xử lý yêu cầu. Kết luận sẽ xuất hiện khi backend trả kết quả.</p><p>Bạn có thể ngừng chờ. Trình duyệt không xác nhận việc dừng tác vụ trên máy chủ.</p></div>
-              : analysis.status === 'error' ? <ErrorState code={analysis.code} recordedMiss={smishx?.mode === 'recorded' && agentSelected} />
+              : analysis.status === 'error' ? <ErrorState code={analysis.code} retryAfterS={analysis.retryAfterS} smishxBackend={agentSelected && isAsyncEngine(smishx)} recordedMiss={smishx?.mode === 'recorded' && agentSelected} />
                 : analysis.status === 'cancelled' ? <ErrorState code="CANCELLED" />
                   : <div className="scanner-idle"><h3>Chưa có kết luận</h3><p>{connection.status === 'disconnected' ? 'Chưa kết nối được backend. Nội dung bạn nhập vẫn được giữ tại đây.' : scanner.canRun ? 'Nhập một tin nhắn và chọn Phân tích SMS để nhận phản hồi từ engine.' : 'Bạn có thể nhập và thử các mẫu tin nhắn. Phân tích sẽ khả dụng khi engine sẵn sàng.'}</p></div>}
             {analysis.status !== 'pending' && analysis.status !== 'done' && <div className="scanner-readiness">{selectedIds.map(id => <EngineAvailability key={id} id={id} engine={connection.engines.find(engine => engine.engine_id === id)} />)}</div>}

@@ -94,6 +94,9 @@ function Workspace({ context, onClear }: { context: InvestigationContext; onClea
         {item ? <m.div key={selected} data-testid="evidence-inspector-content" initial={reduced ? false : { opacity: .75, x: 4 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: reduced ? 0 : motionTokens.duration.fast, ease: motionTokens.easing.out }}>
           <h3>{evidenceTitle(item)}</h3><p className={`evidence-inspector-status ${item.status}`}>{evidenceStatus[item.status]}</p>
           <p className="evidence-description">{item.summary ?? 'Engine không cung cấp mô tả cho mục này.'}</p>
+          {item.fed_to_model != null && <p className={`evidence-fed ${item.fed_to_model ? 'yes' : 'no'}`}>{item.fed_to_model ? 'Đã đưa vào prompt quyết định của model.' : 'Không được đưa vào prompt quyết định.'}</p>}
+          {item.url && <p className="result-source">URL (chỉ hiển thị, không bấm được): <code>{item.url}</code></p>}
+          {item.data != null && <pre className="evidence-data" tabIndex={0}>{(JSON.stringify(item.data, null, 2) ?? '').slice(0, 1500)}</pre>}
           <dl><div><dt>Evidence ID</dt><dd>{item.id || 'Chưa được cung cấp'}</dd></div><div><dt>Nguồn do engine cung cấp</dt><dd><bdi>{item.source || 'Chưa được cung cấp'}</bdi></dd></div><div><dt>Engine</dt><dd>{engineName(result.engine_id)}</dd></div><div><dt>Thuộc phản hồi</dt><dd>{result.analysis_id || 'ID chưa được cung cấp'}</dd></div></dl>
           <p className="inspector-limits">“Có dữ liệu” không đồng nghĩa đã xác minh. Contract chưa có trường xác minh độc lập, thời điểm thu thập hoặc phương pháp kiểm chứng.</p>
         </m.div> : <p className="inspector-empty">Không có mục để kiểm tra. Không tự bổ sung nguồn hoặc metadata.</p>}

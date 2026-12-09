@@ -218,6 +218,9 @@ def test_live_result_maps_worker_output_one_to_one(worker):
         "label": "legitimate",
         "scores": None,
         "taxonomy_version": "smishx-worker/binary-category-v1",
+        # P7.A additive fields stay null on the synchronous worker path.
+        "brand_impersonated": None,
+        "urls": None,
     }
     assert body["explanation"]["summary"] == "This message looks safe."
     assert body["explanation"]["advice"] == []  # worker advice "non" is not an advice
@@ -244,6 +247,8 @@ def test_live_result_maps_worker_output_one_to_one(worker):
         "code_commit": "abc123",
         "run_at": "2026-12-07T02:58:02Z",
         "comparable_to_paper": False,
+        "provider": None,
+        "deviations": None,
     }
     assert body["engine_version"] == "smishx-worker@abc123"
     assert worker.calls[-1][2] == f"Bearer {TOKEN}"
@@ -359,6 +364,8 @@ def test_recorded_replay_exact_match_when_offline(tmp_path):
         "code_commit": "abc123",
         "run_at": "2026-12-07T02:58:02Z",
         "comparable_to_paper": False,
+        "provider": None,
+        "deviations": None,
     }
     assert body["warnings"][0].startswith("Replayed from a recorded run")
     assert body["prediction"]["label"] == "legitimate" and len(body["execution_trace"]) == 4

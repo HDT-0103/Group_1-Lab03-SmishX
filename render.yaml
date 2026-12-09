@@ -26,3 +26,13 @@ services:
       #   sync: false
       # - key: SMISHX_WORKER_TOKEN
       #   sync: false
+      # Async SmishX backend (P7.A, takes precedence over the worker above). All three are secrets or
+      # deployment-specific: set them in the dashboard, never in Git. See docs/DEPLOYMENT.md.
+      # - key: SMISHX_BACKEND_URL
+      #   sync: false
+      # - key: SMISHX_BACKEND_TOKEN
+      #   sync: false
+      # - key: SMISHX_CLIENT_ID_SALT
+      #   sync: false
+      # - key: TRUSTED_PROXY_HOPS
+      #   value: "0"

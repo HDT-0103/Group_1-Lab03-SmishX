@@ -7,6 +7,14 @@ from urllib.parse import urlsplit
 LOOPBACK_HOSTS = {"localhost", "127.0.0.1", "::1"}
 
 
+def _backend_url(raw: str | None) -> str | None:
+    """Accept the origin with or without the contract's `/v1` suffix; the client appends it."""
+    value = (raw or "").strip().rstrip("/")
+    if value.endswith("/v1"):
+        value = value[:-3].rstrip("/")
+    return value or None
+
+
 @dataclass(frozen=True)
 class Settings:
     allowed_origins: tuple[str, ...] = ()
@@ -22,6 +30,14 @@ class Settings:
     smishx_recorded_runs_path: Path | None = None
     smishx_timeout_seconds: float = 90
     smishx_health_ttl_seconds: float = 5
+    # SmishX async backend (server-only, contract v1). URL, token and salt never reach the browser.
+    smishx_backend_url: str | None = None
+    smishx_backend_token: str | None = field(default=None, repr=False)
+    smishx_client_id_salt: str | None = field(default=None, repr=False)
+    smishx_backend_timeout_seconds: float = 10
+    smishx_backend_connect_timeout_seconds: float = 3
+    # Number of trusted reverse proxies in front of the app; 0 ignores X-Forwarded-For.
+    trusted_proxy_hops: int = 0
 
     def __post_init__(self):
         if not math.isfinite(self.engine_timeout_seconds) or self.engine_timeout_seconds <= 0:
@@ -51,6 +67,32 @@ class Settings:
             if parts.scheme == "http" and parts.hostname not in LOOPBACK_HOSTS:
                 raise ValueError("The worker token must not travel over plain http off-host.")
 
+        if self.smishx_backend_url is not None:
+            parts = urlsplit(self.smishx_backend_url)
+            if (
+                parts.scheme not in {"http", "https"}
+                or not parts.hostname
+                or parts.username
+                or parts.password
+                or parts.query
+                or parts.fragment
+            ):
+                raise ValueError("SMISHX_BACKEND_URL must be a plain http(s) URL.")
+            if not self.smishx_backend_token:
+                raise ValueError("SMISHX_BACKEND_TOKEN is required with SMISHX_BACKEND_URL.")
+            if not self.smishx_client_id_salt or len(self.smishx_client_id_salt) < 16:
+                raise ValueError("SMISHX_CLIENT_ID_SALT (16+ characters) is required.")
+            if parts.scheme == "http" and parts.hostname not in LOOPBACK_HOSTS:
+                raise ValueError("The backend token must not travel over plain http off-host.")
+        for value in (
+            self.smishx_backend_timeout_seconds,
+            self.smishx_backend_connect_timeout_seconds,
+        ):
+            if not math.isfinite(value) or value <= 0:
+                raise ValueError("SmishX backend timeouts must be finite and positive.")
+        if not 0 <= self.trusted_proxy_hops <= 5:
+            raise ValueError("TRUSTED_PROXY_HOPS must be between 0 and 5.")
+
     @classmethod
     def from_env(cls) -> "Settings":
         artifact_path = os.getenv("RESEARCH_ARTIFACT_PATH")
@@ -75,4 +117,12 @@ class Settings:
             smishx_recorded_runs_path=Path(recorded_path) if recorded_path else None,
             smishx_timeout_seconds=float(os.getenv("SMISHX_TIMEOUT_SECONDS", "90")),
             smishx_health_ttl_seconds=float(os.getenv("SMISHX_HEALTH_TTL_SECONDS", "5")),
+            smishx_backend_url=_backend_url(os.getenv("SMISHX_BACKEND_URL")),
+            smishx_backend_token=os.getenv("SMISHX_BACKEND_TOKEN") or None,
+            smishx_client_id_salt=os.getenv("SMISHX_CLIENT_ID_SALT") or None,
+            smishx_backend_timeout_seconds=float(os.getenv("SMISHX_BACKEND_TIMEOUT_SECONDS", "10")),
+            smishx_backend_connect_timeout_seconds=float(
+                os.getenv("SMISHX_BACKEND_CONNECT_TIMEOUT_SECONDS", "3")
+            ),
+            trusted_proxy_hops=int(os.getenv("TRUSTED_PROXY_HOPS", "0")),
         )

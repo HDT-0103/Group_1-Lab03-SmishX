@@ -20,8 +20,27 @@ One Free Render Web Service builds the root [Dockerfile](../Dockerfile): Node 24
 | `RESEARCH_ARTIFACT_PATH` | `/app/research_release` on Render (set in `render.yaml`): the reviewed Lab03 aggregate export baked into the image; ViGuard has none and stays pending. Unset in the Dockerfile. An already-created service needs the variable added in the dashboard, then a manual deploy |
 | Provider/model keys | None in the web service; they belong to the analysis backend |
 | `SMISHX_WORKER_URL`, `SMISHX_WORKER_TOKEN` | Unset by default (engine stays not-ready). Optional, server-only: the separately-run SmishX worker; https required off-host, never in the image or Git. See [ML_INTEGRATION](ML_INTEGRATION.md#p6b--smishx-worker-adapter) |
+| `SMISHX_BACKEND_URL`, `SMISHX_BACKEND_TOKEN`, `SMISHX_CLIENT_ID_SALT` | Unset by default. Optional, server-only (P7.A): the async SmishX backend. URL = origin (a trailing `/v1` is accepted), https required off loopback; token and salt (16+ chars) are Render secrets, never in Git or the image |
+| `SMISHX_BACKEND_TIMEOUT_SECONDS`, `SMISHX_BACKEND_CONNECT_TIMEOUT_SECONDS`, `TRUSTED_PROXY_HOPS` | 10 / 3 / 0 (see below) |
 | `SMISHX_RECORDED_RUNS_PATH` | Unset; the image ships no recorded runs |
 | `SMISHX_TIMEOUT_SECONDS`, `SMISHX_HEALTH_TTL_SECONDS` | 90 / 5 |
+
+### SmishX async backend (P7.A)
+
+Set all three in the Render dashboard; with them `smishx-agent` is served through `POST/GET/DELETE /api/v1/analyses` (the P6.B worker variables are then ignored).
+
+| Variable | Value |
+|---|---|
+| `SMISHX_BACKEND_URL` | Backend origin, e.g. `https://<host>`; no credentials/query. `http://` only on loopback |
+| `SMISHX_BACKEND_TOKEN` | Bearer token the backend expects (secret) |
+| `SMISHX_CLIENT_ID_SALT` | Random secret, 16+ characters; keys the HMAC that makes `X-Client-Id` from the session cookie (changing it re-identifies every user) |
+| `SMISHX_BACKEND_TIMEOUT_SECONDS` / `SMISHX_BACKEND_CONNECT_TIMEOUT_SECONDS` | Per upstream call, default 10 / 3. Each browser poll is a short call, so no request approaches Render's limits |
+| `SMISHX_HEALTH_TTL_SECONDS` | Cache of the engine/model discovery, default 5 |
+| `TRUSTED_PROXY_HOPS` | Default **0**. Only affects the IP fallback (the session cookie is the primary identity, so shared proxy IPs no longer merge users). Keep 0 unless Render's `X-Forwarded-For` behavior is confirmed; see the finding below |
+
+**Render and `X-Forwarded-For` (checked 09/12/2026).** The Render pages fetched (`web-services`, `http-routing`, `llms.txt` index) do not document how Render builds `X-Forwarded-For` or whether a client can prepend entries, and no page of the index covers it. Conclusion: **not confirmed, so the value stays 0.** Risk of leaving 0: users without a session cookie share the proxy address as fallback identity and could collide or get 404 on polls after a restart. Risk of a wrong non-zero value: a client could choose its own fallback identity (low impact: it only changes the rate-limit bucket). Revisit with a real deployment test or Render support before setting it.
+
+`httpx` is now a runtime dependency (listed in `backend/requirements-runtime.txt` with `httpcore` and `certifi`; verified by installing that file with `--no-deps` in a clean venv, `pip check` clean, `import app.main` OK. The Docker daemon was not running locally, so the image itself was **not** built). The service keeps results nowhere: the backend holds a job for 1 hour; the web keeps only an in-memory `analysis_id → X-Client-Id` map. Not logged: SMS, IP, token, salt.
 
 ### SmishX on Render (P6.B)
 
