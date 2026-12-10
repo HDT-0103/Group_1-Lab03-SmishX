@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import type { ApiError } from '../../lib/api/client'
+import type { ApiError, EngineInfo } from '../../lib/api/client'
 import type { Lang } from '../../lib/lang'
 
 type ErrorText = { title: string; detail: string }
@@ -43,12 +43,14 @@ const vi = {
     page_summary: 'Tóm tắt trang', domain_info: 'Tra cứu thông tin tên miền (WHOIS)', screenshot_capture: 'Chụp ảnh trang', screenshot_description: 'Mô tả ảnh chụp',
     brand_search: 'Tìm tên miền chính thức của thương hiệu', final_decision: 'Đưa ra quyết định', user_explanation: 'Viết giải thích',
   } as Record<string, string>,
+  errorCode: 'Mã lỗi:',
   progress: {
     aria: 'Đang chờ kết quả phân tích',
     submitting: 'Đang gửi yêu cầu tới backend SmishX…',
     queued: (position: number | null): ReactNode => <>Đang chờ trong hàng đợi{position !== null && <> · vị trí <strong>{position}</strong></>}.</>,
     running: (step: ReactNode): ReactNode => <>Đang chạy{step ? <> · bước: <strong>{step}</strong></> : '.'}</>,
     slow: (minutes: number) => `Đang chờ lâu hơn dự kiến (quá ${minutes} phút). Job có thể vẫn chạy; bạn có thể tiếp tục chờ hoặc hủy. Web không tự dừng hay thử lại.`,
+    stepsTitle: 'Các bước', stepRunning: 'Đang chạy', stepUnreported: 'Chưa báo', stepsNote: 'Bước mờ là bước backend chưa báo; một số bước có thể không chạy với tin này.',
     note: 'Bạn có thể hủy bất cứ lúc nào; việc hủy chỉ là cố gắng hết sức phía backend.',
   },
   evidenceStatus: { available: 'Có dữ liệu', unavailable: 'Chưa có dữ liệu', error: 'Lỗi thu thập' },
@@ -147,12 +149,14 @@ const en: ScannerResultsCopy = {
     page_summary: 'Summarize the page', domain_info: 'Look up domain info (WHOIS)', screenshot_capture: 'Capture a page screenshot', screenshot_description: 'Describe the screenshot',
     brand_search: 'Find the brand’s official domain', final_decision: 'Make the decision', user_explanation: 'Write the explanation',
   },
+  errorCode: 'Error code:',
   progress: {
     aria: 'Waiting for the analysis result',
     submitting: 'Sending the request to the SmishX backend…',
     queued: (position: number | null): ReactNode => <>Waiting in the queue{position !== null && <> · position <strong>{position}</strong></>}.</>,
     running: (step: ReactNode): ReactNode => <>Running{step ? <> · step: <strong>{step}</strong></> : '.'}</>,
     slow: (minutes: number) => `Taking longer than expected (over ${minutes} minutes). The job may still be running; you can keep waiting or cancel. The web does not stop or retry it for you.`,
+    stepsTitle: 'Steps', stepRunning: 'Running', stepUnreported: 'Not reported', stepsNote: 'Dimmed steps have not been reported by the backend; some may not run for this message.',
     note: 'You can cancel at any time; cancelling is best effort on the backend.',
   },
   evidenceStatus: { available: 'Available', unavailable: 'Unavailable', error: 'Collection error' },
@@ -211,6 +215,15 @@ const en: ScannerResultsCopy = {
 }
 
 export const resultsCopy: Record<Lang, ScannerResultsCopy> = { vi, en }
+
+// One wording for an engine's readiness, shared by the Scanner panel and the footer.
+export function engineStateLabel(engine: EngineInfo | undefined, id: string, lang: Lang): string {
+  const t = resultsCopy[lang].availability
+  if (!engine) return t.unknown
+  if (engine.mode === 'recorded') return t.offlineRecorded
+  if (!engine.ready) return t.notReady
+  return engine.mode === 'live' && id === 'smishx-agent' ? t.readyLive : t.ready
+}
 
 // Labels the SmishX engine returns stay as-is in data; only the display name is friendly.
 const smishxLabelNames: Record<string, string> = { legitimate: 'Legitimate', phishing_or_spam: 'Phishing or spam' }

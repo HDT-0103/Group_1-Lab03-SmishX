@@ -148,6 +148,14 @@
 .model-data-notice, .result-data-notice { padding: 8px 12px; border-left: 3px solid var(--brand); background: color-mix(in srgb, var(--brand) 10%, transparent); }
 .job-progress h3 .job-model { font-weight: 400; font-size: .875rem; }
 .job-note { font-size: .75rem; color: var(--muted); }
+/* The form column is much taller than a result, so the result follows the reader instead of leaving a void. */
+@media (min-width: 781px) { .scanner-results-body { position: sticky; top: var(--space-4); } }
+.job-steps { margin-top: var(--space-6); }
+.job-steps ol { list-style: none; margin: 8px 0 12px; padding: 0; display: grid; gap: 4px; }
+.job-steps li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; padding: 6px 8px; border-left: 3px solid transparent; font-size: var(--text-small); overflow-wrap: anywhere; }
+.job-steps li[data-state='current'] { border-left-color: var(--brand); background: color-mix(in srgb, var(--brand) 18%, transparent); }
+.job-steps li[data-state='unreported'] { color: var(--muted); }
+.job-steps li[data-state='unreported'] .trace-status { border-style: dashed; }
 .result-urls code, .evidence-data, .result-source code { overflow-wrap: anywhere; word-break: break-word; }
 .result-urls ul { padding-left: 1.25rem; }
 .result-brand, .result-brief, .result-language-note { margin-block: 8px; }

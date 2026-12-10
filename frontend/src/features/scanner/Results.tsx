@@ -9,7 +9,7 @@ import type { Outcome } from './model'
 import type { Progress } from './asyncJob'
 import { langForEngine, langProps, locale } from '../../lib/lang'
 import type { Lang } from '../../lib/lang'
-import { resultsCopy, smishxLabelName } from './copy'
+import { engineStateLabel, resultsCopy, smishxLabelName } from './copy'
 
 function retryText(lang: Lang, seconds: number | null | undefined): string | null {
   if (seconds === null || seconds === undefined) return null
@@ -18,12 +18,16 @@ function retryText(lang: Lang, seconds: number | null | undefined): string | nul
 
 const stepName = (lang: Lang, step: string) => Object.hasOwn(resultsCopy[lang].stepNames, step) ? resultsCopy[lang].stepNames[step] : undefined
 
+// Codes the web client raises itself; everything else is the error code the API returned.
+const clientCodes: string[] = ['NETWORK_ERROR', 'TIMEOUT', 'CANCELLED', 'INVALID_RESPONSE']
+
 // `lang` is the language of the engine whose message this is; shared/top-level errors stay Vietnamese.
 export function ErrorState({ code, recordedMiss = false, smishxBackend = false, retryAfterS, lang = 'vi' }: { code: ApiError['code']; recordedMiss?: boolean; smishxBackend?: boolean; retryAfterS?: number | null; lang?: Lang }) {
   const t = resultsCopy[lang]
   const copy = code === 'MODEL_NOT_READY' && recordedMiss ? t.recordedMiss : code === 'MODEL_NOT_READY' && smishxBackend ? t.backendOffline : code === 'NOT_FOUND' && smishxBackend ? t.expired : t.errors[code] ?? t.errors.INVALID_RESPONSE
   const retry = retryText(lang, retryAfterS)
-  return <div className="scanner-message scanner-error" {...langProps(lang)}><CircleAlert size={20} aria-hidden="true" /><div><h3>{copy.title}</h3><p>{copy.detail}</p>{retry && <p data-testid="retry-after">{retry}</p>}</div></div>
+  return <div className="scanner-message scanner-error" {...langProps(lang)}><CircleAlert size={20} aria-hidden="true" /><div><h3>{copy.title}</h3><p>{copy.detail}</p>{retry && <p data-testid="retry-after">{retry}</p>}
+    {!clientCodes.includes(code) && <p className="result-source" data-testid="error-code">{t.errorCode} <code>{code}</code></p>}</div></div>
 }
 
 // Live state of a SmishX job while it is queued or running.
@@ -39,9 +43,31 @@ export function JobProgress({ progress, slowAfterMs }: { progress: Progress; slo
     {progress.phase === 'submitting' && <p data-testid="job-phase">{t.submitting}</p>}
     {progress.phase === 'pending' && <p data-testid="job-phase">{t.queued(progress.queue_position)}</p>}
     {progress.phase === 'running' && <p data-testid="job-phase">{t.running(step ? stepName('en', step) ?? <bdi>{step}</bdi> : null)}</p>}
+    {progress.phase !== 'submitting' && <JobSteps trace={progress.trace ?? []} current={step} />}
     {slow && <p className="job-slow" data-testid="job-slow">{t.slow(Math.round(slowAfterMs / 60_000))}</p>}
     <p className="job-note">{t.note}</p>
   </article>
+}
+
+// Only names, statuses and timings the job reports. The contract has no step plan, so the other known
+// steps are listed as "not reported", never as something that will run.
+function JobSteps({ trace, current }: { trace: AnalysisResult['execution_trace']; current: string | null }) {
+  const t = resultsCopy.en
+  const label = (name: string) => stepName('en', name) ?? <bdi>{name}</bdi>
+  const unreported = Object.keys(t.stepNames).filter(name => name !== current && !trace.some(item => item.name === name))
+  return <div className="job-steps" data-testid="job-steps">
+    <h4>{t.progress.stepsTitle}</h4>
+    <ol>
+      {trace.map((item, index) => <li key={index} data-state={item.status}>
+        <span className={`trace-status ${item.status}`}>{t.traceStatus[item.status]}</span>
+        <strong>{label(item.name)}</strong>
+        {item.latency_ms !== null && <span className="result-source"> · {Math.round(item.latency_ms).toLocaleString(locale('en'))} ms</span>}
+      </li>)}
+      {current && <li data-state="current" aria-current="step"><span className="trace-status">{t.progress.stepRunning}</span><strong>{label(current)}</strong></li>}
+      {unreported.map(name => <li key={name} data-state="unreported"><span className="trace-status">{t.progress.stepUnreported}</span><span>{t.stepNames[name]}</span></li>)}
+    </ol>
+    <p className="job-note">{t.progress.stepsNote}</p>
+  </div>
 }
 
 function dataText(data: unknown): string {
@@ -77,7 +103,8 @@ function Deviations({ provenance, lang }: { provenance: NonNullable<AnalysisResu
   return <details className="provenance-deviations"><summary>{resultsCopy[lang].deviations(items.length)}</summary><ul>{items.map((item, index) => <li key={index}><bdi>{item}</bdi></li>)}</ul></details>
 }
 
-function JobError({ job, engine }: { job: AsyncAnalysis; engine?: EngineInfo }) {
+// `noticeShownFor` is the model whose data notice the picker already displays, so it is not repeated here.
+function JobError({ job, engine, noticeShownFor }: { job: AsyncAnalysis; engine?: EngineInfo; noticeShownFor?: string }) {
   const t = resultsCopy.en
   const code = job.error?.code ?? 'INTERNAL'
   const copy = Object.hasOwn(t.jobErrors, code) ? t.jobErrors[code] : t.jobErrors.INTERNAL
@@ -88,7 +115,7 @@ function JobError({ job, engine }: { job: AsyncAnalysis; engine?: EngineInfo }) 
     <div className="scanner-message scanner-error"><CircleAlert size={20} aria-hidden="true" /><div><h3>{copy.title}</h3><p>{copy.detail}</p>
       <p className="result-source">{t.jobError.code} <code>{code}</code> · {t.jobError.model} <bdi>{job.model}</bdi></p></div></div>
     <p className="result-missing" data-testid="no-decision">{t.jobError.noDecision}</p>
-    {model?.data_notice && <p className="result-data-notice"><bdi>{model.data_notice}</bdi></p>}
+    {model?.data_notice && model.model_id !== noticeShownFor && <p className="result-data-notice" data-testid="data-notice"><bdi>{model.data_notice}</bdi></p>}
     {job.warnings.length > 0 && <div className="result-warnings"><h4>{t.jobError.warnings}</h4><ul>{job.warnings.map((warning, index) => <li key={index}><bdi>{warning}</bdi></li>)}</ul></div>}
     {job.evidence.length > 0 ? <Disclosure title={t.jobError.evidenceTitle(job.evidence.length)}><RichEvidence items={job.evidence} lang="en" /></Disclosure> : <p className="result-missing">{t.jobError.noEvidence}</p>}
     {job.execution_trace.length > 0 && <Disclosure title={t.traceTitle(job.execution_trace.length)}><TraceList steps={job.execution_trace} lang="en" /></Disclosure>}
@@ -122,7 +149,7 @@ export function EngineAvailability({ engine, id }: { engine?: EngineInfo; id: st
   const lang = langForEngine(id)
   const t = resultsCopy[lang].availability
   return <div className="scanner-availability" data-testid={`availability-${id}`} {...langProps(lang)}>
-    <div><h3>{engineName(id)}</h3><span className="scanner-engine-state"><span aria-hidden="true" className={`engine-dot ${engine?.ready ? 'ready' : ''}`} />{!engine ? t.unknown : engine.mode === 'recorded' ? t.offlineRecorded : engine.ready ? engine.mode === 'live' && id === 'smishx-agent' ? t.readyLive : t.ready : t.notReady}</span></div>
+    <div><h3>{engineName(id)}</h3><span className="scanner-engine-state"><span aria-hidden="true" className={`engine-dot ${engine?.ready ? 'ready' : ''}`} />{engineStateLabel(engine, id, lang)}</span></div>
     {engine && (!engine.ready || engine.mode === 'recorded') && <><p>{availabilityCopy(engine, lang)}</p>
       {engine.reason && <details className="scanner-original"><summary>{t.original}</summary><p><bdi>{engine.reason}</bdi></p></details>}</>}
   </div>
@@ -144,11 +171,11 @@ function EngineNotes({ result, lang }: { result: AnalysisResult; lang: Lang }) {
   </div>
 }
 
-export function EngineOutcome({ outcome, engine, onInvestigate }: { outcome: Outcome; engine?: EngineInfo; onInvestigate?: () => void }) {
+export function EngineOutcome({ outcome, engine, onInvestigate, noticeShownFor }: { outcome: Outcome; engine?: EngineInfo; onInvestigate?: () => void; noticeShownFor?: string }) {
   const reduced = useReducedMotion()
   const lang = langForEngine(outcome.engine_id)
   const t = resultsCopy[lang]
-  if (outcome.status === 'error' && outcome.job) return <JobError job={outcome.job} engine={engine} />
+  if (outcome.status === 'error' && outcome.job) return <JobError job={outcome.job} engine={engine} noticeShownFor={noticeShownFor} />
   if (outcome.status === 'error') return <article className="engine-result" data-testid={`result-${outcome.engine_id}`} {...langProps(lang)}>
     <h3 className="result-engine-name">{engineName(outcome.engine_id)}</h3><ErrorState code={outcome.error.code} recordedMiss={engine?.mode === 'recorded'} smishxBackend={isAsyncEngine(engine)} lang={lang} />
   </article>
@@ -188,7 +215,7 @@ export function EngineOutcome({ outcome, engine, onInvestigate }: { outcome: Out
       <p className="result-disclaimer">{o.scoresNote}</p>
       <dl className="result-metadata">{Object.entries(scores).map(([name, score]) => <div key={name}><dt>{name}</dt><dd>{score.toLocaleString(locale(lang), { maximumFractionDigits: 6 })}</dd></div>)}</dl>
     </Disclosure>}
-    {model?.data_notice && <p className="result-data-notice" data-testid="data-notice"><bdi>{model.data_notice}</bdi></p>}
+    {model?.data_notice && model.model_id !== noticeShownFor && <p className="result-data-notice" data-testid="data-notice"><bdi>{model.data_notice}</bdi></p>}
     {rich && result.evidence.length > 0 && <Disclosure title={o.evidenceRich(result.evidence.length)}><RichEvidence items={result.evidence} lang={lang} /></Disclosure>}
     {rich && result.execution_trace.length > 0 && <Disclosure title={t.traceTitle(result.execution_trace.length)}><TraceList steps={result.execution_trace} lang={lang} /></Disclosure>}
     {rich ? null : result.evidence.length > 0 ? <Disclosure title={o.evidencePlain(result.evidence.length)}>

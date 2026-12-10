@@ -234,6 +234,8 @@ for (const failure of ['network', 'api', 'malformed', 'invalid-schema']) test(`T
   await field(page).fill(fictionalSms); await submit(page).click()
   await expect(page.getByRole('heading', { name: failure === 'network' ? 'Mất kết nối khi gửi tin nhắn' : failure === 'api' ? 'Engine đang bận' : 'Phản hồi chưa đúng định dạng' })).toBeVisible()
   await expect(field(page)).toHaveValue(fictionalSms); await expect(page.locator('.result-verdict')).toHaveCount(0)
+  if (failure === 'api') await expect(page.getByTestId('error-code')).toHaveText('Mã lỗi: RATE_LIMITED')
+  else await expect(page.getByTestId('error-code')).toHaveCount(0)  // client-side failures carry no backend code
   if (failure === 'network') {
     await page.getByRole('button', { name: 'Kiểm tra lại kết nối' }).click(); await connected(page)
     await page.unroute('**/api/v1/analyze'); await page.route('**/api/v1/analyze', route => route.fulfill({ json: result() }))

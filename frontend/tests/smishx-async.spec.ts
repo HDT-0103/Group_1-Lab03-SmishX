@@ -59,7 +59,9 @@ test('completed job shows queue, step, then the three parts and the evidence', a
   await expect(provenance).toContainText('Not comparable to the paper.')
   await page.getByRole('button', { name: /Deviations from the paper/ }).or(page.getByText(/Deviations from the paper/)).first().click()
   await expect(provenance).toContainText('not GPT-4o')
-  await expect(page.getByTestId('data-notice')).toContainText('Free tier')
+  await expect(page.getByTestId('model-data-notice')).toContainText('Free tier')
+  await expect(page.getByTestId('data-notice')).toHaveCount(0)
+  await expect(page.getByTestId('engine-notes')).toContainText('differ from the paper')
   await page.getByRole('button', { name: /Show evidence \(4\)/ }).click()
   const evidence = page.getByTestId('evidence-list')
   await expect(evidence).toContainText('redirect_chain'); await expect(evidence).toContainText('Fed to the decision prompt')
@@ -146,6 +148,7 @@ const failures: [string, string, string | RegExp][] = [
   ['bad_shape', 'The engine did not finish the analysis', ''],
   ['bad_job', 'The engine did not finish the analysis', ''],
 ]
+const errorCodes: Record<string, string> = { http_409: 'MODEL_UNAVAILABLE', http_429: 'RATE_LIMITED', http_429_daily: 'DAILY_LIMIT_REACHED', http_503_queue: 'QUEUE_FULL' }
 for (const [scenario, title, retry] of failures) {
   test(`upstream ${scenario} is shown honestly, without a result or auto retry`, async ({ page, request }) => {
     const before = (await (await request.get(`${MOCK}/__admin/calls`)).json()).filter((call: { method: string }) => call.method === 'POST').length
@@ -153,6 +156,7 @@ for (const [scenario, title, retry] of failures) {
     await run(page, scenario)
     await expect(page.getByRole('heading', { name: title }).first()).toBeVisible({ timeout: 15_000 })
     if (retry) await expect(page.getByTestId('retry-after')).toContainText(retry)
+    if (errorCodes[scenario]) await expect(page.getByTestId('error-code').first()).toHaveText(`Error code: ${errorCodes[scenario]}`)
     await expect(page.locator('.result-verdict')).toHaveCount(0)
     await page.waitForTimeout(1200)
     const posts = (await (await request.get(`${MOCK}/__admin/calls`)).json()).filter((call: { method: string }) => call.method === 'POST').length
@@ -254,4 +258,94 @@ test('a slow job gets a "taking long" notice after 2 minutes (API) and keeps pol
   await page.clock.fastForward('02:10')
   await expect(page.getByTestId('job-slow')).toContainText('over 2 minutes')
   await expect(page.getByTestId('job-phase')).toBeVisible()  // still waiting, nothing invented
+})
+
+const footer = (page: Page) => page.getByTestId('footer-engines')
+
+test('footer reports the real state of the selected engines, never a fixed sentence', async ({ page }) => {
+  await open(page)
+  await expect(footer(page)).toHaveText('SmishX Agent: Ready · Live agent')
+  await expect(footer(page).locator('[lang="en"]')).toHaveCount(1)
+  await page.getByRole('tab', { name: 'Quick', exact: true }).click()
+  await expect(footer(page)).toHaveText('ViGuard ML: Chưa sẵn sàng')
+  await page.getByRole('tab', { name: 'Compare', exact: true }).click()
+  await expect(footer(page)).toContainText('ViGuard ML: Chưa sẵn sàng')
+  await expect(footer(page)).toContainText('SmishX Agent: Ready · Live agent')
+  await expect(page.locator('footer')).not.toContainText('Chưa kết nối engine')
+  // No engine is selected away from the Scanner, so the footer claims nothing about one.
+  await page.getByRole('link', { name: 'Home', exact: true }).first().click()
+  await expect(footer(page)).toHaveCount(0)
+  await expect(page.locator('footer')).toContainText('Bản phát triển')
+  await expect(page.locator('footer')).not.toContainText(/engine|Ready|sẵn sàng/i)
+})
+
+test('footer never says ready when the engine is not, or when the API cannot be reached', async ({ page, request }) => {
+  await request.post(`${MOCK}/__admin/mode/offline`)
+  await page.waitForTimeout(1300)
+  await page.goto('/scanner')
+  await page.getByRole('tab', { name: 'Deep', exact: true }).click()
+  await expect(footer(page)).toHaveText('SmishX Agent: Not ready')
+  await page.route('**/api/v1/engines', route => route.abort())
+  await page.reload()
+  await expect(footer(page)).toHaveText('Engine: chưa xác định (mất kết nối)')
+  // The footer must not repeat the Scanner's own sentences, or the page states the same thing twice.
+  await expect(page.getByText('Chưa kết nối được backend.', { exact: true })).toHaveCount(1)
+})
+
+test('a running job lists reported steps, marks the current one and dims the unreported ones', async ({ page }) => {
+  await open(page)
+  await run(page, 'hold_running')
+  const rows = page.getByTestId('job-steps').locator('li')
+  const done = page.getByTestId('job-steps').locator('li[data-state="completed"]')
+  await expect(done).toHaveCount(2)
+  await expect(done.first()).toContainText('Extract URLs and brands from the message')
+  await expect(done.first()).toContainText('Completed')
+  await expect(done.first()).toContainText('100 ms')
+  const current = page.getByTestId('job-steps').locator('li[data-state="current"]')
+  await expect(current).toHaveCount(1)
+  await expect(current).toContainText('Read the page text')
+  await expect(current).toContainText('Running')
+  const waiting = page.getByTestId('job-steps').locator('li[data-state="unreported"]')
+  await expect(waiting.filter({ hasText: 'Write the explanation' })).toHaveCount(1)
+  await expect(waiting.filter({ hasText: 'Follow the redirect chain' })).toHaveCount(0)
+  await expect(page.getByTestId('job-progress')).toContainText('some may not run for this message')
+  await expect(rows).toHaveCount(10)
+  await expect(page.getByTestId('job-steps').locator('a')).toHaveCount(0)
+  await shot(page, 'running-steps')
+  await page.getByRole('button', { name: 'Cancel analysis' }).click()
+})
+
+test('step names from the backend stay inert plain text while the job runs', async ({ page }) => {
+  const hostile = '<img src=x onerror="window.__pwned=1">'
+  await page.route('**/api/v1/analyses/*', async route => {
+    if (route.request().method() !== 'GET') { await route.continue(); return }
+    const response = await route.fetch()
+    const body = await response.json()
+    for (const step of body.execution_trace ?? []) { step.name = hostile; step.latency_ms = null }
+    await route.fulfill({ response, json: body })
+  })
+  await open(page)
+  await run(page, 'hold_running')
+  const done = page.getByTestId('job-steps').locator('li[data-state="completed"]')
+  await expect(done.first()).toContainText(hostile)
+  await expect(done.first()).not.toContainText('ms')
+  await expect(page.getByTestId('job-steps').locator('img, a')).toHaveCount(0)
+  expect(await page.evaluate(() => (window as unknown as { __pwned?: number }).__pwned)).toBeUndefined()
+  await page.getByRole('button', { name: 'Cancel analysis' }).click()
+})
+
+test('the provider data notice returns to the result when the picker no longer shows it', async ({ page }) => {
+  await open(page)
+  await run(page, 'completed')
+  await expect(page.locator('.result-verdict')).toBeVisible()
+  await expect(page.getByText('Free tier: the provider may use inputs')).toHaveCount(1)
+  await page.getByTestId('model-option-qwen3-vl-8b').click()
+  await expect(page.getByTestId('data-notice')).toContainText('Free tier')
+  await expect(page.getByText('Free tier: the provider may use inputs')).toHaveCount(1)
+})
+
+test('compare has no picker, so the result carries the data notice', async ({ page }) => {
+  await open(page, 'Compare')
+  await runCompare(page, 'completed')
+  await expect(page.getByTestId('result-smishx-agent').getByTestId('data-notice')).toContainText('Free tier')
 })

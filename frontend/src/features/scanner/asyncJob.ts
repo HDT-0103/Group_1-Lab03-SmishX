@@ -11,6 +11,7 @@ export type Progress = {
   queue_position: number | null
   current_step: string | null
   startedAt: number
+  trace?: AsyncAnalysis['execution_trace']
 }
 
 // A local model on a CPU VM may need up to ~20 minutes (contract section 9); stop waiting after that.
@@ -69,7 +70,7 @@ export async function runSmishxJob(
     const key = stateKey(job)
     unchanged = key === last ? unchanged + 1 : 0
     last = key
-    onProgress({ engine_id: 'smishx-agent', model: job.model, analysisId: id, phase: job.status === 'running' ? 'running' : 'pending', queue_position: job.queue_position, current_step: job.current_step, startedAt })
+    onProgress({ engine_id: 'smishx-agent', model: job.model, analysisId: id, phase: job.status === 'running' ? 'running' : 'pending', queue_position: job.queue_position, current_step: job.current_step, startedAt, trace: job.execution_trace })
     delay = nextDelay(job.poll_after_ms, unchanged, job.queue_position)
   }
 }

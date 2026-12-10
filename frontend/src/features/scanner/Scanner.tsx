@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { m, useReducedMotion } from 'motion/react'
-import { Link, useLocation, useNavigate } from 'react-router'
+import { Link, useLocation, useNavigate, useOutletContext } from 'react-router'
 import { RefreshCw, ScanLine, X } from 'lucide-react'
 import { Container } from '../../components/ui/Primitives'
 import { Tabs } from '../../components/ui/Tabs'
@@ -14,6 +14,7 @@ import { HowItWorks } from './HowItWorks'
 import { engineName, idsForMode, isAsyncEngine, modes } from './model'
 import { useScanner } from './useScanner'
 import { prepareInvestigation } from '../investigation/context'
+import type { PublishEngines } from '../../components/layout/FooterEngines'
 import './scanner.css'
 
 // The sample messages are fictional SMS content (data), so they are shared; only their button names are translated.
@@ -48,6 +49,12 @@ export function Scanner() {
   const agentSelected = selectedIds.includes('smishx-agent')
   const agentMode = agentSelected && smishx?.ready ? smishx.mode : null
   const asyncAgent = agentSelected && smishx?.ready === true && isAsyncEngine(smishx)
+  const publishEngines = useOutletContext<PublishEngines | undefined>()
+  useEffect(() => {
+    publishEngines?.({ status: connection.status, engines: connection.engines, selected: idsForMode(mode) })
+    return () => publishEngines?.(null)
+  }, [publishEngines, connection, mode])
+  const noticeShownFor = asyncAgent && mode === 'deep' ? scanner.model : undefined
   useEffect(() => { const previous = document.title; document.title = 'Scanner SMS | ViGuard'; return () => { document.title = previous } }, [])
   const announcement = analysis.status === 'done' ? analysis.overall === 'partial' ? t.announce.partial : analysis.overall === 'error' ? mode === 'compare' ? t.announce.errorCompare : t.announce.error : t.announce.ok
     : analysis.status === 'cancelled' ? t.announce.cancelled
@@ -94,13 +101,14 @@ export function Scanner() {
           <p className="scanner-submit-hint" id={`${fieldId}-submit-hint`}>{connection.status === 'checking' ? t.submitHint.checking : connection.status === 'disconnected' ? t.submitHint.disconnected : !scanner.canRun ? t.submitHint.notReady : mode === 'compare' && scanner.selected.some(engine => !engine.ready) ? t.submitHint.partial : t.submitHint.normal}</p>
         </form>
         <section className="scanner-results" data-theme="dark" aria-labelledby={`${fieldId}-results`} aria-busy={pending} {...langProps(lang)}>
+          <div className="scanner-results-body">
           <header className="scanner-results-heading"><h2 id={`${fieldId}-results`}>{t.resultsHeading}</h2><span>{mode === 'compare' ? t.twoEngines : engineName(selectedIds[0])}</span></header>
           <div className="scanner-result-content">
             {analysis.status === 'done' ? <>
               <p className="scanner-result-summary">{analysis.overall === 'partial' ? t.summary.partial : analysis.overall === 'error' ? mode === 'compare' ? t.summary.errorCompare : t.summary.error : t.summary.ok}</p>
               <div className={`scanner-outcomes ${mode === 'compare' ? 'comparison' : ''}`}>{selectedIds.map(id => {
                 const outcome = analysis.outcomes.find(item => item.engine_id === id)
-                return outcome && <EngineOutcome key={id} outcome={outcome} engine={connection.engines.find(engine => engine.engine_id === id)} onInvestigate={() => {
+                return outcome && <EngineOutcome key={id} outcome={outcome} noticeShownFor={noticeShownFor} engine={connection.engines.find(engine => engine.engine_id === id)} onInvestigate={() => {
                   if (analysis.status !== 'done') return
                   const key = prepareInvestigation(scanner.text, mode, analysis, id)
                   if (key) {
@@ -113,7 +121,7 @@ export function Scanner() {
               <div className={`scanner-outcomes ${mode === 'compare' ? 'comparison' : ''}`}>{selectedIds.map(id => {
                 const outcome = analysis.outcomes?.find(item => item.engine_id === id)
                 const live = analysis.progress?.find(item => item.engine_id === id)
-                return outcome ? <EngineOutcome key={id} outcome={outcome} engine={connection.engines.find(engine => engine.engine_id === id)} />
+                return outcome ? <EngineOutcome key={id} outcome={outcome} noticeShownFor={noticeShownFor} engine={connection.engines.find(engine => engine.engine_id === id)} />
                   : live ? <JobProgress key={id} progress={live} slowAfterMs={smishx?.models?.find(item => item.model_id === live.model)?.kind === 'local' ? slowAfterMs.local : slowAfterMs.api} /> : <div key={id} className="scanner-pending"><progress aria-label={resultsCopy[langForEngine(id)].progress.aria} {...langProps(langForEngine(id))} /><h3>{engineName(id)}</h3><p>{scannerCopy[langForEngine(id)].waitingEngine}</p></div>
               })}</div>
             </> : pending ? <div className="scanner-pending"><progress aria-label={resultsCopy[lang].progress.aria} /><h3>{t.pendingTitle}</h3><p>{t.pendingBody}</p><p>{t.pendingStop}</p></div>
@@ -124,6 +132,7 @@ export function Scanner() {
             {connection.status === 'connected' && !scanner.canRun && analysis.status === 'idle' && <Link className="scanner-research-link" to={mode === 'compare' ? '/research' : `/research/${mode === 'quick' ? 'viguard' : 'lab03'}`}>{t.researchLink}</Link>}
           </div>
           <p className="scanner-result-footnote">{mode === 'compare' ? t.footnote.compare : t.footnote.single}</p>
+          </div>
         </section>
       </div>} />
     <aside className="scanner-boundary" {...langProps(lang)}><p>{agentMode === 'live' ? t.boundary.live : t.boundary.plain} {t.boundary.tail}</p></aside>
