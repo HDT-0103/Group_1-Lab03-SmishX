@@ -1,0 +1,313 @@
+{
+  "schema_version": "1.0",
+  "analysis_id": "an_Part1a1Examp1e000000B",
+  "engine_id": "smishx-agent",
+  "engine_version": "1.0.0+1261e6a0b2c3",
+  "model": "gemini-3.5-flash",
+  "status": "partial",
+  "current_step": null,
+  "queue_position": null,
+  "poll_after_ms": 2000,
+  "created_at": "2026-12-09T10:00:00Z",
+  "updated_at": "2026-12-09T10:00:12Z",
+  "expires_at": "2026-12-09T11:00:12Z",
+  "latency_ms": 17050,
+  "decision": {
+    "label": "legitimate",
+    "is_malicious": false,
+    "taxonomy_version": "smishx-binary-v1",
+    "scores": null,
+    "brand_impersonated": null,
+    "urls": [
+      "https://example.com/track/123"
+    ]
+  },
+  "explanation": {
+    "message": "This looks safe.",
+    "brief_reason": "Domain matches the shop.",
+    "detailed_report": "SECRET-RATIONALE",
+    "evidence_ids": [
+      "ev_1",
+      "ev_2",
+      "ev_4",
+      "ev_5",
+      "ev_7"
+    ],
+    "method": "smishx-llm-agent"
+  },
+  "advice": {
+    "items": [
+      "No action needed."
+    ]
+  },
+  "evidence": [
+    {
+      "id": "ev_1",
+      "kind": "sms_extraction",
+      "source": "llm",
+      "status": "available",
+      "url": null,
+      "fed_to_model": true,
+      "summary": "1 URL(s); brands: Example Shop",
+      "data": {
+        "urls": [
+          "https://example.com/track/123"
+        ],
+        "brands": [
+          "Example Shop"
+        ],
+        "urls_added_by_backend": []
+      }
+    },
+    {
+      "id": "ev_2",
+      "kind": "redirect_chain",
+      "source": "requests.head",
+      "status": "available",
+      "url": "https://example.com/track/123",
+      "fed_to_model": true,
+      "summary": "0 redirect(s): example.com; final HTTP status 200",
+      "data": {
+        "hops": [
+          {
+            "host": "example.com",
+            "status": 200
+          }
+        ],
+        "final_url": "https://example.com/track/123"
+      }
+    },
+    {
+      "id": "ev_3",
+      "kind": "page_text",
+      "source": "jina-reader",
+      "status": "available",
+      "url": "https://example.com/track/123",
+      "fed_to_model": false,
+      "summary": "23 characters of page text retrieved via Jina Reader",
+      "data": {
+        "title": null,
+        "chars": 23
+      }
+    },
+    {
+      "id": "ev_4",
+      "kind": "page_summary",
+      "source": "llm",
+      "status": "available",
+      "url": "https://example.com/track/123",
+      "fed_to_model": true,
+      "summary": "Shop page.",
+      "data": {
+        "summary": "Shop page."
+      }
+    },
+    {
+      "id": "ev_5",
+      "kind": "domain_info",
+      "source": "python-whois",
+      "status": "available",
+      "url": "https://example.com/track/123",
+      "fed_to_model": true,
+      "summary": "WHOIS record retrieved; registrar: Example Registrar, created: 1995-08-14",
+      "data": {
+        "registrar": "Example Registrar",
+        "creation_date": "1995-08-14",
+        "expiration_date": null,
+        "age_days": 11440
+      }
+    },
+    {
+      "id": "ev_6",
+      "kind": "screenshot",
+      "source": "jina-reader",
+      "status": "available",
+      "url": "https://example.com/track/123",
+      "fed_to_model": false,
+      "summary": "page screenshot captured via Jina Reader (0 KB)",
+      "data": {
+        "captured": true
+      }
+    },
+    {
+      "id": "ev_7",
+      "kind": "screenshot_description",
+      "source": "llm-vision",
+      "status": "available",
+      "url": "https://example.com/track/123",
+      "fed_to_model": true,
+      "summary": "A shop page.",
+      "data": {
+        "description": "A shop page."
+      }
+    },
+    {
+      "id": "ev_8",
+      "kind": "brand_search",
+      "source": "google-custom-search",
+      "status": "unavailable",
+      "url": null,
+      "fed_to_model": false,
+      "summary": "skipped (no key): no Google API key/search engine ID; brand domains not looked up (deviation from paper)",
+      "data": null
+    }
+  ],
+  "execution_trace": [
+    {
+      "id": "st_1",
+      "name": "extract_urls_brands",
+      "source": "llm",
+      "status": "completed",
+      "url_index": null,
+      "summary": "1 URL(s), 1 brand(s) extracted",
+      "latency_ms": 820,
+      "evidence_ids": [
+        "ev_1"
+      ]
+    },
+    {
+      "id": "st_2",
+      "name": "redirect_chain",
+      "source": "requests.head",
+      "status": "completed",
+      "url_index": 0,
+      "summary": "0 redirect(s): example.com; final HTTP status 200",
+      "latency_ms": 410,
+      "evidence_ids": [
+        "ev_2"
+      ]
+    },
+    {
+      "id": "st_3",
+      "name": "page_text",
+      "source": "jina-reader",
+      "status": "completed",
+      "url_index": 0,
+      "summary": "23 characters of page text retrieved via Jina Reader",
+      "latency_ms": 1350,
+      "evidence_ids": [
+        "ev_3"
+      ]
+    },
+    {
+      "id": "st_4",
+      "name": "page_summary",
+      "source": "llm",
+      "status": "completed",
+      "url_index": 0,
+      "summary": "page summarized by the LLM",
+      "latency_ms": 1900,
+      "evidence_ids": [
+        "ev_4"
+      ]
+    },
+    {
+      "id": "st_5",
+      "name": "domain_info",
+      "source": "python-whois",
+      "status": "completed",
+      "url_index": 0,
+      "summary": "WHOIS record retrieved; registrar: Example Registrar, created: 1995-08-14",
+      "latency_ms": 640,
+      "evidence_ids": [
+        "ev_5"
+      ]
+    },
+    {
+      "id": "st_6",
+      "name": "screenshot_capture",
+      "source": "jina-reader",
+      "status": "completed",
+      "url_index": 0,
+      "summary": "page screenshot captured via Jina Reader (0 KB)",
+      "latency_ms": 4200,
+      "evidence_ids": [
+        "ev_6"
+      ]
+    },
+    {
+      "id": "st_7",
+      "name": "screenshot_description",
+      "source": "llm-vision",
+      "status": "completed",
+      "url_index": 0,
+      "summary": "screenshot described by the vision model",
+      "latency_ms": 2600,
+      "evidence_ids": [
+        "ev_7"
+      ]
+    },
+    {
+      "id": "st_8",
+      "name": "brand_search",
+      "source": "google-custom-search",
+      "status": "skipped",
+      "url_index": null,
+      "summary": "skipped (no key): no Google API key/search engine ID; brand domains not looked up (deviation from paper)",
+      "latency_ms": 380,
+      "evidence_ids": [
+        "ev_8"
+      ]
+    },
+    {
+      "id": "st_9",
+      "name": "final_decision",
+      "source": "llm",
+      "status": "completed",
+      "url_index": null,
+      "summary": "model returned a decision with explanation",
+      "latency_ms": 3100,
+      "evidence_ids": []
+    },
+    {
+      "id": "st_10",
+      "name": "user_explanation",
+      "source": "llm",
+      "status": "completed",
+      "url_index": null,
+      "summary": "user-friendly explanation generated",
+      "latency_ms": 1500,
+      "evidence_ids": []
+    }
+  ],
+  "warnings": [
+    "Brand search: skipped (no key): no Google API key/search engine ID; brand domains not looked up (deviation from paper)"
+  ],
+  "provenance": {
+    "source": "live",
+    "model": "gemini-3.5-flash",
+    "provider": "google-ai-studio",
+    "endpoint_host": "generativelanguage.googleapis.com",
+    "code_commit": "1261e6a0b2c3",
+    "run_at": "2026-12-09T10:00:12Z",
+    "comparable_to_paper": false,
+    "params": {
+      "model_id": "gemini-3.5-flash",
+      "provider": "google-ai-studio",
+      "screenshot_provider": "jina",
+      "url_fallback": true,
+      "max_urls": 3,
+      "max_redirects": 5,
+      "http_timeout_s": 2,
+      "llm_timeout_s": 60,
+      "whois_timeout_s": 1,
+      "screenshot_timeout_s": 90,
+      "analysis_deadline_s": 300.0,
+      "has_jina_key": false,
+      "has_google_key": false
+    },
+    "deviations": [
+      "LLM is 'gemini-3.5-flash' via generativelanguage.googleapis.com, not GPT-4o: results are NOT directly comparable with the paper.",
+      "Prompts, pipeline order and decision logic are those of main.py (branch Tri_Test_Models, unmodified); that branch retries LLM calls up to 3 times, the last one without JSON mode.",
+      "Redirect chain/URL expansion follow redirects manually (max 5 hops, 2s timeout per request) with SSRF validation of every hop; the paper code follows redirects without these limits.",
+      "Screenshots are rendered by Jina Reader (X-Return-Format: screenshot) instead of a local Puppeteer browser; images are downscaled by main._fit_image before the vision call.",
+      "Per-tool timeouts, max 3 URLs per SMS, SMS limited to 1000 characters, overall deadline 300.0s.",
+      "No Jina API key: Jina Reader called anonymously (lower rate limit).",
+      "Brand search skipped (no Google key): the final prompt receives an empty result list for the brand-domain search, unlike the paper.",
+      "The pipeline outputs no confidence score; confidence is null."
+    ],
+    "llm_calls": 5,
+    "llm_errors": []
+  },
+  "error": null
+}

@@ -10,3 +10,8 @@ experiments
 recorded_runs
 output
 analysis_output
+.venv
+**/__pycache__
+**/.pytest_cache
+deploy/.env
+tests

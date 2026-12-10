@@ -22,12 +22,19 @@ class DeadlineExceeded(PublicError):
     pass
 
 
+class Cancelled(DeadlineExceeded):
+    """The job was cancelled by its client; remaining steps are skipped like after a deadline."""
+
+
 class StepHandle:
     def __init__(self, name: str, source: str, kind: Optional[str]):
         self.name, self.source, self.kind = name, source, kind
         self.status = "ok"
         self.summary = ""
         self.evidence_text: Optional[str] = None   # defaults to the step summary
+        self.url: Optional[str] = None
+        self.url_index: Optional[int] = None
+        self.data: Optional[dict] = None
         self.t0 = time.perf_counter()
         self.child_s = 0.0
 
@@ -42,7 +49,7 @@ class StepHandle:
 
 
 class Recorder:
-    def __init__(self, deadline_s: Optional[float] = None):
+    def __init__(self, deadline_s: Optional[float] = None, cancel_event: Optional[threading.Event] = None):
         self._steps: List[ExecutionStep] = []
         self._evidence: List[EvidenceItem] = []
         self._stack: List[StepHandle] = []
@@ -50,8 +57,21 @@ class Recorder:
         self._lock = threading.Lock()
         self.t0 = time.perf_counter()
         self.deadline = self.t0 + deadline_s if deadline_s else None
+        self.cancel_event = cancel_event
+
+    @property
+    def deadline_hit(self) -> bool:
+        return bool(self.deadline and time.perf_counter() > self.deadline)
+
+    @property
+    def current_step(self) -> Optional[str]:
+        """Name of the innermost step that is running now (read by the job API while polling)."""
+        stack = list(self._stack)
+        return stack[-1].name if stack else None
 
     def check_deadline(self):
+        if self.cancel_event is not None and self.cancel_event.is_set():
+            raise Cancelled("analysis cancelled")
         if self.deadline and time.perf_counter() > self.deadline:
             raise DeadlineExceeded("analysis deadline exceeded")
 
@@ -84,21 +104,24 @@ class Recorder:
             with self._lock:
                 if h.kind:
                     ev = EvidenceItem(id=f"ev{len(self._evidence) + 1}", kind=h.kind, source=h.source,
-                                      status=h.status, summary=short(h.evidence_text or h.summary or h.status))
+                                      status=h.status, summary=short(h.evidence_text or h.summary or h.status),
+                                      url=h.url, data=h.data if h.status == "ok" else None)
                     self._evidence.append(ev)
                     ids.append(ev.id)
                 self._slots[slot] = ExecutionStep(
                     name=h.name, source=h.source, status=h.status,
                     summary=h.summary or ("done" if h.status == "ok" else h.status),
-                    latency_ms=own_ms, evidence_ids=ids)
+                    latency_ms=own_ms, evidence_ids=ids, url_index=h.url_index)
 
     @property
     def steps(self) -> List[ExecutionStep]:
-        return [s for s in self._slots if s is not None]
+        with self._lock:
+            return [s for s in self._slots if s is not None]
 
     @property
     def evidence(self) -> List[EvidenceItem]:
-        return list(self._evidence)
+        with self._lock:
+            return list(self._evidence)
 
     def total_ms(self) -> int:
         return int((time.perf_counter() - self.t0) * 1000)

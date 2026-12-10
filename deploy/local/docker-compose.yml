@@ -1,0 +1,59 @@
+# SmishX backend on your own computer, reachable by the web app through a tunnel.
+# Use deploy/local/smishx.sh rather than calling this file directly.
+#
+# Ollama runs natively on the host (the macOS app), not in Docker, so local models get all the
+# CPU and RAM; the backend reaches it at host.docker.internal.
+name: smishx-local
+
+services:
+  backend:
+    build:
+      context: ../..
+      dockerfile: deploy/Dockerfile
+      args:
+        GIT_COMMIT: ${GIT_COMMIT:-unknown}
+    image: smishx-backend:latest
+    env_file: ../../worker/.env
+    environment:
+      OLLAMA_BASE_URL: http://host.docker.internal:11434/v1
+      LOCAL_MODELS_HOSTED: ${LOCAL_MODELS_HOSTED:-qwen3.5-4b}
+      SCREENSHOT_PROVIDER: jina
+      WORKER_RECORD: "0"
+      WORKER_LEGACY_API: "0"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "127.0.0.1:8099:8099"
+    read_only: true
+    tmpfs:
+      - /tmp:size=128m,mode=1777
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 256
+    mem_limit: 1g
+    restart: unless-stopped
+
+  # Cloudflare quick tunnel: no account, but the URL changes every time it starts.
+  tunnel-quick:
+    image: cloudflare/cloudflared:latest
+    profiles: [quick]
+    command: ["tunnel", "--no-autoupdate", "--url", "http://backend:8099"]
+    depends_on: [backend]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
+  # ngrok with your free static domain: the URL stays the same, so Sơn sets it once.
+  tunnel-ngrok:
+    image: ngrok/ngrok:latest
+    profiles: [ngrok]
+    command: ["http", "--url=${NGROK_DOMAIN:-unset}", "backend:8099", "--log=stdout"]
+    environment:
+      NGROK_AUTHTOKEN: ${NGROK_AUTHTOKEN:-}
+    depends_on: [backend]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped

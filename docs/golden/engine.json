@@ -1,0 +1,29 @@
+{
+  "schema_version": "1.0",
+  "engine_id": "smishx-agent",
+  "name": "SmishX (LLM agent)",
+  "version": "1.0.0+1261e6a0b2c3",
+  "taxonomy_version": "smishx-binary-v1",
+  "labels": [
+    "phishing_or_spam",
+    "legitimate"
+  ],
+  "capabilities": [
+    "url_analysis",
+    "domain_info",
+    "page_text",
+    "screenshot_analysis",
+    "brand_search",
+    "user_explanation"
+  ],
+  "max_text_codepoints": 1000,
+  "ready": true,
+  "mode": "live",
+  "reason": null,
+  "default_model": "gemini-3.5-flash",
+  "limits": {
+    "daily_jobs_limit": 300,
+    "daily_jobs_remaining": 300,
+    "resets_at": "2026-12-10T00:00:00Z"
+  }
+}

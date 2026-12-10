@@ -1,4 +1,8 @@
-"""FastAPI worker. POST /analyze {text} -> AnalysisResult; GET /health.
+"""FastAPI worker.
+
+API v1 (async jobs, docs/api-contract.md): /v1/health, /v1/engine, /v1/models, /v1/analyses[/{id}].
+Legacy synchronous API: POST /analyze {text} -> AnalysisResult and GET /health. /analyze is only
+mounted in record mode (--record, used by record_cases.py) or with WORKER_LEGACY_API=1.
 
 Run:  python -m worker.server [--record] [--host 0.0.0.0 --port 8099]
 Security: bearer token (WORKER_TOKEN, required), 1 concurrent analysis, rate limit,
@@ -13,12 +17,16 @@ import os
 import threading
 import time
 from collections import OrderedDict, deque
+from contextlib import asynccontextmanager
 from typing import Callable, Deque, Dict, Optional
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.responses import JSONResponse
 
 from . import netguard
+from .api_v1 import MAX_BODY_BYTES, error_response, install_v1, limits_from_env
+from .jobs import JobError, JobManager
+from .registry import RegistryError, load_registry
 from .runner import run_analysis
 from .schema import AnalysisResult, AnalyzeRequest, ApproveRequest
 from .settings import Settings, load_settings
@@ -43,12 +51,36 @@ class RateLimiter:
         return True
 
 
-def create_app(cfg: Optional[Settings] = None, analyze_fn=run_analysis, record_dir: str = RECORD_DIR) -> FastAPI:
+def create_app(cfg: Optional[Settings] = None, analyze_fn=run_analysis, record_dir: str = RECORD_DIR,
+               job_manager: Optional[JobManager] = None, legacy: Optional[bool] = None) -> FastAPI:
     cfg = cfg or load_settings()
     if not cfg.worker_token:
         raise RuntimeError("WORKER_TOKEN must be set (the worker refuses to run unauthenticated).")
     netguard.install_connect_guard()
-    app = FastAPI(title="SmishX live worker", docs_url=None, redoc_url=None, openapi_url=None)
+    mgr, not_ready = job_manager, None
+    if mgr is None:
+        try:
+            mgr = JobManager(cfg, load_registry(), limits_from_env())
+        except (RegistryError, ValueError) as e:
+            not_ready = str(e)[:200]
+            log.error("engine not ready: %s", not_ready)
+
+    @asynccontextmanager
+    async def lifespan(_app):
+        yield
+        if mgr is not None:
+            mgr.stop()
+
+    app = FastAPI(title="SmishX live worker", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
+    app.state.jobs = mgr
+    install_v1(app, cfg.worker_token, mgr, not_ready)
+
+    @app.get("/")
+    def root():
+        # What a visitor of the Hugging Face Space page sees; no details without the token.
+        return {"service": "smishx-backend", "api": "/v1", "health": "/v1/health"}
+    if legacy is None:
+        legacy = cfg.record_mode or os.getenv("WORKER_LEGACY_API") == "1"
     busy = threading.Lock()
     limiter = RateLimiter(cfg.rate_limit_per_min)
     pending: "OrderedDict[str, dict]" = OrderedDict()  # only filled when record mode is on
@@ -60,7 +92,13 @@ def create_app(cfg: Optional[Settings] = None, analyze_fn=run_analysis, record_d
 
     @app.middleware("http")
     async def limit_body(request: Request, call_next):
-        if int(request.headers.get("content-length") or 0) > 8192:
+        try:
+            size = int(request.headers.get("content-length") or 0)
+        except ValueError:
+            size = MAX_BODY_BYTES + 1
+        if size > MAX_BODY_BYTES:
+            if request.url.path.startswith("/v1"):
+                return error_response(request, JobError(413, "PAYLOAD_TOO_LARGE", "Request body too large"))
             return JSONResponse({"detail": "request too large"}, status_code=413)
         return await call_next(request)
 
@@ -75,6 +113,9 @@ def create_app(cfg: Optional[Settings] = None, analyze_fn=run_analysis, record_d
                     "has_jina_key": bool(cfg.jina_api_key), "has_google_key": cfg.has_google,
                     "busy": busy.locked()})
         return out
+
+    if not legacy:
+        return app
 
     @app.post("/analyze", dependencies=[Depends(authed)])
     async def analyze(req: AnalyzeRequest):

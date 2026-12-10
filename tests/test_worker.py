@@ -32,7 +32,7 @@ def make_cfg(**kw) -> Settings:
     base = dict(llm_base_url="https://llm.test/v1", llm_model="test-vision-model", llm_api_key="k",
                 jina_api_key="", google_api_key="", google_cx="", worker_token=TOKEN,
                 whois_timeout_s=1, http_timeout_s=2, analysis_deadline_s=30, code_commit="testcommit",
-                crawler_script="crawler_safe.js")
+                crawler_script="crawler_safe.js", screenshot_provider="puppeteer")
     base.update(kw)
     return Settings(**base)
 
@@ -357,6 +357,7 @@ def fake_analyze(sms, cfg):
 
 
 def client(cfg=None, fn=fake_analyze, **kw):
+    kw.setdefault("legacy", True)
     return TestClient(create_app(cfg or make_cfg(), analyze_fn=fn, **kw))
 
 
@@ -472,15 +473,37 @@ def test_record_endpoint_absent_by_default(tmp_path):
 
 
 def test_no_hardcoded_secrets():
-    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    """Files that git would commit (or the Docker image would copy) must not contain keys.
+    Git-ignored files such as worker/.env are local secrets by design and are skipped. On failure
+    only the file name is reported, never the matching text."""
     import re
-    pat = re.compile(r"(sk-[A-Za-z0-9]{16,}|AIza[0-9A-Za-z_\-]{20,}|jina_[0-9a-f]{20,}|gsk_[A-Za-z0-9]{20,})")
-    for d, _, files in os.walk(os.path.join(root, "worker")):
-        if "node_modules" in d:
+    import subprocess
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    pat = re.compile(r"(sk-[A-Za-z0-9]{16,}|sk-or-v1-[0-9a-f]{20,}|AIza[0-9A-Za-z_\-]{35}|jina_[0-9a-f]{20,}"
+                     r"|gsk_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|ghp_[A-Za-z0-9]{20,})")
+    paths = []
+    for top in ("worker", "deploy", "docs", "tests"):
+        for d, _, files in os.walk(os.path.join(root, top)):
+            if "node_modules" in d or "__pycache__" in d:
+                continue
+            paths += [os.path.join(d, f) for f in files
+                      if f.endswith((".py", ".js", ".env", ".md", ".yml", ".yaml", ".json", ".sh", ".example"))
+                      or f.startswith((".env", "env.")) or f == "Dockerfile"]
+    ignored = set()
+    try:
+        out = subprocess.run(["git", "check-ignore", "--stdin"], cwd=root, input="\n".join(paths),
+                             capture_output=True, text=True, timeout=20).stdout
+        ignored = set(out.split("\n"))
+    except (OSError, subprocess.SubprocessError):
+        pass
+    leaked = []
+    for path in paths:
+        if path in ignored or path.endswith("package-lock.json"):
             continue
-        for f in files:
-            if f.endswith((".py", ".js", ".env", ".md", ".yml", ".json")) and f != "package-lock.json":
-                assert not pat.search(open(os.path.join(d, f), encoding="utf-8").read()), f
+        with open(path, encoding="utf-8", errors="ignore") as fh:
+            if pat.search(fh.read()):
+                leaked.append(os.path.relpath(path, root))
+    assert leaked == [], f"possible API keys in: {leaked}"
 
 
 def test_dead_host_is_not_labelled_ssrf(monkeypatch):
@@ -503,3 +526,71 @@ def test_llm_provider_errors_are_visible_and_calls_counted(world):
 def test_llm_calls_counted_on_happy_path(world):
     res, _ = run_analysis(SMS_OK, make_cfg())
     assert res.metadata.llm_calls == 5 and res.metadata.llm_errors == []
+
+
+@pytest.mark.parametrize("urls,brands,n_urls,n_brands", [
+    (["non"], ["non"], 0, 0),                          # Qwen3.5 4B: "no value" inside a list
+    (["None", " "], [], 0, 0),
+    (["https://example.org/pay-fee", "non"], ["Example Post", "N/A"], 1, 1),
+])
+def test_placeholder_items_are_not_urls(world, urls, brands, n_urls, n_brands):
+    world["llm"] = FakeLLM(extraction={"is_URL": True, "URLs": urls, "is_brand": True, "brands": brands})
+    res, _ = run_analysis(SMS_OK, make_cfg(url_fallback=False))   # isolate placeholder handling
+    ext = next(s for s in res.steps if s.name == "extract_urls_brands")
+    assert ext.summary.startswith(f"{n_urls} URL(s), {n_brands} brand(s)")
+    url_steps = [s for s in res.steps if s.name == "redirect_chain"]
+    assert len(url_steps) == n_urls                    # "non" never reaches the URL tools
+
+
+# ---------------------------------------------------------------- link fallback (not in the paper)
+from worker.detector import urls_in_text
+
+
+@pytest.mark.parametrize("text,expected", [
+    ("Pay now: https://example.org/pay-fee.", ["https://example.org/pay-fee"]),
+    ("see www.example.com/a, and http://example.net!", ["www.example.com/a", "http://example.net"]),
+    ("(https://example.org/x) and HTTPS://EXAMPLE.ORG/x/", ["https://example.org/x"]),
+    ("no link here, just example dot com", []),
+    ("<a href='https://example.org/p'>tap</a>", ["https://example.org/p"]),
+])
+def test_urls_in_text(text, expected):
+    assert urls_in_text(text) == expected
+
+
+SMS_LINK = "Example Post: unpaid $1.99 fee. Pay now to avoid return: https://example.org/pay-fee"
+
+
+def test_missed_link_is_added_and_marked(world):
+    world["llm"] = FakeLLM(extraction={"is_URL": False, "URLs": "non", "is_brand": False, "brands": "non"})
+    res, _ = run_analysis(SMS_LINK, make_cfg())
+    ext = next(s for s in res.steps if s.name == "extract_urls_brands")
+    assert ext.summary.startswith("1 URL(s)") and "taken from the SMS text" in ext.summary
+    assert [s.name for s in res.steps if s.name == "redirect_chain"] == ["redirect_chain"]
+    assert any("Backend fallback" in d for d in res.metadata.deviations)
+    ev = next(e for e in res.evidence if e.kind == "sms_extraction")
+    assert ev.data["urls_added_by_backend"] == ["https://example.org/pay-fee"]
+    assert res.metadata.params["url_fallback"] is True
+
+
+def test_fallback_does_not_duplicate_or_exceed_cap(world):
+    world["llm"] = FakeLLM(extraction={"is_URL": True, "URLs": ["example.org/pay-fee"], "is_brand": False,
+                                       "brands": "non"})
+    res, _ = run_analysis(SMS_LINK, make_cfg())
+    assert not any("Backend fallback" in d for d in res.metadata.deviations)
+    many = "a https://a.example/1 b https://b.example/2 c https://c.example/3 d https://d.example/4"
+    world["llm"] = FakeLLM(extraction={"is_URL": False, "URLs": "non", "is_brand": False, "brands": "non"})
+    res, _ = run_analysis(many, make_cfg(max_urls=3))
+    assert len([s for s in res.steps if s.name == "redirect_chain"]) == 3
+
+
+def test_fallback_can_be_turned_off(world):
+    world["llm"] = FakeLLM(extraction={"is_URL": False, "URLs": "non", "is_brand": False, "brands": "non"})
+    res, _ = run_analysis(SMS_LINK, make_cfg(url_fallback=False))
+    assert not [s for s in res.steps if s.name == "redirect_chain"]
+    assert not any("Backend fallback" in d for d in res.metadata.deviations)
+
+
+def test_no_link_no_fallback(world):
+    world["llm"] = FakeLLM(extraction={"is_URL": False, "URLs": "non", "is_brand": False, "brands": "non"})
+    res, _ = run_analysis("Hi, are we still on for dinner at 7 tonight?", make_cfg())
+    assert not [s for s in res.steps if s.name == "redirect_chain"]

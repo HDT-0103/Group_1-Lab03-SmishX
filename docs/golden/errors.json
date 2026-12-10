@@ -1,0 +1,125 @@
+{
+  "note": "Examples only. Every non-2xx response has this body; HTTP status in 'http'.",
+  "examples": [
+    {
+      "http": 401,
+      "body": {
+        "schema_version": "1.0",
+        "error": {
+          "code": "UNAUTHORIZED",
+          "message": "Missing or invalid token",
+          "retry_after_s": null,
+          "reason": null
+        }
+      }
+    },
+    {
+      "http": 404,
+      "body": {
+        "schema_version": "1.0",
+        "error": {
+          "code": "NOT_FOUND",
+          "message": "Analysis not found or expired",
+          "retry_after_s": null,
+          "reason": null
+        }
+      }
+    },
+    {
+      "http": 409,
+      "body": {
+        "schema_version": "1.0",
+        "error": {
+          "code": "MODEL_NOT_READY",
+          "message": "Model is not available",
+          "retry_after_s": 3600,
+          "reason": "Daily free quota of this model is used up."
+        }
+      }
+    },
+    {
+      "http": 413,
+      "body": {
+        "schema_version": "1.0",
+        "error": {
+          "code": "PAYLOAD_TOO_LARGE",
+          "message": "Request body too large",
+          "retry_after_s": null,
+          "reason": null
+        }
+      }
+    },
+    {
+      "http": 422,
+      "body": {
+        "schema_version": "1.0",
+        "error": {
+          "code": "INVALID_INPUT",
+          "message": "text must be 1..1000 characters",
+          "retry_after_s": null,
+          "reason": null
+        }
+      }
+    },
+    {
+      "http": 422,
+      "body": {
+        "schema_version": "1.0",
+        "error": {
+          "code": "UNKNOWN_MODEL",
+          "message": "Unknown model",
+          "retry_after_s": null,
+          "reason": null
+        }
+      }
+    },
+    {
+      "http": 429,
+      "body": {
+        "schema_version": "1.0",
+        "error": {
+          "code": "RATE_LIMITED",
+          "message": "Too many analyses from this client",
+          "retry_after_s": 412,
+          "reason": null
+        }
+      }
+    },
+    {
+      "http": 429,
+      "body": {
+        "schema_version": "1.0",
+        "error": {
+          "code": "DAILY_LIMIT_REACHED",
+          "message": "Daily analysis limit reached",
+          "retry_after_s": 50400,
+          "reason": "The free daily quota of the service is used up. It resets at 00:00 UTC."
+        }
+      }
+    },
+    {
+      "http": 503,
+      "body": {
+        "schema_version": "1.0",
+        "error": {
+          "code": "QUEUE_FULL",
+          "message": "Too many analyses waiting",
+          "retry_after_s": 30,
+          "reason": null
+        }
+      }
+    },
+    {
+      "http": 503,
+      "body": {
+        "schema_version": "1.0",
+        "error": {
+          "code": "ENGINE_NOT_READY",
+          "message": "Engine is not ready",
+          "retry_after_s": 60,
+          "reason": null
+        }
+      }
+    }
+  ]
+}

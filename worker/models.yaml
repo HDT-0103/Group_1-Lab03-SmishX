@@ -1,0 +1,170 @@
+# SmishX model registry. One entry per model the web app can offer.
+# Adding a model = one entry here + its API key in worker/.env (never in this file).
+#
+# Fields
+#   id            stable id used by the API (`model` in POST /v1/analyses)
+#   display_name  label shown to users
+#   provider      free text: ollama | google-ai-studio | openrouter | groq | github-models | cloudflare | openai
+#   kind          local (runs on our VM through Ollama) | api (hosted, needs a key)
+#   base_url      OpenAI-compatible endpoint. base_url_env, if set and present in the environment, overrides it.
+#   model         model name sent to the endpoint
+#   api_key_env   name of the env var holding the key (null for local models)
+#   vision        true if it accepts image input; false -> screenshot steps are skipped (deviation)
+#   json_mode     false -> response_format is never sent (the original code already retries without it)
+#   deadline_s    per-analysis deadline; local CPU models need longer
+#   extra_body    extra request fields sent on EVERY call (e.g. to turn off "thinking"); verified on the VM
+#   enabled       false hides the model from /v1/models
+#   benchmark     only numbers the team measured; null otherwise
+#   data_notice   shown to users (privacy terms of the provider)
+#
+# Quotas of free tiers change often: check the provider's own page when configuring.
+# requests_per_day (optional): LLM requests per UTC day of the free tier. The backend counts the
+# requests it sends and marks the model "rate_limited" until 00:00 UTC once the count is reached.
+# One analysis uses about 3-7 requests. Leave null when unknown: the model is then only paused
+# after the provider itself answers HTTP 429.
+
+default_model: gemini-3.5-flash
+
+models:
+  # ---------------------------------------------------------------- local (Ollama on the Oracle VM)
+  # Both Qwen models are pulled in advance; OLLAMA_MAX_LOADED_MODELS=1 keeps one in RAM at a time.
+  - id: qwen3.5-4b
+    display_name: Qwen3.5 4B (local)
+    provider: ollama
+    kind: local
+    base_url: http://ollama:11434/v1
+    base_url_env: OLLAMA_BASE_URL
+    model: qwen3.5:4b
+    api_key_env: null
+    vision: true
+    json_mode: false   # 2026-12-10: with JSON mode it missed the link in a synthetic SMS; without, found it
+    call_timeout_s: 600   # one LLM call; the final-decision prompt is long on a CPU (2026-12-10: >120 s on a laptop)
+    deadline_s: 900
+    extra_body:
+      # Measured 2026-12-10 (Ollama 0.40, Mac CPU): with thinking on, the extraction step alone took
+      # 523 s and spent its whole context on reasoning (empty answer). "think: false" is ignored on
+      # /v1; reasoning_effort "none" disables it: 8.7 s and a correct answer.
+      reasoning_effort: none
+    enabled: true
+    benchmark: null
+    data_notice: null
+
+  - id: qwen3-vl-8b
+    display_name: Qwen3-VL 8B (local)
+    provider: ollama
+    kind: local
+    base_url: http://ollama:11434/v1
+    base_url_env: OLLAMA_BASE_URL
+    model: qwen3-vl:8b-instruct
+    api_key_env: null
+    vision: true
+    json_mode: true
+    call_timeout_s: 900   # one LLM call; the final-decision prompt is long on a CPU (2026-12-10: >120 s on a laptop)
+    deadline_s: 1200
+    extra_body: {}
+    enabled: true
+    benchmark:
+      dataset: "SmishX dataset (1,200 SMS, data/dataset.csv)"
+      n: 1200
+      positive_class: phishing_or_spam
+      accuracy: 0.9075
+      precision: 0.8938
+      recall: 0.9170
+      f1: 0.9052
+      measured_with: "Ollama qwen3-vl:8b-instruct, ctx 8192, Kaggle 2xT4, evidence collected 2026-11-27"
+      same_setup_as_served: true
+      source: experiments/benchmark_summary.json
+    data_notice: null
+
+  - id: gemma3-12b
+    display_name: Gemma 3 12B (local)
+    provider: ollama
+    kind: local
+    base_url: http://ollama:11434/v1
+    base_url_env: OLLAMA_BASE_URL
+    model: gemma3:12b
+    api_key_env: null
+    vision: true
+    json_mode: true
+    call_timeout_s: 900   # one LLM call; the final-decision prompt is long on a CPU (2026-12-10: >120 s on a laptop)
+    deadline_s: 1500
+    extra_body: {}
+    enabled: true
+    # Served exactly as benchmarked (Ollama gemma3:12b, ctx 8192). OpenRouter dropped the free
+    # google/gemma-3-12b-it:free (checked 2026-12-09), so the API route was removed.
+    benchmark:
+      dataset: "SmishX dataset (1,200 SMS, data/dataset.csv)"
+      n: 1200
+      positive_class: phishing_or_spam
+      accuracy: 0.8375
+      precision: 0.7550
+      recall: 0.9810
+      f1: 0.8533
+      measured_with: "Ollama gemma3:12b, ctx 8192, Kaggle 2xT4, evidence collected 2026-11-27"
+      same_setup_as_served: true
+      source: experiments/benchmark_summary.json
+    data_notice: "High false-positive rate in our tests (184 of 622 legitimate SMS flagged)."
+
+  # ---------------------------------------------------------------- hosted APIs
+  - id: gemini-3.5-flash
+    display_name: Gemini 3.5 Flash
+    provider: google-ai-studio
+    kind: api
+    base_url: https://generativelanguage.googleapis.com/v1beta/openai/
+    model: gemini-3.5-flash
+    api_key_env: GEMINI_API_KEY
+    vision: true
+    json_mode: true
+    deadline_s: 300
+    extra_body: {}
+    enabled: true
+    benchmark: null
+    data_notice: "Free tier: Google may use inputs to improve its products."
+
+  - id: gemini-3.5-flash-lite
+    display_name: Gemini 3.5 Flash-Lite
+    provider: google-ai-studio
+    kind: api
+    base_url: https://generativelanguage.googleapis.com/v1beta/openai/
+    model: gemini-3.5-flash-lite
+    api_key_env: GEMINI_API_KEY
+    vision: true
+    json_mode: true
+    deadline_s: 300
+    extra_body: {}
+    enabled: true
+    benchmark: null
+    data_notice: "Free tier: Google may use inputs to improve its products."
+
+  - id: groq-gpt-oss-20b
+    display_name: GPT-OSS 20B (Groq)
+    provider: groq
+    kind: api
+    base_url: https://api.groq.com/openai/v1
+    model: openai/gpt-oss-20b
+    api_key_env: GROQ_API_KEY
+    vision: false
+    json_mode: false   # tested 2026-12-09: with JSON mode Groq gpt-oss-20b answered "no URL" for SMS that contain a link
+    deadline_s: 300
+    extra_body:
+      # Groq's default reasoning for gpt-oss-20b missed the link in the extraction step in 4 of 6
+      # tries (2026-12-09); with "medium" it found it in 5 of 6 (the 6th was retried as non-JSON).
+      reasoning_effort: medium
+    enabled: true
+    benchmark: null
+    data_notice: null
+
+  - id: github-gpt-4o
+    display_name: GPT-4o (GitHub Models)
+    provider: github-models
+    kind: api
+    base_url: https://models.github.ai/inference
+    model: openai/gpt-4o
+    api_key_env: GITHUB_MODELS_TOKEN
+    vision: true
+    json_mode: true
+    deadline_s: 300
+    extra_body: {}
+    enabled: false          # turn on after checking GitHub's terms for public use
+    benchmark: null
+    data_notice: null

@@ -1,8 +1,8 @@
 """All configuration comes from environment variables (see config.example.env). No secrets in code."""
 import os
 import subprocess
-from dataclasses import dataclass
-from typing import Optional
+from dataclasses import dataclass, field, replace
+from typing import Any, Dict, Optional, Tuple
 from urllib.parse import urlsplit
 
 
@@ -12,6 +12,13 @@ def _f(name: str, default: float) -> float:
 
 def _i(name: str, default: int) -> int:
     return int(os.getenv(name) or default)
+
+
+def _provider(v: str) -> str:
+    v = v.strip().lower()
+    if v not in ("jina", "puppeteer"):
+        raise ValueError("SCREENSHOT_PROVIDER must be 'jina' or 'puppeteer'")
+    return v
 
 
 def _real(v: Optional[str]) -> str:
@@ -31,6 +38,9 @@ class Settings:
     # limits
     max_sms_chars: int = 1000
     max_urls: int = 3
+    # Backend fallback (not in the paper): add http(s)/www links that appear verbatim in the SMS
+    # when the model's extraction missed them. URL_FALLBACK=0 turns it off (paper-faithful runs).
+    url_fallback: bool = True
     max_redirects: int = 5
     http_timeout_s: float = 10
     whois_timeout_s: float = 15
@@ -42,6 +52,17 @@ class Settings:
     record_mode: bool = False
     crawler_script: str = ""
     code_commit: str = "unknown"
+    # model (filled from the registry by settings_for_model; defaults keep the old single-model mode)
+    model_id: str = ""
+    provider: str = ""
+    llm_vision: bool = True
+    llm_json_mode: bool = True
+    llm_extra_body: Dict[str, Any] = field(default_factory=dict)
+    # screenshots: "jina" (default for the public service) or "puppeteer" (paper-style benchmark runs)
+    screenshot_provider: str = "jina"
+    jina_screenshot_timeout_s: float = 45
+    # hosts the Jina screenshot image may be downloaded from (suffix match)
+    jina_image_hosts: Tuple[str, ...] = ("jina.ai", "storage.googleapis.com")
 
     @property
     def endpoint_host(self) -> str:
@@ -67,6 +88,15 @@ def _commit() -> str:
         return "unknown"
 
 
+def settings_for_model(cfg: Settings, spec, env=os.environ) -> Settings:
+    """Copy of cfg pointed at one registry model (see worker/registry.py)."""
+    return replace(cfg, llm_base_url=spec.resolved_base_url(env), llm_model=spec.model,
+                   llm_api_key=spec.api_key(env), model_id=spec.id, provider=spec.provider,
+                   llm_vision=spec.vision, llm_json_mode=spec.json_mode,
+                   llm_extra_body=dict(spec.extra_body), analysis_deadline_s=float(spec.deadline_s),
+                   llm_timeout_s=float(spec.call_timeout_s) if spec.call_timeout_s else cfg.llm_timeout_s)
+
+
 def load_settings() -> Settings:
     here = os.path.dirname(os.path.abspath(__file__))
     return Settings(
@@ -76,8 +106,9 @@ def load_settings() -> Settings:
         jina_api_key=_real(os.getenv("JINA_API_KEY")),
         google_api_key=_real(os.getenv("GOOGLE_CLOUD_API_KEY")),
         google_cx=_real(os.getenv("GOOGLE_SEARCH_ENGINE_ID")),
-        worker_token=os.getenv("WORKER_TOKEN") or "",
+        worker_token=os.getenv("WORKER_TOKEN") or os.getenv("SMISHX_BACKEND_TOKEN") or "",
         max_urls=_i("MAX_URLS", 3),
+        url_fallback=os.getenv("URL_FALLBACK", "1") != "0",
         max_redirects=_i("MAX_REDIRECTS", 5),
         http_timeout_s=_f("HTTP_TIMEOUT_S", 10),
         whois_timeout_s=_f("WHOIS_TIMEOUT_S", 15),
@@ -86,6 +117,11 @@ def load_settings() -> Settings:
         analysis_deadline_s=_f("ANALYSIS_DEADLINE_S", 300),
         rate_limit_per_min=_i("RATE_LIMIT_PER_MIN", 6),
         record_mode=os.getenv("WORKER_RECORD") == "1",
+        screenshot_provider=_provider(os.getenv("SCREENSHOT_PROVIDER") or "jina"),
+        jina_screenshot_timeout_s=_f("JINA_SCREENSHOT_TIMEOUT_S", 45),
+        jina_image_hosts=tuple(h.strip().lower() for h in
+                               (os.getenv("JINA_IMAGE_HOSTS") or "jina.ai,storage.googleapis.com").split(",")
+                               if h.strip()),
         crawler_script=os.getenv("CRAWLER_SAFE_SCRIPT") or os.path.join(here, "crawler_safe.js"),
         code_commit=_commit(),
     )

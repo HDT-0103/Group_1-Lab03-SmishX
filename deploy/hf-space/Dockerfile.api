@@ -1,0 +1,23 @@
+# Hugging Face Space (Docker SDK, free CPU): SmishX backend with the hosted (API) models only.
+# The local models (Qwen, Gemma) are listed as "not hosted on this server" with their benchmark.
+# Assembled into a Space repository by deploy/hf-space/make_space.sh; do not build it from the repo root.
+FROM python:3.12-slim-trixie
+
+ENV SCREENSHOT_PROVIDER=jina \
+    LOCAL_MODELS_HOSTED=none \
+    PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
+
+# Spaces run the container as uid 1000.
+RUN useradd -m -u 1000 user
+WORKDIR /home/user/app
+COPY --chown=user requirements.txt ./requirements.txt
+COPY --chown=user worker/requirements.txt ./worker/requirements.txt
+RUN grep -v -i '^pytest' worker/requirements.txt > worker/req-image.txt \
+    && pip install -r worker/req-image.txt && rm worker/req-image.txt
+COPY --chown=user main.py config.py COMMIT ./
+COPY --chown=user worker ./worker
+COPY --chown=user start.sh ./start.sh
+
+USER user
+EXPOSE 7860
+CMD ["sh", "start.sh"]

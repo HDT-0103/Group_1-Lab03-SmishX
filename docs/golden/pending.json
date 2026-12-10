@@ -1,0 +1,23 @@
+{
+  "schema_version": "1.0",
+  "analysis_id": "an_Pend1ngExamp1e00000E",
+  "engine_id": "smishx-agent",
+  "engine_version": "1.0.0+1261e6a0b2c3",
+  "model": "gemini-3.5-flash",
+  "status": "pending",
+  "current_step": null,
+  "queue_position": 2,
+  "poll_after_ms": 2000,
+  "created_at": "2026-12-09T10:00:00Z",
+  "updated_at": "2026-12-09T10:00:00Z",
+  "expires_at": "2026-12-09T11:00:00Z",
+  "latency_ms": null,
+  "decision": null,
+  "explanation": null,
+  "advice": null,
+  "evidence": [],
+  "execution_trace": [],
+  "warnings": [],
+  "provenance": null,
+  "error": null
+}

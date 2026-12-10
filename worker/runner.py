@@ -26,9 +26,19 @@ def deviations(cfg: Settings, rec_steps, det: Optional[WorkerDetector]) -> list:
     d.append("Redirect chain/URL expansion follow redirects manually (max %d hops, %ss timeout per request) "
              "with SSRF validation of every hop; the paper code follows redirects without these limits."
              % (cfg.max_redirects, cfg.http_timeout_s))
-    d.append("Screenshots use worker/crawler_safe.js (same crawlee launchPuppeteer) with request "
-             "interception, download denial and a page-height cap, instead of crawler.js; images are "
-             "downscaled by main._fit_image before the vision call.")
+    if not cfg.llm_vision:
+        d.append("The selected model has no image input: screenshot capture and description were skipped.")
+    elif cfg.screenshot_provider == "jina":
+        d.append("Screenshots are rendered by Jina Reader (X-Return-Format: screenshot) instead of a local "
+                 "Puppeteer browser; images are downscaled by main._fit_image before the vision call.")
+    else:
+        d.append("Screenshots use worker/crawler_safe.js (same crawlee launchPuppeteer) with request "
+                 "interception, download denial and a page-height cap, instead of crawler.js; images are "
+                 "downscaled by main._fit_image before the vision call.")
+    if not cfg.llm_json_mode:
+        d.append("JSON mode is not sent to this model (unsupported); main.py parses plain-text JSON answers.")
+    if cfg.llm_extra_body:
+        d.append("Extra request options for this model: %s." % ", ".join(sorted(cfg.llm_extra_body)))
     d.append("Per-tool timeouts, max %d URLs per SMS, SMS limited to %d characters, overall deadline %ss."
              % (cfg.max_urls, cfg.max_sms_chars, cfg.analysis_deadline_s))
     if not cfg.jina_api_key:
@@ -36,6 +46,10 @@ def deviations(cfg: Settings, rec_steps, det: Optional[WorkerDetector]) -> list:
     if not cfg.has_google:
         d.append("Brand search skipped (no Google key): the final prompt receives an empty result list "
                  "for the brand-domain search, unlike the paper.")
+    if det is not None and det.urls_from_text:
+        d.append("Backend fallback (not in the paper): the model's extraction missed %d link(s) written in "
+                 "the SMS; they were taken from the SMS text and analysed (URL_FALLBACK=0 turns this off)."
+                 % len(det.urls_from_text))
     if det is not None and det.extraction_normalized:
         d.append("The model's URL/brand extraction was structurally normalized (type/cap fixes only).")
     if any(s.status == "failed" for s in rec_steps):
@@ -44,10 +58,10 @@ def deviations(cfg: Settings, rec_steps, det: Optional[WorkerDetector]) -> list:
     return d
 
 
-def run_analysis(sms: str, cfg: Settings) -> Tuple[AnalysisResult, Dict[str, bytes]]:
+def run_analysis(sms: str, cfg: Settings, rec: Optional[Recorder] = None) -> Tuple[AnalysisResult, Dict[str, bytes]]:
     """Returns (result, screenshots{filename: png bytes}). The SMS is never written outside a
-    temp dir that is removed before returning."""
-    rec = Recorder(cfg.analysis_deadline_s)
+    temp dir that is removed before returning. Pass `rec` to watch progress or cancel (job API)."""
+    rec = rec or Recorder(cfg.analysis_deadline_s)
     run_id = uuid.uuid4().hex[:12]
     tmp = tempfile.mkdtemp(prefix="smishx_")
     det: Optional[WorkerDetector] = None
@@ -93,7 +107,10 @@ def run_analysis(sms: str, cfg: Settings) -> Tuple[AnalysisResult, Dict[str, byt
         run_id=run_id, model=cfg.llm_model, endpoint_host=cfg.endpoint_host, code_commit=cfg.code_commit,
         timestamp_utc=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         total_latency_ms=rec.total_ms(),
-        params={"max_urls": cfg.max_urls, "max_redirects": cfg.max_redirects,
+        params={"model_id": cfg.model_id or cfg.llm_model, "provider": cfg.provider or None,
+                "screenshot_provider": cfg.screenshot_provider if cfg.llm_vision else "skipped",
+                "url_fallback": cfg.url_fallback,
+                "max_urls": cfg.max_urls, "max_redirects": cfg.max_redirects,
                 "http_timeout_s": cfg.http_timeout_s, "llm_timeout_s": cfg.llm_timeout_s,
                 "whois_timeout_s": cfg.whois_timeout_s, "screenshot_timeout_s": cfg.screenshot_timeout_s,
                 "analysis_deadline_s": cfg.analysis_deadline_s, "has_jina_key": bool(cfg.jina_api_key),
@@ -103,5 +120,18 @@ def run_analysis(sms: str, cfg: Settings) -> Tuple[AnalysisResult, Dict[str, byt
         llm_calls=det.llm_calls if det is not None else 0,
         llm_errors=list(det.llm_errors) if det is not None else [],
     )
+    detail: Dict = {}
+    if det is not None:
+        detail = {"urls": list(det.extracted_urls), "brands": list(det.extracted_brands)}
+        if det.verdict_ok:
+            detail.update({
+                "brand_impersonated": verdict.brand_impersonated,
+                "brief_reason": res_raw.get("brief_reason"),
+                "rationales": res_raw.get("rationales"),
+                "advice": res_raw.get("advice"),
+                "user_friendly": (analysis.get("user_friendly_output")
+                                  if det.friendly_ok and analysis.get("user_friendly_output") != FRIENDLY_FAILED
+                                  else None),
+            })
     return AnalysisResult(status=status, verdict=verdict, steps=steps, evidence=rec.evidence,
-                          metadata=meta, error=error), shots
+                          metadata=meta, error=error, detail=detail), shots

@@ -12,6 +12,8 @@ class EvidenceItem(BaseModel):
     source: str        # e.g. "requests.head", "jina-reader", "python-whois", "puppeteer", "llm"
     status: Status
     summary: str       # short public summary, never raw model reasoning
+    url: Optional[str] = None                 # SMS URL this evidence belongs to (None: whole message)
+    data: Optional[Dict[str, Any]] = None     # structured facts (contract 3.5); no raw HTML, no images
 
 
 class ExecutionStep(BaseModel):
@@ -21,6 +23,7 @@ class ExecutionStep(BaseModel):
     summary: str
     latency_ms: int
     evidence_ids: List[str] = Field(default_factory=list)
+    url_index: Optional[int] = None
 
 
 class Verdict(BaseModel):
@@ -55,6 +58,9 @@ class AnalysisResult(BaseModel):
     evidence: List[EvidenceItem]
     metadata: RunMetadata
     error: Optional[str] = None
+    # Raw decision fields for the v1 API (decision/explanation/advice). Excluded from the legacy
+    # /analyze output, which never exposed rationales.
+    detail: Dict[str, Any] = Field(default_factory=dict, exclude=True)
 
 
 class AnalyzeRequest(BaseModel):

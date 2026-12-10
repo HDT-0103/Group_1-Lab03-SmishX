@@ -1,0 +1,38 @@
+# Hugging Face Space (Docker SDK, free CPU): SmishX backend + Ollama with the small local model
+# qwen3.5:4b (downloaded when the Space starts; the disk of a free Space is not persistent).
+# Qwen3-VL 8B and Gemma 3 12B are too slow for 2 vCPU: listed as "not hosted" with their benchmark.
+# Assembled into a Space repository by deploy/hf-space/make_space.sh.
+FROM ollama/ollama:latest AS ollama
+# Keep only the CPU runtime (the image also ships ~4 GB of CUDA/Vulkan libraries).
+RUN rm -rf /usr/lib/ollama/cuda_v* /usr/lib/ollama/mlx_cuda_v* /usr/lib/ollama/vulkan /usr/lib/ollama/include
+
+FROM python:3.12-slim-trixie
+RUN apt-get update && apt-get install -y --no-install-recommends libstdc++6 libgomp1 ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=ollama /usr/bin/ollama /usr/bin/ollama
+COPY --from=ollama /usr/lib/ollama /usr/lib/ollama
+
+ENV SCREENSHOT_PROVIDER=jina \
+    LOCAL_MODELS_HOSTED=qwen3.5-4b \
+    OLLAMA_PULL_MODELS=qwen3.5:4b \
+    OLLAMA_BASE_URL=http://127.0.0.1:11434/v1 \
+    OLLAMA_HOST=127.0.0.1:11434 \
+    OLLAMA_MAX_LOADED_MODELS=1 OLLAMA_NUM_PARALLEL=1 OLLAMA_KEEP_ALIVE=30m OLLAMA_CONTEXT_LENGTH=8192 \
+    LOCAL_WORKERS=1 \
+    PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
+
+RUN useradd -m -u 1000 user
+ENV HOME=/home/user OLLAMA_MODELS=/home/user/.ollama/models
+WORKDIR /home/user/app
+COPY --chown=user requirements.txt ./requirements.txt
+COPY --chown=user worker/requirements.txt ./worker/requirements.txt
+RUN grep -v -i '^pytest' worker/requirements.txt > worker/req-image.txt \
+    && pip install -r worker/req-image.txt && rm worker/req-image.txt
+COPY --chown=user main.py config.py COMMIT ./
+COPY --chown=user worker ./worker
+COPY --chown=user start.sh ./start.sh
+
+USER user
+RUN mkdir -p /home/user/.ollama/models
+EXPOSE 7860
+CMD ["sh", "start.sh"]

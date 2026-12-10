@@ -1,0 +1,78 @@
+# SmishX backend on one VM: backend (API v1) + Ollama (local Qwen models) + Cloudflare Tunnel.
+#
+#   cd deploy
+#   cp ../worker/config.example.env ../worker/.env      # fill in keys and WORKER_TOKEN
+#   cp env.example .env                                  # fill in TUNNEL_TOKEN (and GIT_COMMIT)
+#   docker compose up -d --build                         # backend + ollama
+#   ./pull-models.sh                                     # once: download the two Qwen models
+#   docker compose --profile tunnel up -d                # + public HTTPS URL through Cloudflare
+#
+# Nothing listens on a public interface: the backend is published on 127.0.0.1 only, and Ollama
+# is reachable only from the backend container.
+name: smishx
+
+services:
+  backend:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      args:
+        GIT_COMMIT: ${GIT_COMMIT:-unknown}
+    image: smishx-backend:latest
+    env_file: ../worker/.env
+    environment:
+      OLLAMA_BASE_URL: http://ollama:11434/v1
+      SCREENSHOT_PROVIDER: jina
+      WORKER_RECORD: "0"
+      WORKER_LEGACY_API: "0"
+    ports:
+      - "127.0.0.1:8099:8099"
+    read_only: true
+    tmpfs:
+      - /tmp:size=128m,mode=1777
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 256
+    mem_limit: 1g
+    cpus: 1.5
+    depends_on:
+      - ollama
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
+
+  ollama:
+    image: ollama/ollama:latest
+    environment:
+      OLLAMA_MAX_LOADED_MODELS: "1"     # 24 GB RAM: keep one Qwen model in memory at a time
+      OLLAMA_NUM_PARALLEL: "1"
+      OLLAMA_KEEP_ALIVE: "15m"
+      OLLAMA_CONTEXT_LENGTH: "8192"     # same context as the Kaggle benchmark
+    volumes:
+      - ollama:/root/.ollama
+    # no "ports": only the backend container reaches it (http://ollama:11434)
+    mem_limit: 18g
+    cpus: 3
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    profiles: [tunnel]
+    command: ["tunnel", "--no-autoupdate", "run"]
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?set TUNNEL_TOKEN in deploy/.env}
+    depends_on:
+      - backend
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+volumes:
+  ollama:

@@ -1,0 +1,33 @@
+{
+  "note": "Metrics computed with experiments/evaluate.py on the offline runs (raw results are git-ignored and contain no SMS here). Positive class = phishing_or_spam (spam + smishing).",
+  "dataset": "data/dataset.csv (1,200 SMS: 622 legitimate, 319 spam, 259 smishing)",
+  "evidence": "collected locally on 2026-11-27 (scripts/collect_evidence.py); runs on Kaggle 2xT4 with Ollama, OLLAMA_CONTEXT_LENGTH=8192",
+  "models": {
+    "qwen3-vl:8b-instruct": {
+      "n": 1200,
+      "tp": 530,
+      "fp": 63,
+      "tn": 559,
+      "fn": 48,
+      "accuracy": 0.9075,
+      "precision": 0.8938,
+      "recall": 0.917,
+      "f1": 0.9052
+    },
+    "gemma3:12b": {
+      "n": 1200,
+      "tp": 567,
+      "fp": 184,
+      "tn": 438,
+      "fn": 11,
+      "accuracy": 0.8375,
+      "precision": 0.755,
+      "recall": 0.981,
+      "f1": 0.8533
+    }
+  },
+  "paper_reference": {
+    "model": "gpt-4o",
+    "accuracy": 0.988
+  }
+}
