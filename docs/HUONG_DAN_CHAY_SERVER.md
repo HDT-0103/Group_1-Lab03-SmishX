@@ -65,6 +65,10 @@ For Sơn:   SMISHX_BACKEND_URL=https://xxxx-xxxx.trycloudflare.com
 | `quick` (mặc định) | Ngẫu nhiên, **đổi sau mỗi lần `up`**. Phải gửi lại URL cho Sơn. | Không cần tài khoản |
 | `ngrok` | **Cố định**: Sơn chỉ đặt một lần | Tài khoản ngrok free. Lấy `NGROK_AUTHTOKEN` (Your Authtoken) và `NGROK_DOMAIN` (mục Domains, mỗi tài khoản free được 1 domain). |
 
+**Dùng ngrok:**
+- Điền `NGROK_AUTHTOKEN` và `NGROK_DOMAIN` (không có `https://`) vào **`deploy/local/.env`**, **không** phải `worker/.env`.
+- Gói free hiện một trang cảnh báo HTML khi URL được mở bằng trình duyệt. Server của Sơn gọi bằng code nên không gặp; nếu có gặp, thêm header `ngrok-skip-browser-warning: 1` vào request.
+
 **Model local trên Mac:** `LOCAL_MODELS_HOSTED=qwen3.5-4b` là mặc định. Đặt `none` nếu không muốn dùng model local.
 
 **Thời gian đã đo trên máy này** (Intel i5, 16 GB, chạy bằng CPU):
