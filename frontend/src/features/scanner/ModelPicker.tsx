@@ -1,10 +1,12 @@
 import { useId } from 'react'
+import { Check, Clock, Minus } from 'lucide-react'
 import type { EngineInfo, ModelOption } from '../../lib/api/client'
 import { locale } from '../../lib/lang'
 import { modelCopy } from './copy'
 
 // The model picker only exists for SmishX, so it is always English.
 const t = modelCopy.en
+const statusMarks = { available: { tone: 'safe', Icon: Check }, rate_limited: { tone: 'caution', Icon: Clock }, unavailable: { tone: 'neutral', Icon: Minus } } as const
 const fmt = (value: number, options?: Intl.NumberFormatOptions) => value.toLocaleString(locale('en'), options)
 const percent = (value: number | null | undefined) => value === null || value === undefined ? '—' : `${fmt(value * 100, { maximumFractionDigits: 2 })}%`
 
@@ -19,7 +21,8 @@ function ModelDetails({ model }: { model: ModelOption }) {
     {model.reason && <p className="model-reason">{t.reason} <bdi>{model.reason}</bdi></p>}
     {quota && (quota.requests_per_day != null || quota.remaining_today_estimate != null) && <p className="model-quota">{t.quota}
       {quota.remaining_today_estimate != null && t.remaining(fmt(quota.remaining_today_estimate))}{quota.requests_per_day != null && t.perDay(fmt(quota.requests_per_day))}
-      {quota.resets_at && t.resets(when(quota.resets_at) ?? '')}.</p>}
+      {quota.resets_at && t.resets(when(quota.resets_at) ?? '')}.
+      {quota.remaining_today_estimate != null && quota.requests_per_day != null && <meter min={0} max={quota.requests_per_day} value={quota.remaining_today_estimate} aria-label={t.meter} />}</p>}
     {benchmark && <p className="model-benchmark">{t.measuredOn} <bdi>{benchmark.dataset ?? t.datasetFallback}</bdi>
       {benchmark.n != null && ` (n = ${fmt(benchmark.n)})`}: accuracy {percent(benchmark.accuracy)}, F1 {percent(benchmark.f1)}
       {benchmark.positive_class && t.positive(benchmark.positive_class)}.{' '}
@@ -39,14 +42,17 @@ export function ModelPicker({ engine, value, onChange, disabled }: { engine: Eng
     <p className="model-picker-hint">{t.hint}</p>
     <div className="model-list">{models.map(model => {
       const usable = model.ready && model.status === 'available'
-      return <label key={model.model_id} className={`model-option ${model.status}`} data-testid={`model-option-${model.model_id}`}>
-        <input type="radio" name={name} value={model.model_id} checked={model.model_id === value} disabled={!usable} onChange={() => onChange(model.model_id)} />
-        <span className="model-name"><bdi>{model.display_name}</bdi>{model.model_id === engine.default_model && <em>{t.default}</em>}</span>
-        <span className={`model-status ${model.status}`} data-testid={`model-status-${model.model_id}`}>{t.status[model.status]}</span>
-        <span className="model-meta"><bdi>{model.provider}</bdi> · {model.kind === 'local' ? t.local : t.api}{model.capabilities.includes('vision') ? t.vision : t.noVision}</span>
-      </label>
+      const { tone, Icon } = statusMarks[model.status]
+      return <div key={model.model_id} className="model-row">
+        <label className={`model-option ${model.status}`} data-testid={`model-option-${model.model_id}`}>
+          <input type="radio" name={name} value={model.model_id} checked={model.model_id === value} disabled={!usable} onChange={() => onChange(model.model_id)} />
+          <span className="model-title"><span className="model-name"><bdi>{model.display_name}</bdi>{model.model_id === engine.default_model && <em>{t.default}</em>}</span>
+            <span className="model-meta"><bdi>{model.provider}</bdi> · {model.kind === 'local' ? t.local : t.api}{model.capabilities.includes('vision') ? t.vision : t.noVision}</span></span>
+          <span className={`model-status ${model.status}`} data-tone={tone} data-testid={`model-status-${model.model_id}`}><Icon size={14} aria-hidden="true" />{t.status[model.status]}</span>
+        </label>
+        {!usable && model.model_id !== value && <ModelDetails model={model} />}
+      </div>
     })}</div>
-    {models.filter(model => model !== selected && (model.status !== 'available' || !model.ready)).map(model => <div key={model.model_id} className="model-unusable"><strong><bdi>{model.display_name}</bdi></strong><ModelDetails model={model} /></div>)}
     {selected && <div className="model-selected"><strong>{t.selected} <bdi>{selected.display_name}</bdi></strong><ModelDetails model={selected} /></div>}
     {engine.limits && <p className="model-limits" data-testid="engine-limits">{t.limits(fmt(engine.limits.daily_jobs_remaining), fmt(engine.limits.daily_jobs_limit))}</p>}
   </fieldset>
