@@ -7,8 +7,14 @@ import { resolve } from 'node:path'
 test.use({ baseURL: 'http://127.0.0.1:5174', viewport: { width: 1440, height: 1100 } })
 const MOCK = 'http://127.0.0.1:8765'
 const shots = resolve('../tmp/p7a-screens')
-const field = (page: Page) => page.getByRole('textbox', { name: 'Tin nhắn SMS' })
-const submit = (page: Page) => page.getByRole('button', { name: 'Phân tích SMS', exact: true })
+const field = (page: Page) => page.getByRole('textbox', { name: 'SMS message' })
+const submit = (page: Page) => page.getByRole('button', { name: 'Analyze SMS', exact: true })
+const compareField = (page: Page) => page.getByRole('textbox', { name: 'Tin nhắn SMS' })
+const compareSubmit = (page: Page) => page.getByRole('button', { name: 'Phân tích SMS', exact: true })
+async function runCompare(page: Page, scenario: string) {
+  await compareField(page).fill(sms(scenario))
+  await compareSubmit(page).click()
+}
 const sms = (scenario: string) => `TEST ONLY [scenario:${scenario}] Your package is held, visit https://dik.si/postal`
 
 async function open(page: Page, tab: 'Deep' | 'Compare' = 'Deep') {
@@ -33,50 +39,50 @@ test('completed job shows queue, step, then the three parts and the evidence', a
   await open(page)
   await run(page, 'completed')
   const phase = page.getByTestId('job-phase')
-  await expect(phase).toContainText('hàng đợi')
-  await expect(phase).toContainText('Đang chạy')
-  await expect(page.locator('.result-verdict')).toHaveText('phishing_or_spam')
+  await expect(phase).toContainText('queue')
+  await expect(phase).toContainText('Running')
+  await expect(page.locator('.result-verdict')).toHaveText('Phishing or spam')
   await expect(page.getByTestId('brand')).toContainText('USPS')
   await expect(page.getByTestId('decision-urls').locator('code')).toHaveText('https://dik.si/postal')
   await expect(page.getByTestId('decision-urls').locator('a')).toHaveCount(0)
   await expect(page.getByTestId('explanation-message')).toContainText('likely a phishing attempt')
-  await expect(page.getByTestId('english-note')).toContainText('tiếng Anh theo prompt gốc của paper')
+  await expect(page.getByTestId('english-note')).toContainText('in English, following the paper’s original prompt')
   await expect(page.getByTestId('brief-reason')).toContainText('3-day-old domain')
   await expect(page.getByTestId('advice')).toContainText('Do not respond')
-  const reportToggle = page.getByRole('button', { name: /Xem báo cáo chi tiết/ })
+  const reportToggle = page.getByRole('button', { name: /Show detailed report/ })
   await expect(reportToggle).toHaveAttribute('aria-expanded', 'false')  // collapsed by default
   await reportToggle.click()
   await expect(reportToggle).toHaveAttribute('aria-expanded', 'true')
   await expect(page.getByTestId('detailed-report')).toBeVisible()
   const provenance = page.getByTestId('provenance')
   await expect(provenance).toContainText('Live agent'); await expect(provenance).toContainText('gemini-3.5-flash')
-  await expect(provenance).toContainText('Không so sánh trực tiếp với kết quả trong paper.')
-  await page.getByRole('button', { name: /Khác biệt so với paper/ }).or(page.getByText(/Khác biệt so với paper/)).first().click()
+  await expect(provenance).toContainText('Not comparable to the paper.')
+  await page.getByRole('button', { name: /Deviations from the paper/ }).or(page.getByText(/Deviations from the paper/)).first().click()
   await expect(provenance).toContainText('not GPT-4o')
   await expect(page.getByTestId('data-notice')).toContainText('Free tier')
-  await page.getByRole('button', { name: /Xem bằng chứng \(4\)/ }).click()
+  await page.getByRole('button', { name: /Show evidence \(4\)/ }).click()
   const evidence = page.getByTestId('evidence-list')
-  await expect(evidence).toContainText('redirect_chain'); await expect(evidence).toContainText('Đã đưa vào prompt quyết định')
+  await expect(evidence).toContainText('redirect_chain'); await expect(evidence).toContainText('Fed to the decision prompt')
   await expect(evidence).toContainText('"final_url": "https://example-track.top/"')
-  await page.getByRole('button', { name: /Dấu vết thực thi/ }).click()
+  await page.getByRole('button', { name: /Execution trace/ }).click()
   const steps = page.getByTestId('trace-list').locator('li')
   await expect(steps).toHaveCount(6)
-  await expect(steps.first()).toContainText('Trích URL'); await expect(steps.last()).toContainText('Viết giải thích')
+  await expect(steps.first()).toContainText('Extract URLs'); await expect(steps.last()).toContainText('Write the explanation')
   await shot(page, 'completed')
-  await page.getByRole('button', { name: 'Mở Investigation' }).click()
+  await page.getByRole('button', { name: 'Open Investigation' }).click()
   const inspector = page.getByTestId('evidence-inspector-content')
   await expect(inspector).toContainText('US POSTAL')
-  await expect(inspector).toContainText('Đã đưa vào prompt quyết định')
+  await expect(inspector).toContainText('Fed to the model’s decision prompt')
 })
 
 test('partial job keeps its decision and marks skipped steps and warnings', async ({ page }) => {
   await open(page)
   await run(page, 'partial')
-  await expect(page.locator('.result-partial')).toHaveText('Kết quả một phần')
-  await expect(page.locator('.result-verdict')).toHaveText('phishing_or_spam')
+  await expect(page.locator('.result-partial')).toHaveText('Partial result')
+  await expect(page.locator('.result-verdict')).toHaveText('Phishing or spam')
   await expect(page.getByTestId('engine-notes')).toContainText('brand search')
-  await page.getByRole('button', { name: /Dấu vết thực thi/ }).click()
-  await expect(page.locator('.trace-status.skipped')).toContainText('Bỏ qua')
+  await page.getByRole('button', { name: /Execution trace/ }).click()
+  await expect(page.locator('.trace-status.skipped')).toContainText('Skipped')
   await shot(page, 'partial')
 })
 
@@ -91,32 +97,32 @@ test('a missing explanation message is stated, never replaced', async ({ page })
 test('error job: no decision, collected evidence kept', async ({ page }) => {
   await open(page)
   await run(page, 'error_quota')
-  await expect(page.getByRole('heading', { name: 'Model đã hết hạn mức' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Model quota exhausted' })).toBeVisible()
   await expect(page.getByTestId('no-decision')).toBeVisible()
   await expect(page.locator('.result-verdict')).toHaveCount(0)
   await expect(page.getByText('LLM_QUOTA_EXCEEDED')).toBeVisible()
-  await expect(page.getByRole('button', { name: /Xem bằng chứng đã thu được \(3\)/ })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Mở Investigation' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /Show evidence collected \(3\)/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Open Investigation' })).toHaveCount(0)
   await shot(page, 'error')
 })
 
 test('pending job shows its queue position and can be cancelled with DELETE', async ({ page, request }) => {
   await open(page)
   await run(page, 'hold_pending')
-  await expect(page.getByTestId('job-phase')).toContainText('vị trí 3')
+  await expect(page.getByTestId('job-phase')).toContainText('position 3')
   await shot(page, 'pending')
-  await page.getByRole('button', { name: 'Hủy phân tích' }).click()
-  await expect(page.getByRole('heading', { name: 'Đã ngừng chờ phản hồi' })).toBeVisible()
+  await page.getByRole('button', { name: 'Cancel analysis' }).click()
+  await expect(page.getByRole('heading', { name: 'Stopped waiting for a response' })).toBeVisible()
   await expect.poll(async () => (await (await request.get(`${MOCK}/__admin/calls`)).json()).some((call: { method: string }) => call.method === 'DELETE')).toBe(true)
 })
 
 test('running job shows the current step and stops polling after cancel', async ({ page, request }) => {
   await open(page)
   await run(page, 'hold_running')
-  await expect(page.getByTestId('job-phase')).toContainText('Đọc nội dung trang')
+  await expect(page.getByTestId('job-phase')).toContainText('Read the page text')
   await shot(page, 'running')
-  await page.getByRole('button', { name: 'Hủy phân tích' }).click()
-  await expect(page.getByRole('heading', { name: 'Đã ngừng chờ phản hồi' })).toBeVisible()
+  await page.getByRole('button', { name: 'Cancel analysis' }).click()
+  await expect(page.getByRole('heading', { name: 'Stopped waiting for a response' })).toBeVisible()
   const count = async () => (await (await request.get(`${MOCK}/__admin/calls`)).json()).filter((call: { method: string; path: string }) => call.method === 'GET' && call.path.includes('/analyses/')).length
   const before = await count()
   await page.waitForTimeout(2500)
@@ -124,21 +130,21 @@ test('running job shows the current step and stops polling after cancel', async 
 })
 
 const failures: [string, string, string | RegExp][] = [
-  ['http_401', 'Backend SmishX từ chối thông tin xác thực', ''],
-  ['http_409', 'Model đã chọn chưa dùng được', '2 phút'],
-  ['http_413', 'Yêu cầu vượt giới hạn kích thước', ''],
-  ['http_422', 'Nội dung chưa được API chấp nhận', ''],
-  ['http_422_model', 'Model không tồn tại', ''],
-  ['http_429', 'Engine đang bận', '30 giây'],
-  ['http_429_daily', 'Đã hết hạn mức phân tích trong ngày', '60 phút'],
-  ['http_503_queue', 'Hàng đợi SmishX đang đầy', '20 giây'],
-  ['http_503_engine', 'Backend SmishX chưa sẵn sàng', '45 giây'],
-  ['http_504', 'Engine xử lý quá thời gian', ''],
-  ['timeout', 'Engine xử lý quá thời gian', ''],
-  ['get_expired', 'Kết quả đã hết hạn hoặc không còn', ''],
-  ['get_503', 'Backend SmishX chưa sẵn sàng', '15 giây'],
-  ['bad_shape', 'Engine chưa hoàn tất phân tích', ''],
-  ['bad_job', 'Engine chưa hoàn tất phân tích', ''],
+  ['http_401', 'The SmishX backend rejected the credentials', ''],
+  ['http_409', 'The selected model cannot be used', '2 minutes'],
+  ['http_413', 'The request is too large', ''],
+  ['http_422', 'The API did not accept this input', ''],
+  ['http_422_model', 'Unknown model', ''],
+  ['http_429', 'Engine is busy', '30 seconds'],
+  ['http_429_daily', 'Daily analysis limit reached', '60 minutes'],
+  ['http_503_queue', 'The SmishX queue is full', '20 seconds'],
+  ['http_503_engine', 'The SmishX backend is not ready', '45 seconds'],
+  ['http_504', 'The engine took too long', ''],
+  ['timeout', 'The engine took too long', ''],
+  ['get_expired', 'The result has expired or is gone', ''],
+  ['get_503', 'The SmishX backend is not ready', '15 seconds'],
+  ['bad_shape', 'The engine did not finish the analysis', ''],
+  ['bad_job', 'The engine did not finish the analysis', ''],
 ]
 for (const [scenario, title, retry] of failures) {
   test(`upstream ${scenario} is shown honestly, without a result or auto retry`, async ({ page, request }) => {
@@ -161,7 +167,7 @@ test('offline backend: not ready, analysis disabled, no invented result', async 
   await expect(page.getByText('Đã kết nối API v1')).toBeVisible()
   await page.getByRole('tab', { name: 'Deep', exact: true }).click()
   await field(page).fill(sms('completed'))
-  await expect(page.getByTestId('availability-smishx-agent')).toContainText('Backend SmishX chưa sẵn sàng')
+  await expect(page.getByTestId('availability-smishx-agent')).toContainText('The SmishX backend is not ready')
   await expect(submit(page)).toHaveAttribute('aria-disabled', 'true')
   await expect(page.locator('.result-verdict')).toHaveCount(0)
   await shot(page, 'offline')
@@ -171,20 +177,20 @@ test('model picker lists status, reason, quota, benchmark and notice; the choice
   await open(page)
   const picker = page.getByTestId('model-picker')
   await expect(picker).toBeVisible()
-  await expect(page.getByTestId('model-status-gemini-3.5-flash')).toHaveText('Khả dụng')
-  await expect(page.getByTestId('model-status-groq-gpt-oss-20b')).toHaveText('Tạm hết hạn mức')
-  await expect(page.getByTestId('model-status-cf-llama-3.2-11b-vision')).toHaveText('Không khả dụng')
+  await expect(page.getByTestId('model-status-gemini-3.5-flash')).toHaveText('Available')
+  await expect(page.getByTestId('model-status-groq-gpt-oss-20b')).toHaveText('Rate limited')
+  await expect(page.getByTestId('model-status-cf-llama-3.2-11b-vision')).toHaveText('Unavailable')
   await expect(page.getByTestId('model-option-groq-gpt-oss-20b').locator('input')).toBeDisabled()
   await expect(page.getByTestId('model-details-groq-gpt-oss-20b')).toContainText('Per-minute token quota used up.')
-  await expect(page.getByTestId('model-details-groq-gpt-oss-20b')).toContainText('1.000')
+  await expect(page.getByTestId('model-details-groq-gpt-oss-20b')).toContainText('1,000')
   await expect(page.getByTestId('model-data-notice')).toContainText('Free tier')
   await expect(page.getByTestId('engine-limits')).toContainText('250')
   await page.getByTestId('model-option-qwen3-vl-8b').click()
-  await expect(page.getByTestId('model-details-qwen3-vl-8b')).toContainText('90,75%')
-  await expect(page.getByTestId('model-details-qwen3-vl-8b')).toContainText('F1 90,52%')
+  await expect(page.getByTestId('model-details-qwen3-vl-8b')).toContainText('90.75%')
+  await expect(page.getByTestId('model-details-qwen3-vl-8b')).toContainText('F1 90.52%')
   await page.getByTestId('model-option-gemma3-12b').click()
-  await expect(page.getByTestId('model-details-gemma3-12b')).toContainText('83,75%')
-  await expect(page.getByTestId('model-details-gemma3-12b')).toContainText('một cách chạy khác với cách web đang gọi model')
+  await expect(page.getByTestId('model-details-gemma3-12b')).toContainText('83.75%')
+  await expect(page.getByTestId('model-details-gemma3-12b')).toContainText('a different setup than the one the web calls')
   await page.getByTestId('model-option-qwen3-vl-8b').click()
   await shot(page, 'model-picker')
   await run(page, 'completed')
@@ -196,15 +202,15 @@ test('model picker lists status, reason, quota, benchmark and notice; the choice
 test('compare shows each engine as soon as it finishes and never merges labels', async ({ page }) => {
   await open(page, 'Compare')
   await expect(page.getByTestId('compare-model-note')).toContainText('gemini-3.5-flash')
-  await run(page, 'hold_running')
+  await runCompare(page, 'hold_running')
   await expect(page.getByTestId('result-viguard-ml')).toBeVisible()  // finished first, SmishX still running
   await expect(page.getByTestId('job-progress')).toBeVisible()
   await expect(page.getByTestId('result-smishx-agent')).toHaveCount(0)
   await shot(page, 'compare-running')
   await page.getByRole('button', { name: 'Hủy phân tích' }).click()
   await open(page, 'Compare')
-  await run(page, 'completed')
-  await expect(page.getByTestId('result-smishx-agent').locator('.result-verdict')).toHaveText('phishing_or_spam')
+  await runCompare(page, 'completed')
+  await expect(page.getByTestId('result-smishx-agent').locator('.result-verdict')).toHaveText('Phishing or spam')
   await expect(page.getByTestId('result-viguard-ml')).toBeVisible()
 })
 
@@ -214,8 +220,8 @@ test('XSS: hostile backend strings stay inert text and URLs are not links', asyn
   await open(page)
   await run(page, 'xss')
   await expect(page.getByTestId('explanation-message')).toContainText('<img src=x onerror=')
-  await page.getByRole('button', { name: /Xem báo cáo chi tiết/ }).click()
-  await page.getByRole('button', { name: /Xem bằng chứng/ }).click()
+  await page.getByRole('button', { name: /Show detailed report/ }).click()
+  await page.getByRole('button', { name: /Show evidence/ }).click()
   await expect(page.getByTestId('evidence-list')).toContainText('<script>window.__pwned=1</script>')
   await expect(page.getByTestId('decision-urls')).toContainText('javascript:alert(1)')
   const results = page.getByTestId('result-smishx-agent')
@@ -243,9 +249,9 @@ test('a slow job gets a "taking long" notice after 2 minutes (API) and keeps pol
   await page.clock.install()
   await open(page)
   await run(page, 'hold_running')
-  await expect(page.getByTestId('job-phase')).toContainText('Đọc nội dung trang')
+  await expect(page.getByTestId('job-phase')).toContainText('Read the page text')
   await expect(page.getByTestId('job-slow')).toHaveCount(0)
   await page.clock.fastForward('02:10')
-  await expect(page.getByTestId('job-slow')).toContainText('quá 2 phút')
+  await expect(page.getByTestId('job-slow')).toContainText('over 2 minutes')
   await expect(page.getByTestId('job-phase')).toBeVisible()  // still waiting, nothing invented
 })

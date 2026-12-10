@@ -1,3 +1,6 @@
+import { scannerCopy } from './copy'
+import type { Lang } from '../../lib/lang'
+import { locale } from '../../lib/lang'
 import type { AnalysisResult, AsyncAnalysis, AsyncAnalysisCreated, CompareResponse, EngineInfo } from '../../lib/api/client'
 
 export const engineIds = ['viguard-ml', 'smishx-agent'] as const
@@ -5,24 +8,24 @@ export type EngineId = typeof engineIds[number]
 export type Mode = 'quick' | 'deep' | 'compare'
 // `job` is set only for outcomes that came from an async SmishX job; an errored job keeps the evidence it collected.
 export type Outcome = CompareResponse['engines'][number] & { job?: AsyncAnalysis }
-export const modes: { id: Mode; label: string; description: string }[] = [
-  { id: 'quick', label: 'Quick', description: 'Phân loại SMS tiếng Việt với ViGuard ML' },
-  { id: 'deep', label: 'Deep', description: 'Đọc kết luận và bằng chứng từ SmishX Agent' },
-  { id: 'compare', label: 'Compare', description: 'Đọc hai kết quả độc lập, giữ nguyên nhãn của từng engine' },
+export const modes: { id: Mode; label: string; description: string; lang: Lang }[] = [
+  { id: 'quick', label: 'Quick', description: 'Phân loại SMS tiếng Việt với ViGuard ML', lang: 'vi' },
+  { id: 'deep', label: 'Deep', description: 'Read the verdict and evidence from the SmishX Agent', lang: 'en' },
+  { id: 'compare', label: 'Compare', description: 'Đọc hai kết quả độc lập, giữ nguyên nhãn của từng engine', lang: 'vi' },
 ]
 // API v1 MessageRequest envelope; discovery may impose a smaller engine limit.
 export const messageLimits = { min: 1, max: 5000 } as const
 export const idsForMode = (mode: Mode): readonly EngineId[] => mode === 'compare' ? engineIds : [mode === 'quick' ? engineIds[0] : engineIds[1]]
-export const smishxLabelGloss: Record<string, string> = { legitimate: 'tin hợp lệ', phishing_or_spam: 'lừa đảo hoặc spam' }
 export const isAsyncEngine = (engine?: EngineInfo) => engine?.capabilities.includes('async_analyses') === true
 export const engineName = (id: string) => id === 'viguard-ml' ? 'ViGuard ML' : id === 'smishx-agent' ? 'SmishX Agent' : id
 
-export function validateMessage(text: string, max: number): string | null {
+export function validateMessage(text: string, max: number, lang: Lang = 'vi'): string | null {
+  const t = scannerCopy[lang].validation
   // Python str.strip whitespace, without changing any input sent to the engine.
   // eslint-disable-next-line no-control-regex -- Python treats these Unicode controls as whitespace.
-  if (/^[\u0009-\u000d\u001c-\u0020\u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]*$/u.test(text)) return 'Hãy nhập nội dung SMS, không chỉ khoảng trắng.'
-  if (/[\uD800-\uDFFF]/u.test(text)) return 'Nội dung chứa ký tự Unicode không hợp lệ. Hãy kiểm tra và nhập lại.'
-  if (Array.from(text).length > max) return `Tin nhắn vượt giới hạn ${max.toLocaleString('vi-VN')} ký tự Unicode. Hãy rút ngắn nội dung.`
+  if (/^[\u0009-\u000d\u001c-\u0020\u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]*$/u.test(text)) return t.blank
+  if (/[\uD800-\uDFFF]/u.test(text)) return t.unicode
+  if (Array.from(text).length > max) return t.tooLong(max.toLocaleString(locale(lang)))
   return null
 }
 

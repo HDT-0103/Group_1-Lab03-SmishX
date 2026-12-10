@@ -1,11 +1,13 @@
 import type { ResearchArtifact, ResearchReport } from '../../lib/api/client'
+import { locale } from '../../lib/lang'
+import type { Lang } from '../../lib/lang'
 
 export type ProjectId = 'viguard' | 'lab03'
 export type Artifact = Required<ResearchArtifact>
 export const originName = { paper: 'Original Paper Results', group: 'Group Results' }
 export const projects = {
   viguard: { name: 'ViGuard ML', engine: 'viguard-ml', description: 'Phân loại SMS tiếng Việt và nghiên cứu dữ liệu, đặc trưng, mô hình.' },
-  lab03: { name: 'SmishX Agent', engine: 'smishx-agent', description: 'Phương pháp từ paper, tái lập của nhóm và đánh giá trên dataset mới.' },
+  lab03: { name: 'SmishX Agent', engine: 'smishx-agent', description: 'Method from the paper, the team’s reproduction and evaluation on a new dataset.' },
 }
 const object = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 const text = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0 && v.length <= 4000
@@ -95,6 +97,4 @@ export function decodeReport(value: ResearchReport | unknown, project: ProjectId
   return a as unknown as Artifact
 }
 
-export const formatNumber = (value: number) => value.toLocaleString('vi-VN', { maximumFractionDigits: 8 })
-export const averagingName = { macro: 'macro', micro: 'micro', weighted: 'weighted', per_class: 'theo lớp', not_applicable: '' }
-export const unitName = { fraction: 'tỷ lệ 0–1', percent: '%', count: 'số lượng', ms: 'ms' }
+export const formatNumber = (value: number, lang: Lang = 'vi') => value.toLocaleString(locale(lang), { maximumFractionDigits: 8 })

@@ -25,7 +25,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from app.research_contracts import ResearchArtifact  # noqa: E402
 
-LEGIT, MALICIOUS = "Hợp lệ", "Độc hại"
+LEGIT, MALICIOUS = "Legitimate", "Malicious"
 COMMIT = "04ba7b50db52abef6c3aab4e7abfb3b9a55b01da"
 REPO = "https://github.com/HDT-0103/SmishX-Code"
 PAPER_PDF = "https://www.usenix.org/system/files/soups2025-wang.pdf"
@@ -55,41 +55,41 @@ TRUSTED = re.compile(
 )
 
 GROUPS = {
-    "fp-nourl-context": "Báo nhầm — tin không có URL, lý do nêu: thiếu ngữ cảnh / khó hiểu",
-    "fp-nourl-explicit": "Báo nhầm — tin không có URL, lý do nêu: gợi dục, xúc phạm, phi pháp",
-    "fp-nourl-other": "Báo nhầm — tin không có URL, lý do khác",
-    "fp-url-broken": "Báo nhầm — tin có URL, lý do nêu: liên kết lỗi / không truy cập được",
-    "fp-url-other": "Báo nhầm — tin có URL, lý do khác (tên miền, chuyển hướng, biểu mẫu…)",
-    "fn-broken": "Bỏ sót — lý do nêu: liên kết lỗi / không truy cập được",
-    "fn-trusted": "Bỏ sót — lý do nêu: trang đích hoặc dịch vụ trông hợp lệ",
-    "fn-other": "Bỏ sót — lý do khác",
+    "fp-nourl-context": "False alarm — no URL, stated reason: missing context / unclear",
+    "fp-nourl-explicit": "False alarm — no URL, stated reason: sexual, offensive or illegal",
+    "fp-nourl-other": "False alarm — no URL, other reason",
+    "fp-url-broken": "False alarm — has URL, stated reason: broken link / not accessible",
+    "fp-url-other": "False alarm — has URL, other reason (domain, redirect, form…)",
+    "fn-broken": "Missed — stated reason: broken link / not accessible",
+    "fn-trusted": "Missed — stated reason: the landing page or service looks legitimate",
+    "fn-other": "Missed — other reason",
 }
 
 # Hand-written descriptions of real rows (checked against their group when building).
 EXAMPLES = {
     "gemma3:12b": {
-        "fp-nourl-context": {364: "câu trả lời ngắn trong hội thoại", 506: "một câu bỏ lửng"},
-        "fp-nourl-explicit": {265: "chuyện đùa gợi dục giữa người quen"},
-        "fp-nourl-other": {474: "xin địa chỉ email giữa người quen"},
-        "fp-url-broken": {705: "xác nhận đơn hàng, liên kết trả lỗi 502"},
-        "fp-url-other": {1: "liên kết chuyển tới trang đăng nhập Amazon"},
-        "fn-broken": {889: "mời làm khảo sát, khảo sát đã đóng"},
+        "fp-nourl-context": {364: "a short reply in a conversation", 506: "an unfinished sentence"},
+        "fp-nourl-explicit": {265: "a sexual joke between acquaintances"},
+        "fp-nourl-other": {474: "asking an acquaintance for an email address"},
+        "fp-url-broken": {705: "order confirmation, the link returns error 502"},
+        "fp-url-other": {1: "the link redirects to an Amazon sign-in page"},
+        "fn-broken": {889: "survey invitation, the survey is closed"},
         "fn-trusted": {
-            1015: "quảng bá ứng dụng bằng liên kết Google Play",
-            1121: "mời việc làm thu nhập cao qua liên kết WhatsApp",
+            1015: "app promotion with a Google Play link",
+            1121: "high-income job offer through a WhatsApp link",
         },
     },
     "qwen3-vl:8b-instruct": {
-        "fp-nourl-context": {506: "một câu bỏ lửng"},
-        "fp-nourl-explicit": {285: "câu chửi trong hội thoại cá nhân"},
-        "fp-nourl-other": {43: "mã xác thực AWS"},
-        "fp-url-broken": {938: "xác nhận đơn hàng, liên kết trả lỗi 502"},
-        "fp-url-other": {159: "mã WhatsApp kèm liên kết xác thực"},
+        "fp-nourl-context": {506: "an unfinished sentence"},
+        "fp-nourl-explicit": {285: "swearing in a private conversation"},
+        "fp-nourl-other": {43: "an AWS verification code"},
+        "fp-url-broken": {938: "order confirmation, the link returns error 502"},
+        "fp-url-other": {159: "a WhatsApp code with a verification link"},
         "fn-broken": {
-            754: "báo bưu kiện mạo danh bưu chính, liên kết trả 404",
-            1116: "tin chỉ có một liên kết rút gọn đã bị chặn",
+            754: "parcel notice impersonating the postal service, the link returns 404",
+            1116: "a message with only a shortened link that has been blocked",
         },
-        "fn-trusted": {1017: "mời vào nhóm Bitcoin qua WhatsApp"},
+        "fn-trusted": {1017: "invitation to a Bitcoin group on WhatsApp"},
     },
 }
 
@@ -208,26 +208,30 @@ def metric(id_, name, definition, unit="percent", label=None):
     }
 
 
-ACCURACY = metric("accuracy", "Accuracy", "Tỉ lệ phân loại đúng hợp lệ / độc hại trên mọi tin.")
+ACCURACY = metric(
+    "accuracy", "Accuracy", "Share of all messages correctly classified as legitimate or malicious."
+)
 MAL_RECALL = metric(
     "recall-malicious",
-    "Recall — độc hại",
-    "Tỉ lệ tin smishing + spam được gắn cờ (paper: Malicious).",
+    "Recall — malicious",
+    "Share of smishing + spam messages flagged (paper: Malicious).",
     label=MALICIOUS,
 )
 LEGIT_RECALL = metric(
     "recall-legit",
-    "Đúng trên tin legitimate",
-    "Tỉ lệ tin legitimate không bị gắn cờ (recall lớp hợp lệ).",
+    "Correct on legitimate messages",
+    "Share of legitimate messages not flagged (legitimate-class recall).",
     label=LEGIT,
 )
 SMISHING_RECALL = metric(
     "recall-smishing",
-    "Đúng trên tin smishing",
-    "Tỉ lệ tin có nhãn gốc smishing (paper: phishing) được gắn cờ độc hại.",
+    "Correct on smishing messages",
+    "Share of originally smishing (paper: phishing) messages flagged as malicious.",
 )
 SPAM_RECALL = metric(
-    "recall-spam", "Đúng trên tin spam", "Tỉ lệ tin có nhãn gốc spam được gắn cờ độc hại."
+    "recall-spam",
+    "Correct on spam messages",
+    "Share of originally spam messages flagged as malicious.",
 )
 
 # (metric, key in evaluate(), scale)
@@ -236,8 +240,8 @@ GROUP_METRICS = [
     (
         metric(
             "precision-malicious",
-            "Precision — độc hại",
-            "Trong các tin bị gắn cờ, tỉ lệ thật sự độc hại.",
+            "Precision — malicious",
+            "Share of flagged messages that are really malicious.",
             label=MALICIOUS,
         ),
         "precision",
@@ -245,15 +249,15 @@ GROUP_METRICS = [
     ),
     (MAL_RECALL, "recall", 100),
     (
-        metric("f1-malicious", "F1 — độc hại", "Trung bình điều hòa P và R.", label=MALICIOUS),
+        metric("f1-malicious", "F1 — malicious", "Harmonic mean of P and R.", label=MALICIOUS),
         "f1",
         100,
     ),
     (
         metric(
             "precision-legit",
-            "Precision — hợp lệ",
-            "Trong các tin được cho qua, tỉ lệ thật sự hợp lệ.",
+            "Precision — legitimate",
+            "Share of passed messages that are really legitimate.",
             label=LEGIT,
         ),
         "legit_precision",
@@ -261,29 +265,29 @@ GROUP_METRICS = [
     ),
     (LEGIT_RECALL, "legit_recall", 100),
     (
-        metric("f1-legit", "F1 — hợp lệ", "Trung bình điều hòa P và R.", label=LEGIT),
+        metric("f1-legit", "F1 — legitimate", "Harmonic mean of P and R.", label=LEGIT),
         "legit_f1",
         100,
     ),
     (
-        metric("fpr", "Dương tính giả", "Tỉ lệ tin legitimate bị gắn cờ nhầm (FPR)."),
+        metric("fpr", "False positives", "Share of legitimate messages wrongly flagged (FPR)."),
         "fpr",
         100,
     ),
     (SMISHING_RECALL, "smishing_recall", 100),
     (SPAM_RECALL, "spam_recall", 100),
-    (metric("scored", "Mẫu được chấm", "category đọc được True/False.", "count"), "scored", 1),
+    (metric("scored", "Scored samples", "category readable as True/False.", "count"), "scored", 1),
     (
-        metric("unparsed", "Mẫu không đọc được", "Không chấm, được đếm riêng.", "count"),
+        metric("unparsed", "Unreadable samples", "Not scored, counted separately.", "count"),
         "unparsed",
         1,
     ),
-    (metric("errors", "Mẫu lỗi chạy", "Trường error khác rỗng.", "count"), "errors", 1),
+    (metric("errors", "Run errors", "The error field is not empty.", "count"), "errors", 1),
     (
         metric(
             "fallbacks",
             "detection_failed",
-            "Pipeline trả phán quyết dự phòng; vẫn được chấm như evaluate.py.",
+            "The pipeline returned a fallback verdict; still scored, as in evaluate.py.",
             "count",
         ),
         "fallbacks",
@@ -292,8 +296,8 @@ GROUP_METRICS = [
     (
         metric(
             "mean-time",
-            "Thời gian trung bình mỗi tin",
-            "Đo khi nhiều worker chạy song song; không phải độ trễ của một yêu cầu đơn lẻ.",
+            "Mean time per message",
+            "Measured with parallel workers; not the latency of a single request.",
             "ms",
         ),
         "mean_seconds",
@@ -321,8 +325,8 @@ def error_summaries(model: str, result: dict, examples: dict) -> list[dict]:
         if not indexes:
             continue
         shown = "; ".join(f"idx {idx} ({text})" for idx, text in chosen.items())
-        summary = "Theo từ khóa trong lý do mô hình nêu; chưa kiểm chứng nguyên nhân." + (
-            f" Ví dụ: {shown}." if shown else ""
+        summary = "Grouped by keywords in the model's stated reason; the cause is not verified." + (
+            f" Examples: {shown}." if shown else ""
         )
         entries.append(
             {
@@ -364,7 +368,7 @@ def build_artifact(
                 "name": name,
                 "version": model_id(tag),
                 "origin": "group",
-                "description": f"Ollama tag {tag} (bản 4-bit), thay GPT-4o ở mọi bước LLM.",
+                "description": f"Ollama tag {tag} (4-bit), replacing GPT-4o in every LLM step.",
                 "labels": [LEGIT, MALICIOUS],
                 "source_ids": ["code", "runs"],
             }
@@ -390,12 +394,12 @@ def build_artifact(
             "name": "GPT-4o",
             "version": "gpt-4o-2024-08-06",
             "origin": "paper",
-            "description": "Mô hình của SmishX trong paper.",
+            "description": "The model SmishX uses in the paper.",
             "labels": [LEGIT, MALICIOUS],
             "source_ids": ["paper"],
         }
     )
-    hashes = [{"name": f"SHA-256 kết quả {tag}", "value": digest} for tag, _, digest in runs]
+    hashes = [{"name": f"SHA-256 of {tag} results", "value": digest} for tag, _, digest in runs]
     fallback_note = "; ".join(
         f"{tag}: {result['fallbacks']}" for tag, result, _ in runs if result["fallbacks"]
     )
@@ -409,13 +413,13 @@ def build_artifact(
             "reviewed_at": reviewed_at,
         },
         "summary": (
-            "Nhóm chạy pipeline SmishX trên 1.200 SMS của paper bằng hai mô hình mở với "
-            "bằng chứng web thu thập sẵn. Đây không phải kết quả GPT-4o và không so sánh trực "
-            "tiếp được với paper."
+            "The team ran the SmishX pipeline on the paper's 1,200 SMS with two open models and "
+            "pre-collected web evidence. These are not GPT-4o results and are not directly "
+            "comparable with the paper."
         ),
         "protocol": (
-            "Phân loại nhị phân hợp lệ / độc hại (smishing + spam). Kết quả paper và kết quả "
-            "nhóm khác mô hình, thời điểm và cách thu thập bằng chứng."
+            "Binary legitimate / malicious (smishing + spam) classification. Paper and group "
+            "results differ in model, time and evidence collection."
         ),
         "source_ids": ["paper", "code", "dataset", "runs"],
         "citations": [
@@ -424,74 +428,75 @@ def build_artifact(
                 "title": "Wang et al. Can You Walk Me Through It? Explainable SMS Phishing "
                 "Detection using LLM-based Agents. SOUPS 2025.",
                 "url": PAPER_PDF,
-                "locator": "§3, §4.1–4.2, Bảng 1–2; Phụ lục A, Bảng 9; tr. 37–56",
+                "locator": "§3, §4.1–4.2, Tables 1–2; Appendix A, Table 9; pp. 37–56",
             },
             {
                 "id": "code",
-                "title": "SmishX-Code, nhánh Tri_Test_Models",
+                "title": "SmishX-Code, branch Tri_Test_Models",
                 "url": f"{REPO}/tree/{COMMIT}",
                 "locator": f"commit {COMMIT}: main.py, experiments/, kaggle/, scripts/",
             },
             {
                 "id": "dataset",
-                "title": "Tập 1.200 SMS đi kèm paper",
+                "title": "The 1,200-SMS set released with the paper",
                 "url": f"{REPO}/blob/{COMMIT}/data/dataset.csv",
                 "locator": "data/dataset.csv",
             },
             {
                 "id": "runs",
-                "title": "Kết quả từng tin của hai lần chạy (không công khai: chứa SMS)",
+                "title": "Per-message results of the two runs (not public: they contain SMS)",
                 "url": f"{REPO}/blob/{COMMIT}/experiments/evaluate.py",
-                "locator": "Cách chấm: experiments/evaluate.py; tệp đầu vào xác định bằng SHA-256",
+                "locator": "Scoring: experiments/evaluate.py; input files identified by SHA-256",
             },
         ],
         "sections": [
             {
                 "key": "methodology",
                 "origin": "paper",
-                "title": "Cách paper đo",
+                "title": "How the paper measured",
                 "paragraphs": [
-                    "Paper phân loại nhị phân: hợp lệ và độc hại (phishing + spam). Accuracy "
-                    "theo từng loại là tỉ lệ tin loại đó được phân loại đúng. Paper không báo "
-                    "precision, F1 và không nêu cách xử lý mẫu lỗi.",
-                    "Bằng chứng web được thu thập khi chạy, và tin có URL được chọn khi URL còn "
-                    "hoạt động.",
-                    "Phụ lục A của paper còn báo accuracy 87,4% với Qwen2.5-VL 72B và 96,2% với "
-                    "DeepSeek-v3; đó không phải hai mô hình nhóm đã chạy.",
+                    "The paper classifies in two classes: legitimate and malicious (phishing + "
+                    "spam). Per-type accuracy is the share of messages of that type classified "
+                    "correctly. The paper reports no precision or F1 and does not say how failed "
+                    "samples were handled.",
+                    "Web evidence was collected at run time, and messages with a URL were "
+                    "selected while the URL was still live.",
+                    "Appendix A of the paper also reports 87.4% accuracy with Qwen2.5-VL 72B and "
+                    "96.2% with DeepSeek-v3; those are not the two models the team ran.",
                 ],
                 "source_ids": ["paper"],
             },
             {
                 "key": "reproduction",
                 "origin": "group",
-                "title": "Cấu hình lần chạy của nhóm",
+                "title": "Configuration of the team's run",
                 "paragraphs": [
-                    "Bằng chứng web (chuyển hướng, nội dung trang, WHOIS, ảnh chụp) được thu "
-                    "thập một lần trên máy cục bộ; khi chạy mô hình không URL nào được truy "
-                    "cập. Prompt giữ nguyên.",
-                    "Cấu hình dưới đây đọc từ mã ở commit đã nêu, chưa đối chiếu với log của "
-                    "lần chạy.",
+                    "Web evidence (redirects, page content, WHOIS, screenshots) was collected "
+                    "once on a local machine; no URL was accessed while the models ran. Prompts "
+                    "are unchanged.",
+                    "The configuration below is read from the code at the stated commit and has "
+                    "not been checked against the run logs.",
                 ],
                 "configuration": [
-                    {"name": "Phục vụ mô hình", "value": "Ollama 4-bit trên Kaggle, 2 × T4"},
+                    {"name": "Model serving", "value": "Ollama 4-bit on Kaggle, 2 × T4"},
                     {
                         "name": "Context length",
                         "value": "8192 (kaggle/make_offline_notebook.py)",
                     },
-                    {"name": "Song song", "value": "3 worker mỗi GPU"},
-                    {"name": "Nhiệt độ / seed", "value": "Mã không đặt (mặc định của Ollama)"},
+                    {"name": "Parallelism", "value": "3 workers per GPU"},
+                    {"name": "Temperature / seed", "value": "Not set by the code (Ollama default)"},
                     {
-                        "name": "Thử lại",
-                        "value": "Tối đa 3 lần khi JSON sai; lần cuối tắt JSON mode",
+                        "name": "Retries",
+                        "value": "Up to 3 times on invalid JSON; JSON mode off on the last try",
                     },
                     {
-                        "name": "Ảnh chụp",
-                        "value": "Thu nhỏ vừa 2048×2048, cạnh ngắn tối đa 768",
+                        "name": "Screenshots",
+                        "value": "Scaled to fit 2048×2048, short side at most 768",
                     },
-                    {"name": "Brand search", "value": "Tắt"},
-                    {"name": "Ngày chạy", "value": "Chưa cung cấp"},
-                    {"name": "Ngày thu thập bằng chứng", "value": "Chưa cung cấp (năm 2026)"},
-                    {"name": "Lệnh tính số", "value": "backend/scripts/lab03_metrics.py"},
+                    {"name": "Brand search", "value": "Off"},
+                    {"name": "Run date", "value": "Not provided"},
+                    {"name": "Evidence collection date", "value": "Not provided (2026)"},
+                    {"name": "Metrics command", "value": "backend/scripts/lab03_metrics.py"},
                     *hashes,
                 ],
                 "source_ids": ["code", "runs"],
@@ -499,23 +504,23 @@ def build_artifact(
             {
                 "key": "limitations",
                 "origin": "group",
-                "title": "Giới hạn khi đọc số",
+                "title": "Limits when reading the figures",
                 "paragraphs": [
-                    "Khác mô hình (Gemma 3 12B, Qwen3-VL 8B thay GPT-4o), khác bằng chứng (thu "
-                    "thập sẵn năm 2026, tắt brand search) và có thêm thử lại: không so sánh "
-                    "trực tiếp với paper.",
-                    "Giả thuyết, chưa kiểm chứng: nhiều liên kết của tập dữ liệu đã ngừng hoạt "
-                    "động khi nhóm thu thập, làm thay đổi bằng chứng mà mô hình nhận được.",
-                    "Pipeline chỉ trả True/False nên không có số liệu ba lớp (legitimate / spam "
-                    "/ smishing): không khả dụng.",
-                    "Mỗi mô hình chạy một lần; không có khoảng tin cậy."
+                    "A different model (Gemma 3 12B and Qwen3-VL 8B instead of GPT-4o), "
+                    "different evidence (pre-collected in 2026, brand search off) and added "
+                    "retries: not directly comparable with the paper.",
+                    "Unverified hypothesis: many links in the dataset had stopped working by the "
+                    "time the team collected them, which changes the evidence the model received.",
+                    "The pipeline only returns True/False, so there are no three-class "
+                    "(legitimate / spam / smishing) figures: not available.",
+                    "Each model ran once; there are no confidence intervals."
                     + (
-                        f" Phán quyết dự phòng (detection_failed) vẫn được chấm — {fallback_note}."
+                        f" Fallback verdicts (detection_failed) are still scored — {fallback_note}."
                         if fallback_note
                         else ""
                     ),
-                    "Các số này không phải của bản demo SmishX trên trang Scanner (demo dùng "
-                    "mô hình Gemini trên tin tổng hợp).",
+                    "These figures are not from the SmishX demo on the Scanner page (the demo "
+                    "uses a Gemini model on synthetic messages).",
                 ],
                 "source_ids": ["code", "runs"],
             },
@@ -523,17 +528,17 @@ def build_artifact(
         "datasets": [
             {
                 "id": "smishx-1200",
-                "name": "SmishX SMS (tập của paper)",
+                "name": "SmishX SMS (the paper's set)",
                 "version": COMMIT[:7],
                 "origin": "paper",
                 "availability": "available",
-                "description": "SMS thực tế do tác giả paper tổng hợp và gán nhãn lại.",
+                "description": "Real SMS compiled and relabelled by the paper's authors.",
                 "source_ids": ["paper", "dataset"],
                 "size": size,
-                "annotation": "Hai người gán nhãn độc lập rồi thống nhất (paper §4.1).",
+                "annotation": "Two annotators labelled independently, then agreed (paper §4.1).",
                 "quality": (
-                    f"{duplicates} dòng lặp nguyên văn (cùng nhãn), giữ nguyên khi chấm. Cột "
-                    f"if_URL đánh dấu {with_url} tin; paper ghi 636."
+                    f"{duplicates} verbatim duplicate rows (same label), kept for scoring. The "
+                    f"if_URL column marks {with_url} messages; the paper states 636."
                 ),
                 "duplicates": duplicates,
             }
@@ -542,10 +547,10 @@ def build_artifact(
         "distributions": [
             {
                 "id": "labels",
-                "title": "Phân bố nhãn gốc",
+                "title": "Original label distribution",
                 "kind": "class",
                 "dataset_id": "smishx-1200",
-                "population": "Toàn bộ tập",
+                "population": "Whole set",
                 "sample_size": size,
                 "source_ids": ["dataset"],
                 "bins": [
@@ -558,12 +563,12 @@ def build_artifact(
         "evaluations": [
             {
                 "id": "paper-gpt4o",
-                "title": "SmishX với GPT-4o (số công bố trong paper)",
+                "title": "SmishX with GPT-4o (figures published in the paper)",
                 "origin": "paper",
                 "dataset_id": "smishx-1200",
-                "split": "Toàn bộ tập, không chia train/test",
-                "protocol": "Paper §4.2, Bảng 1 và Bảng 2.",
-                "evidence": "Trực tiếp khi chạy; URL còn hoạt động lúc chọn mẫu",
+                "split": "Whole set, no train/test split",
+                "protocol": "Paper §4.2, Tables 1 and 2.",
+                "evidence": "Live at run time; URLs still working when sampled",
                 "sample_size": size,
                 "source_ids": ["paper"],
                 "metrics": [m for m, _ in PAPER_SCORES],
@@ -576,16 +581,16 @@ def build_artifact(
             },
             {
                 "id": "group-benchmark",
-                "title": "Nhóm tái tạo với mô hình mở",
+                "title": "Team reproduction with open models",
                 "origin": "group",
                 "dataset_id": "smishx-1200",
-                "split": "Toàn bộ tập, không chia train/test",
+                "split": "Whole set, no train/test split",
                 "protocol": (
-                    "Chấm như experiments/evaluate.py: lớp dương là smishing + spam; category "
-                    "dạng bool hoặc chuỗi được chuẩn hóa; mẫu không đọc được không chấm và "
-                    "được đếm riêng."
+                    "Scored as in experiments/evaluate.py: the positive class is smishing + "
+                    "spam; category is normalised from bool or string; unreadable samples are "
+                    "not scored and are counted separately."
                 ),
-                "evidence": "Thu thập sẵn (cache) năm 2026; brand search tắt",
+                "evidence": "Pre-collected (cached) in 2026; brand search off",
                 "sample_size": size,
                 "source_ids": ["code", "runs", "dataset"],
                 "metrics": [m for m, _, _ in GROUP_METRICS],

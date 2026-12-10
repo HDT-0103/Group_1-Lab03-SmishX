@@ -7,8 +7,8 @@
     "reviewed_by": "Nguyen Truong Son",
     "reviewed_at": "2026-12-08"
   },
-  "summary": "Nhóm chạy pipeline SmishX trên 1.200 SMS của paper bằng hai mô hình mở với bằng chứng web thu thập sẵn. Đây không phải kết quả GPT-4o và không so sánh trực tiếp được với paper.",
-  "protocol": "Phân loại nhị phân hợp lệ / độc hại (smishing + spam). Kết quả paper và kết quả nhóm khác mô hình, thời điểm và cách thu thập bằng chứng.",
+  "summary": "The team ran the SmishX pipeline on the paper's 1,200 SMS with two open models and pre-collected web evidence. These are not GPT-4o results and are not directly comparable with the paper.",
+  "protocol": "Binary legitimate / malicious (smishing + spam) classification. Paper and group results differ in model, time and evidence collection.",
   "source_ids": [
     "paper",
     "code",
@@ -20,36 +20,36 @@
       "id": "paper",
       "title": "Wang et al. Can You Walk Me Through It? Explainable SMS Phishing Detection using LLM-based Agents. SOUPS 2025.",
       "url": "https://www.usenix.org/system/files/soups2025-wang.pdf",
-      "locator": "§3, §4.1–4.2, Bảng 1–2; Phụ lục A, Bảng 9; tr. 37–56"
+      "locator": "§3, §4.1–4.2, Tables 1–2; Appendix A, Table 9; pp. 37–56"
     },
     {
       "id": "code",
-      "title": "SmishX-Code, nhánh Tri_Test_Models",
+      "title": "SmishX-Code, branch Tri_Test_Models",
       "url": "https://github.com/HDT-0103/SmishX-Code/tree/04ba7b50db52abef6c3aab4e7abfb3b9a55b01da",
       "locator": "commit 04ba7b50db52abef6c3aab4e7abfb3b9a55b01da: main.py, experiments/, kaggle/, scripts/"
     },
     {
       "id": "dataset",
-      "title": "Tập 1.200 SMS đi kèm paper",
+      "title": "The 1,200-SMS set released with the paper",
       "url": "https://github.com/HDT-0103/SmishX-Code/blob/04ba7b50db52abef6c3aab4e7abfb3b9a55b01da/data/dataset.csv",
       "locator": "data/dataset.csv"
     },
     {
       "id": "runs",
-      "title": "Kết quả từng tin của hai lần chạy (không công khai: chứa SMS)",
+      "title": "Per-message results of the two runs (not public: they contain SMS)",
       "url": "https://github.com/HDT-0103/SmishX-Code/blob/04ba7b50db52abef6c3aab4e7abfb3b9a55b01da/experiments/evaluate.py",
-      "locator": "Cách chấm: experiments/evaluate.py; tệp đầu vào xác định bằng SHA-256"
+      "locator": "Scoring: experiments/evaluate.py; input files identified by SHA-256"
     }
   ],
   "sections": [
     {
       "key": "methodology",
       "origin": "paper",
-      "title": "Cách paper đo",
+      "title": "How the paper measured",
       "paragraphs": [
-        "Paper phân loại nhị phân: hợp lệ và độc hại (phishing + spam). Accuracy theo từng loại là tỉ lệ tin loại đó được phân loại đúng. Paper không báo precision, F1 và không nêu cách xử lý mẫu lỗi.",
-        "Bằng chứng web được thu thập khi chạy, và tin có URL được chọn khi URL còn hoạt động.",
-        "Phụ lục A của paper còn báo accuracy 87,4% với Qwen2.5-VL 72B và 96,2% với DeepSeek-v3; đó không phải hai mô hình nhóm đã chạy."
+        "The paper classifies in two classes: legitimate and malicious (phishing + spam). Per-type accuracy is the share of messages of that type classified correctly. The paper reports no precision or F1 and does not say how failed samples were handled.",
+        "Web evidence was collected at run time, and messages with a URL were selected while the URL was still live.",
+        "Appendix A of the paper also reports 87.4% accuracy with Qwen2.5-VL 72B and 96.2% with DeepSeek-v3; those are not the two models the team ran."
       ],
       "source_ids": [
         "paper"
@@ -59,10 +59,10 @@
     {
       "key": "reproduction",
       "origin": "group",
-      "title": "Cấu hình lần chạy của nhóm",
+      "title": "Configuration of the team's run",
       "paragraphs": [
-        "Bằng chứng web (chuyển hướng, nội dung trang, WHOIS, ảnh chụp) được thu thập một lần trên máy cục bộ; khi chạy mô hình không URL nào được truy cập. Prompt giữ nguyên.",
-        "Cấu hình dưới đây đọc từ mã ở commit đã nêu, chưa đối chiếu với log của lần chạy."
+        "Web evidence (redirects, page content, WHOIS, screenshots) was collected once on a local machine; no URL was accessed while the models ran. Prompts are unchanged.",
+        "The configuration below is read from the code at the stated commit and has not been checked against the run logs."
       ],
       "source_ids": [
         "code",
@@ -70,51 +70,51 @@
       ],
       "configuration": [
         {
-          "name": "Phục vụ mô hình",
-          "value": "Ollama 4-bit trên Kaggle, 2 × T4"
+          "name": "Model serving",
+          "value": "Ollama 4-bit on Kaggle, 2 × T4"
         },
         {
           "name": "Context length",
           "value": "8192 (kaggle/make_offline_notebook.py)"
         },
         {
-          "name": "Song song",
-          "value": "3 worker mỗi GPU"
+          "name": "Parallelism",
+          "value": "3 workers per GPU"
         },
         {
-          "name": "Nhiệt độ / seed",
-          "value": "Mã không đặt (mặc định của Ollama)"
+          "name": "Temperature / seed",
+          "value": "Not set by the code (Ollama default)"
         },
         {
-          "name": "Thử lại",
-          "value": "Tối đa 3 lần khi JSON sai; lần cuối tắt JSON mode"
+          "name": "Retries",
+          "value": "Up to 3 times on invalid JSON; JSON mode off on the last try"
         },
         {
-          "name": "Ảnh chụp",
-          "value": "Thu nhỏ vừa 2048×2048, cạnh ngắn tối đa 768"
+          "name": "Screenshots",
+          "value": "Scaled to fit 2048×2048, short side at most 768"
         },
         {
           "name": "Brand search",
-          "value": "Tắt"
+          "value": "Off"
         },
         {
-          "name": "Ngày chạy",
-          "value": "Chưa cung cấp"
+          "name": "Run date",
+          "value": "Not provided"
         },
         {
-          "name": "Ngày thu thập bằng chứng",
-          "value": "Chưa cung cấp (năm 2026)"
+          "name": "Evidence collection date",
+          "value": "Not provided (2026)"
         },
         {
-          "name": "Lệnh tính số",
+          "name": "Metrics command",
           "value": "backend/scripts/lab03_metrics.py"
         },
         {
-          "name": "SHA-256 kết quả gemma3:12b",
+          "name": "SHA-256 of gemma3:12b results",
           "value": "9973163886c9ea72de7ef0acdf5f86fa248a4b2f064d52806b7b101295b7fd97"
         },
         {
-          "name": "SHA-256 kết quả qwen3-vl:8b-instruct",
+          "name": "SHA-256 of qwen3-vl:8b-instruct results",
           "value": "3fbb8ee32d8fe4a51e14f7e44656930aaa42dd2ba4bc4a31d7b785bcbb3740c5"
         }
       ]
@@ -122,13 +122,13 @@
     {
       "key": "limitations",
       "origin": "group",
-      "title": "Giới hạn khi đọc số",
+      "title": "Limits when reading the figures",
       "paragraphs": [
-        "Khác mô hình (Gemma 3 12B, Qwen3-VL 8B thay GPT-4o), khác bằng chứng (thu thập sẵn năm 2026, tắt brand search) và có thêm thử lại: không so sánh trực tiếp với paper.",
-        "Giả thuyết, chưa kiểm chứng: nhiều liên kết của tập dữ liệu đã ngừng hoạt động khi nhóm thu thập, làm thay đổi bằng chứng mà mô hình nhận được.",
-        "Pipeline chỉ trả True/False nên không có số liệu ba lớp (legitimate / spam / smishing): không khả dụng.",
-        "Mỗi mô hình chạy một lần; không có khoảng tin cậy. Phán quyết dự phòng (detection_failed) vẫn được chấm — qwen3-vl:8b-instruct: 1.",
-        "Các số này không phải của bản demo SmishX trên trang Scanner (demo dùng mô hình Gemini trên tin tổng hợp)."
+        "A different model (Gemma 3 12B and Qwen3-VL 8B instead of GPT-4o), different evidence (pre-collected in 2026, brand search off) and added retries: not directly comparable with the paper.",
+        "Unverified hypothesis: many links in the dataset had stopped working by the time the team collected them, which changes the evidence the model received.",
+        "The pipeline only returns True/False, so there are no three-class (legitimate / spam / smishing) figures: not available.",
+        "Each model ran once; there are no confidence intervals. Fallback verdicts (detection_failed) are still scored — qwen3-vl:8b-instruct: 1.",
+        "These figures are not from the SmishX demo on the Scanner page (the demo uses a Gemini model on synthetic messages)."
       ],
       "source_ids": [
         "code",
@@ -140,18 +140,18 @@
   "datasets": [
     {
       "id": "smishx-1200",
-      "name": "SmishX SMS (tập của paper)",
+      "name": "SmishX SMS (the paper's set)",
       "version": "04ba7b5",
       "origin": "paper",
       "availability": "available",
-      "description": "SMS thực tế do tác giả paper tổng hợp và gán nhãn lại.",
+      "description": "Real SMS compiled and relabelled by the paper's authors.",
       "source_ids": [
         "paper",
         "dataset"
       ],
       "size": 1200,
-      "annotation": "Hai người gán nhãn độc lập rồi thống nhất (paper §4.1).",
-      "quality": "13 dòng lặp nguyên văn (cùng nhãn), giữ nguyên khi chấm. Cột if_URL đánh dấu 628 tin; paper ghi 636.",
+      "annotation": "Two annotators labelled independently, then agreed (paper §4.1).",
+      "quality": "13 verbatim duplicate rows (same label), kept for scoring. The if_URL column marks 628 messages; the paper states 636.",
       "duplicates": 13
     }
   ],
@@ -161,10 +161,10 @@
       "name": "Gemma 3 12B",
       "version": "gemma3-12b",
       "origin": "group",
-      "description": "Ollama tag gemma3:12b (bản 4-bit), thay GPT-4o ở mọi bước LLM.",
+      "description": "Ollama tag gemma3:12b (4-bit), replacing GPT-4o in every LLM step.",
       "labels": [
-        "Hợp lệ",
-        "Độc hại"
+        "Legitimate",
+        "Malicious"
       ],
       "source_ids": [
         "code",
@@ -176,10 +176,10 @@
       "name": "Qwen3-VL 8B Instruct",
       "version": "qwen3-vl-8b-instruct",
       "origin": "group",
-      "description": "Ollama tag qwen3-vl:8b-instruct (bản 4-bit), thay GPT-4o ở mọi bước LLM.",
+      "description": "Ollama tag qwen3-vl:8b-instruct (4-bit), replacing GPT-4o in every LLM step.",
       "labels": [
-        "Hợp lệ",
-        "Độc hại"
+        "Legitimate",
+        "Malicious"
       ],
       "source_ids": [
         "code",
@@ -191,10 +191,10 @@
       "name": "GPT-4o",
       "version": "gpt-4o-2024-08-06",
       "origin": "paper",
-      "description": "Mô hình của SmishX trong paper.",
+      "description": "The model SmishX uses in the paper.",
       "labels": [
-        "Hợp lệ",
-        "Độc hại"
+        "Legitimate",
+        "Malicious"
       ],
       "source_ids": [
         "paper"
@@ -204,10 +204,10 @@
   "distributions": [
     {
       "id": "labels",
-      "title": "Phân bố nhãn gốc",
+      "title": "Original label distribution",
       "kind": "class",
       "dataset_id": "smishx-1200",
-      "population": "Toàn bộ tập",
+      "population": "Whole set",
       "sample_size": 1200,
       "source_ids": [
         "dataset"
@@ -231,12 +231,12 @@
   "evaluations": [
     {
       "id": "paper-gpt4o",
-      "title": "SmishX với GPT-4o (số công bố trong paper)",
+      "title": "SmishX with GPT-4o (figures published in the paper)",
       "origin": "paper",
       "dataset_id": "smishx-1200",
-      "split": "Toàn bộ tập, không chia train/test",
-      "protocol": "Paper §4.2, Bảng 1 và Bảng 2.",
-      "evidence": "Trực tiếp khi chạy; URL còn hoạt động lúc chọn mẫu",
+      "split": "Whole set, no train/test split",
+      "protocol": "Paper §4.2, Tables 1 and 2.",
+      "evidence": "Live at run time; URLs still working when sampled",
       "sample_size": 1200,
       "source_ids": [
         "paper"
@@ -245,39 +245,39 @@
         {
           "id": "accuracy",
           "name": "Accuracy",
-          "definition": "Tỉ lệ phân loại đúng hợp lệ / độc hại trên mọi tin.",
+          "definition": "Share of all messages correctly classified as legitimate or malicious.",
           "unit": "percent",
           "averaging": "not_applicable",
           "class_label": null
         },
         {
           "id": "recall-malicious",
-          "name": "Recall — độc hại",
-          "definition": "Tỉ lệ tin smishing + spam được gắn cờ (paper: Malicious).",
+          "name": "Recall — malicious",
+          "definition": "Share of smishing + spam messages flagged (paper: Malicious).",
           "unit": "percent",
           "averaging": "per_class",
-          "class_label": "Độc hại"
+          "class_label": "Malicious"
         },
         {
           "id": "recall-legit",
-          "name": "Đúng trên tin legitimate",
-          "definition": "Tỉ lệ tin legitimate không bị gắn cờ (recall lớp hợp lệ).",
+          "name": "Correct on legitimate messages",
+          "definition": "Share of legitimate messages not flagged (legitimate-class recall).",
           "unit": "percent",
           "averaging": "per_class",
-          "class_label": "Hợp lệ"
+          "class_label": "Legitimate"
         },
         {
           "id": "recall-smishing",
-          "name": "Đúng trên tin smishing",
-          "definition": "Tỉ lệ tin có nhãn gốc smishing (paper: phishing) được gắn cờ độc hại.",
+          "name": "Correct on smishing messages",
+          "definition": "Share of originally smishing (paper: phishing) messages flagged as malicious.",
           "unit": "percent",
           "averaging": "not_applicable",
           "class_label": null
         },
         {
           "id": "recall-spam",
-          "name": "Đúng trên tin spam",
-          "definition": "Tỉ lệ tin có nhãn gốc spam được gắn cờ độc hại.",
+          "name": "Correct on spam messages",
+          "definition": "Share of originally spam messages flagged as malicious.",
           "unit": "percent",
           "averaging": "not_applicable",
           "class_label": null
@@ -314,12 +314,12 @@
     },
     {
       "id": "group-benchmark",
-      "title": "Nhóm tái tạo với mô hình mở",
+      "title": "Team reproduction with open models",
       "origin": "group",
       "dataset_id": "smishx-1200",
-      "split": "Toàn bộ tập, không chia train/test",
-      "protocol": "Chấm như experiments/evaluate.py: lớp dương là smishing + spam; category dạng bool hoặc chuỗi được chuẩn hóa; mẫu không đọc được không chấm và được đếm riêng.",
-      "evidence": "Thu thập sẵn (cache) năm 2026; brand search tắt",
+      "split": "Whole set, no train/test split",
+      "protocol": "Scored as in experiments/evaluate.py: the positive class is smishing + spam; category is normalised from bool or string; unreadable samples are not scored and are counted separately.",
+      "evidence": "Pre-collected (cached) in 2026; brand search off",
       "sample_size": 1200,
       "source_ids": [
         "code",
@@ -330,103 +330,103 @@
         {
           "id": "accuracy",
           "name": "Accuracy",
-          "definition": "Tỉ lệ phân loại đúng hợp lệ / độc hại trên mọi tin.",
+          "definition": "Share of all messages correctly classified as legitimate or malicious.",
           "unit": "percent",
           "averaging": "not_applicable",
           "class_label": null
         },
         {
           "id": "precision-malicious",
-          "name": "Precision — độc hại",
-          "definition": "Trong các tin bị gắn cờ, tỉ lệ thật sự độc hại.",
+          "name": "Precision — malicious",
+          "definition": "Share of flagged messages that are really malicious.",
           "unit": "percent",
           "averaging": "per_class",
-          "class_label": "Độc hại"
+          "class_label": "Malicious"
         },
         {
           "id": "recall-malicious",
-          "name": "Recall — độc hại",
-          "definition": "Tỉ lệ tin smishing + spam được gắn cờ (paper: Malicious).",
+          "name": "Recall — malicious",
+          "definition": "Share of smishing + spam messages flagged (paper: Malicious).",
           "unit": "percent",
           "averaging": "per_class",
-          "class_label": "Độc hại"
+          "class_label": "Malicious"
         },
         {
           "id": "f1-malicious",
-          "name": "F1 — độc hại",
-          "definition": "Trung bình điều hòa P và R.",
+          "name": "F1 — malicious",
+          "definition": "Harmonic mean of P and R.",
           "unit": "percent",
           "averaging": "per_class",
-          "class_label": "Độc hại"
+          "class_label": "Malicious"
         },
         {
           "id": "precision-legit",
-          "name": "Precision — hợp lệ",
-          "definition": "Trong các tin được cho qua, tỉ lệ thật sự hợp lệ.",
+          "name": "Precision — legitimate",
+          "definition": "Share of passed messages that are really legitimate.",
           "unit": "percent",
           "averaging": "per_class",
-          "class_label": "Hợp lệ"
+          "class_label": "Legitimate"
         },
         {
           "id": "recall-legit",
-          "name": "Đúng trên tin legitimate",
-          "definition": "Tỉ lệ tin legitimate không bị gắn cờ (recall lớp hợp lệ).",
+          "name": "Correct on legitimate messages",
+          "definition": "Share of legitimate messages not flagged (legitimate-class recall).",
           "unit": "percent",
           "averaging": "per_class",
-          "class_label": "Hợp lệ"
+          "class_label": "Legitimate"
         },
         {
           "id": "f1-legit",
-          "name": "F1 — hợp lệ",
-          "definition": "Trung bình điều hòa P và R.",
+          "name": "F1 — legitimate",
+          "definition": "Harmonic mean of P and R.",
           "unit": "percent",
           "averaging": "per_class",
-          "class_label": "Hợp lệ"
+          "class_label": "Legitimate"
         },
         {
           "id": "fpr",
-          "name": "Dương tính giả",
-          "definition": "Tỉ lệ tin legitimate bị gắn cờ nhầm (FPR).",
+          "name": "False positives",
+          "definition": "Share of legitimate messages wrongly flagged (FPR).",
           "unit": "percent",
           "averaging": "not_applicable",
           "class_label": null
         },
         {
           "id": "recall-smishing",
-          "name": "Đúng trên tin smishing",
-          "definition": "Tỉ lệ tin có nhãn gốc smishing (paper: phishing) được gắn cờ độc hại.",
+          "name": "Correct on smishing messages",
+          "definition": "Share of originally smishing (paper: phishing) messages flagged as malicious.",
           "unit": "percent",
           "averaging": "not_applicable",
           "class_label": null
         },
         {
           "id": "recall-spam",
-          "name": "Đúng trên tin spam",
-          "definition": "Tỉ lệ tin có nhãn gốc spam được gắn cờ độc hại.",
+          "name": "Correct on spam messages",
+          "definition": "Share of originally spam messages flagged as malicious.",
           "unit": "percent",
           "averaging": "not_applicable",
           "class_label": null
         },
         {
           "id": "scored",
-          "name": "Mẫu được chấm",
-          "definition": "category đọc được True/False.",
+          "name": "Scored samples",
+          "definition": "category readable as True/False.",
           "unit": "count",
           "averaging": "not_applicable",
           "class_label": null
         },
         {
           "id": "unparsed",
-          "name": "Mẫu không đọc được",
-          "definition": "Không chấm, được đếm riêng.",
+          "name": "Unreadable samples",
+          "definition": "Not scored, counted separately.",
           "unit": "count",
           "averaging": "not_applicable",
           "class_label": null
         },
         {
           "id": "errors",
-          "name": "Mẫu lỗi chạy",
-          "definition": "Trường error khác rỗng.",
+          "name": "Run errors",
+          "definition": "The error field is not empty.",
           "unit": "count",
           "averaging": "not_applicable",
           "class_label": null
@@ -434,15 +434,15 @@
         {
           "id": "fallbacks",
           "name": "detection_failed",
-          "definition": "Pipeline trả phán quyết dự phòng; vẫn được chấm như evaluate.py.",
+          "definition": "The pipeline returned a fallback verdict; still scored, as in evaluate.py.",
           "unit": "count",
           "averaging": "not_applicable",
           "class_label": null
         },
         {
           "id": "mean-time",
-          "name": "Thời gian trung bình mỗi tin",
-          "definition": "Đo khi nhiều worker chạy song song; không phải độ trễ của một yêu cầu đơn lẻ.",
+          "name": "Mean time per message",
+          "definition": "Measured with parallel workers; not the latency of a single request.",
           "unit": "ms",
           "averaging": "not_applicable",
           "class_label": null
@@ -516,8 +516,8 @@
           "confusion_matrix": {
             "orientation": "rows_actual_columns_predicted",
             "labels": [
-              "Hợp lệ",
-              "Độc hại"
+              "Legitimate",
+              "Malicious"
             ],
             "counts": [
               [
@@ -598,8 +598,8 @@
           "confusion_matrix": {
             "orientation": "rows_actual_columns_predicted",
             "labels": [
-              "Hợp lệ",
-              "Độc hại"
+              "Legitimate",
+              "Malicious"
             ],
             "counts": [
               [
@@ -620,8 +620,8 @@
     {
       "evaluation_id": "group-benchmark",
       "model_id": "gemma3-12b",
-      "category": "Báo nhầm — tin không có URL, lý do nêu: thiếu ngữ cảnh / khó hiểu",
-      "summary": "Theo từ khóa trong lý do mô hình nêu; chưa kiểm chứng nguyên nhân. Ví dụ: idx 364 (câu trả lời ngắn trong hội thoại); idx 506 (một câu bỏ lửng).",
+      "category": "False alarm — no URL, stated reason: missing context / unclear",
+      "summary": "Grouped by keywords in the model's stated reason; the cause is not verified. Examples: idx 364 (a short reply in a conversation); idx 506 (an unfinished sentence).",
       "count": 99,
       "source_ids": [
         "runs",
@@ -631,8 +631,8 @@
     {
       "evaluation_id": "group-benchmark",
       "model_id": "gemma3-12b",
-      "category": "Báo nhầm — tin không có URL, lý do nêu: gợi dục, xúc phạm, phi pháp",
-      "summary": "Theo từ khóa trong lý do mô hình nêu; chưa kiểm chứng nguyên nhân. Ví dụ: idx 265 (chuyện đùa gợi dục giữa người quen).",
+      "category": "False alarm — no URL, stated reason: sexual, offensive or illegal",
+      "summary": "Grouped by keywords in the model's stated reason; the cause is not verified. Examples: idx 265 (a sexual joke between acquaintances).",
       "count": 25,
       "source_ids": [
         "runs",
@@ -642,8 +642,8 @@
     {
       "evaluation_id": "group-benchmark",
       "model_id": "gemma3-12b",
-      "category": "Báo nhầm — tin không có URL, lý do khác",
-      "summary": "Theo từ khóa trong lý do mô hình nêu; chưa kiểm chứng nguyên nhân. Ví dụ: idx 474 (xin địa chỉ email giữa người quen).",
+      "category": "False alarm — no URL, other reason",
+      "summary": "Grouped by keywords in the model's stated reason; the cause is not verified. Examples: idx 474 (asking an acquaintance for an email address).",
       "count": 30,
       "source_ids": [
         "runs",
@@ -653,8 +653,8 @@
     {
       "evaluation_id": "group-benchmark",
       "model_id": "gemma3-12b",
-      "category": "Báo nhầm — tin có URL, lý do nêu: liên kết lỗi / không truy cập được",
-      "summary": "Theo từ khóa trong lý do mô hình nêu; chưa kiểm chứng nguyên nhân. Ví dụ: idx 705 (xác nhận đơn hàng, liên kết trả lỗi 502).",
+      "category": "False alarm — has URL, stated reason: broken link / not accessible",
+      "summary": "Grouped by keywords in the model's stated reason; the cause is not verified. Examples: idx 705 (order confirmation, the link returns error 502).",
       "count": 20,
       "source_ids": [
         "runs",
@@ -664,8 +664,8 @@
     {
       "evaluation_id": "group-benchmark",
       "model_id": "gemma3-12b",
-      "category": "Báo nhầm — tin có URL, lý do khác (tên miền, chuyển hướng, biểu mẫu…)",
-      "summary": "Theo từ khóa trong lý do mô hình nêu; chưa kiểm chứng nguyên nhân. Ví dụ: idx 1 (liên kết chuyển tới trang đăng nhập Amazon).",
+      "category": "False alarm — has URL, other reason (domain, redirect, form…)",
+      "summary": "Grouped by keywords in the model's stated reason; the cause is not verified. Examples: idx 1 (the link redirects to an Amazon sign-in page).",
       "count": 10,
       "source_ids": [
         "runs",
@@ -675,8 +675,8 @@
     {
       "evaluation_id": "group-benchmark",
       "model_id": "gemma3-12b",
-      "category": "Bỏ sót — lý do nêu: liên kết lỗi / không truy cập được",
-      "summary": "Theo từ khóa trong lý do mô hình nêu; chưa kiểm chứng nguyên nhân. Ví dụ: idx 889 (mời làm khảo sát, khảo sát đã đóng).",
+      "category": "Missed — stated reason: broken link / not accessible",
+      "summary": "Grouped by keywords in the model's stated reason; the cause is not verified. Examples: idx 889 (survey invitation, the survey is closed).",
       "count": 1,
       "source_ids": [
         "runs",
@@ -686,8 +686,8 @@
     {
       "evaluation_id": "group-benchmark",
       "model_id": "gemma3-12b",
-      "category": "Bỏ sót — lý do nêu: trang đích hoặc dịch vụ trông hợp lệ",
-      "summary": "Theo từ khóa trong lý do mô hình nêu; chưa kiểm chứng nguyên nhân. Ví dụ: idx 1015 (quảng bá ứng dụng bằng liên kết Google Play); idx 1121 (mời việc làm thu nhập cao qua liên kết WhatsApp).",
+      "category": "Missed — stated reason: the landing page or service looks legitimate",
+      "summary": "Grouped by keywords in the model's stated reason; the cause is not verified. Examples: idx 1015 (app promotion with a Google Play link); idx 1121 (high-income job offer through a WhatsApp link).",
       "count": 10,
       "source_ids": [
         "runs",
@@ -697,8 +697,8 @@
     {
       "evaluation_id": "group-benchmark",
       "model_id": "qwen3-vl-8b",
-      "category": "Báo nhầm — tin không có URL, lý do nêu: thiếu ngữ cảnh / khó hiểu",
-      "summary": "Theo từ khóa trong lý do mô hình nêu; chưa kiểm chứng nguyên nhân. Ví dụ: idx 506 (một câu bỏ lửng).",
+      "category": "False alarm — no URL, stated reason: missing context / unclear",
+      "summary": "Grouped by keywords in the model's stated reason; the cause is not verified. Examples: idx 506 (an unfinished sentence).",
       "count": 27,
       "source_ids": [
         "runs",
@@ -708,8 +708,8 @@
     {
       "evaluation_id": "group-benchmark",
       "model_id": "qwen3-vl-8b",
-      "category": "Báo nhầm — tin không có URL, lý do nêu: gợi dục, xúc phạm, phi pháp",
-      "summary": "Theo từ khóa trong lý do mô hình nêu; chưa kiểm chứng nguyên nhân. Ví dụ: idx 285 (câu chửi trong hội thoại cá nhân).",
+      "category": "False alarm — no URL, stated reason: sexual, offensive or illegal",
+      "summary": "Grouped by keywords in the model's stated reason; the cause is not verified. Examples: idx 285 (swearing in a private conversation).",
       "count": 10,
       "source_ids": [
         "runs",
@@ -719,8 +719,8 @@
     {
       "evaluation_id": "group-benchmark",
       "model_id": "qwen3-vl-8b",
-      "category": "Báo nhầm — tin không có URL, lý do khác",
-      "summary": "Theo từ khóa trong lý do mô hình nêu; chưa kiểm chứng nguyên nhân. Ví dụ: idx 43 (mã xác thực AWS).",
+      "category": "False alarm — no URL, other reason",
+      "summary": "Grouped by keywords in the model's stated reason; the cause is not verified. Examples: idx 43 (an AWS verification code).",
       "count": 10,
       "source_ids": [
         "runs",
@@ -730,8 +730,8 @@
     {
       "evaluation_id": "group-benchmark",
       "model_id": "qwen3-vl-8b",
-      "category": "Báo nhầm — tin có URL, lý do nêu: liên kết lỗi / không truy cập được",
-      "summary": "Theo từ khóa trong lý do mô hình nêu; chưa kiểm chứng nguyên nhân. Ví dụ: idx 938 (xác nhận đơn hàng, liên kết trả lỗi 502).",
+      "category": "False alarm — has URL, stated reason: broken link / not accessible",
+      "summary": "Grouped by keywords in the model's stated reason; the cause is not verified. Examples: idx 938 (order confirmation, the link returns error 502).",
       "count": 12,
       "source_ids": [
         "runs",
@@ -741,8 +741,8 @@
     {
       "evaluation_id": "group-benchmark",
       "model_id": "qwen3-vl-8b",
-      "category": "Báo nhầm — tin có URL, lý do khác (tên miền, chuyển hướng, biểu mẫu…)",
-      "summary": "Theo từ khóa trong lý do mô hình nêu; chưa kiểm chứng nguyên nhân. Ví dụ: idx 159 (mã WhatsApp kèm liên kết xác thực).",
+      "category": "False alarm — has URL, other reason (domain, redirect, form…)",
+      "summary": "Grouped by keywords in the model's stated reason; the cause is not verified. Examples: idx 159 (a WhatsApp code with a verification link).",
       "count": 4,
       "source_ids": [
         "runs",
@@ -752,8 +752,8 @@
     {
       "evaluation_id": "group-benchmark",
       "model_id": "qwen3-vl-8b",
-      "category": "Bỏ sót — lý do nêu: liên kết lỗi / không truy cập được",
-      "summary": "Theo từ khóa trong lý do mô hình nêu; chưa kiểm chứng nguyên nhân. Ví dụ: idx 754 (báo bưu kiện mạo danh bưu chính, liên kết trả 404); idx 1116 (tin chỉ có một liên kết rút gọn đã bị chặn).",
+      "category": "Missed — stated reason: broken link / not accessible",
+      "summary": "Grouped by keywords in the model's stated reason; the cause is not verified. Examples: idx 754 (parcel notice impersonating the postal service, the link returns 404); idx 1116 (a message with only a shortened link that has been blocked).",
       "count": 27,
       "source_ids": [
         "runs",
@@ -763,8 +763,8 @@
     {
       "evaluation_id": "group-benchmark",
       "model_id": "qwen3-vl-8b",
-      "category": "Bỏ sót — lý do nêu: trang đích hoặc dịch vụ trông hợp lệ",
-      "summary": "Theo từ khóa trong lý do mô hình nêu; chưa kiểm chứng nguyên nhân. Ví dụ: idx 1017 (mời vào nhóm Bitcoin qua WhatsApp).",
+      "category": "Missed — stated reason: the landing page or service looks legitimate",
+      "summary": "Grouped by keywords in the model's stated reason; the cause is not verified. Examples: idx 1017 (invitation to a Bitcoin group on WhatsApp).",
       "count": 19,
       "source_ids": [
         "runs",
@@ -774,8 +774,8 @@
     {
       "evaluation_id": "group-benchmark",
       "model_id": "qwen3-vl-8b",
-      "category": "Bỏ sót — lý do khác",
-      "summary": "Theo từ khóa trong lý do mô hình nêu; chưa kiểm chứng nguyên nhân.",
+      "category": "Missed — other reason",
+      "summary": "Grouped by keywords in the model's stated reason; the cause is not verified.",
       "count": 2,
       "source_ids": [
         "runs",

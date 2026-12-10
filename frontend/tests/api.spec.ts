@@ -8,7 +8,7 @@ test('browser connects to real FastAPI and displays honest readiness', async ({ 
   await expect(page.getByText('Đã kết nối API v1')).toBeVisible()
   await expect(page.getByTestId('availability-viguard-ml')).toContainText('Chưa sẵn sàng')
   await page.getByRole('tab', { name: 'Compare', exact: true }).click()
-  await expect(page.getByTestId('availability-smishx-agent')).toContainText('Chưa sẵn sàng')
+  await expect(page.getByTestId('availability-smishx-agent')).toContainText('Not ready')
   const result = await page.evaluate(async () => {
     const path = '/src/lib/api/client.ts'
     const { api } = await import(path)

@@ -1,0 +1,108 @@
+import type { Lang } from '../../lib/lang'
+
+const vi = {
+  empty: {
+    expired: { title: 'Ngữ cảnh đã hết hạn', body: 'Dữ liệu đã được bỏ khỏi bộ nhớ sau thời gian lưu tạm. Hãy trở về Scanner để tiếp tục.' },
+    stale: { title: 'Ngữ cảnh không còn khớp', body: 'Khóa tham chiếu thuộc một kết quả khác. Không thể dùng nó để mở phản hồi hiện tại.' },
+    missing: { title: 'Chưa có kết quả để điều tra', body: 'Mở Investigation từ một kết quả Scanner để xem đúng engine, tin nhắn và dữ liệu đi kèm.' },
+    open: 'Mở Scanner', noteTitle: 'Chỉ đọc dữ liệu đã nhận',
+    noteBody: 'Trang này không tự chạy engine hay truy cập URL. Tải lại trang sẽ mất ngữ cảnh đang giữ trong bộ nhớ.',
+    noteEmpty: 'Chưa có phản hồi thì chưa có evidence hoặc execution trace để hiển thị.',
+  },
+  evidenceStatus: { available: 'Có dữ liệu', unavailable: 'Chưa có dữ liệu', error: 'Lỗi thu thập' },
+  stepStatus: { completed: 'Hoàn tất', failed: 'Thất bại', skipped: 'Đã bỏ qua', timeout: 'Quá thời gian' },
+  stepTitles: {
+    extract_urls_brands: 'Trích URL và tên thương hiệu', redirect_chain: 'Theo chuỗi chuyển hướng', page_text: 'Đọc nội dung trang',
+    domain_info: 'Tra thông tin tên miền (WHOIS)', screenshot_capture: 'Chụp ảnh trang', page_summary: 'Tóm tắt nội dung trang',
+    screenshot_description: 'Mô tả ảnh chụp trang', brand_search: 'Tìm tên miền chính thức của thương hiệu', final_decision: 'Đưa ra phán quyết', user_explanation: 'Viết giải thích cho người dùng',
+  } as Record<string, string>,
+  reasons: ['Bị chặn để bảo vệ hệ thống: địa chỉ không công khai hoặc không hợp lệ.', 'Tên miền không phân giải được.', 'Chưa cấu hình khóa API cho công cụ này.', 'Quá thời gian chờ.'],
+  noKind: 'Loại chưa được cung cấp',
+  notProvided: 'Chưa được cung cấp',
+  page: {
+    title: 'Investigation', subtitle: 'Đọc nguồn, trạng thái và dấu vết của phản hồi.', back: 'Trở về Scanner',
+    graphFailed: 'Chưa thể mở sơ đồ', graphFailedBody: 'Vẫn có thể đọc đầy đủ bằng chứng trong danh sách.', useList: 'Dùng danh sách',
+    context: 'Ngữ cảnh phản hồi', noPrediction: 'Không có prediction', partial: 'Kết quả một phần', complete: 'Phản hồi hoàn tất', clear: 'Xóa ngữ cảnh',
+    analysisId: 'Analysis ID', engineVersion: 'Engine version', latency: 'Thời gian xử lý',
+    compareNote: (partial: boolean) => `Đang xem một engine của Compare. Các outcomes độc lập được giữ khi trở về Scanner${partial ? '; lần đối chiếu có kết quả một phần.' : '.'}`,
+    sms: 'Nội dung SMS đã phân tích',
+    retention: 'Chỉ lưu tạm trong bộ nhớ tối đa 15 phút; tải lại trang sẽ mất dữ liệu. Không có yêu cầu phân tích mới khi mở Investigation.',
+    evidence: 'Bằng chứng', evidenceCount: (n: number) => `${n} mục trong phản hồi`, viewLabel: 'Cách xem bằng chứng', graph: 'Sơ đồ', list: 'Danh sách',
+    noEvidence: 'Không có bằng chứng trong phản hồi', noEvidenceBody: 'Không dựng graph hay suy ra dữ liệu từ prediction hoặc explanation. Có thể đọc trace bên dưới nếu engine cung cấp.',
+    association: 'Đường nối chỉ biểu thị bằng chứng thuộc phản hồi này. Không phải quan hệ suy luận hay xác minh giữa các mục.',
+    graphLoading: 'Đang mở sơ đồ… Danh sách luôn có thể sử dụng.', listLabel: 'Danh sách bằng chứng', idLabel: 'ID:', jump: 'Đến chi tiết bằng chứng đã chọn',
+    inspector: 'Chi tiết bằng chứng', selected: (title: string, status: string) => `Đã chọn: ${title}. ${status}.`, noneSelected: 'Chưa có bằng chứng được chọn.',
+    noDescription: 'Engine không cung cấp mô tả cho mục này.', fed: 'Đã đưa vào prompt quyết định của model.', notFed: 'Không được đưa vào prompt quyết định.',
+    urlOnly: 'URL (chỉ hiển thị, không bấm được):', evidenceId: 'Evidence ID', source: 'Nguồn do engine cung cấp', engine: 'Engine', belongsTo: 'Thuộc phản hồi', idMissing: 'ID chưa được cung cấp',
+    limits: '“Có dữ liệu” không đồng nghĩa đã xác minh. Contract chưa có trường xác minh độc lập, thời điểm thu thập hoặc phương pháp kiểm chứng.',
+    inspectorEmpty: 'Không có mục để kiểm tra. Không tự bổ sung nguồn hoặc metadata.',
+  },
+  trace: {
+    title: 'Dấu vết thực thi', note: 'Chỉ hiển thị các bước trong phản hồi đã nhận. Không phải tiến trình trực tiếp.',
+    none: 'Chưa có execution trace', noneBody: 'Engine không cung cấp bước thực thi trong phản hồi này. Không thể suy ra tool calls hoặc quá trình điều tra.',
+    counts: (total: number, done: number, failed: number, skipped: number) => `${total} bước: ${done} hoàn tất · ${failed} không hoàn tất · ${skipped} bỏ qua`,
+    order: 'Thứ tự do engine trả về; contract chưa có timestamp để xác nhận trình tự thời gian giữa các bước.', unnamed: 'Bước chưa có tên',
+    noSummary: 'Engine không cung cấp tóm tắt cho bước này.', skipReason: 'Lý do bỏ qua: ', failReason: 'Lý do không hoàn tất: ', seeOriginal: 'xem nguyên văn bên dưới.', noReason: 'Engine không cung cấp lý do.', original: 'Nguyên văn:',
+    stepId: 'Step ID', source: 'Nguồn', latency: 'Thời gian xử lý', noLatency: 'Không được cung cấp', evidenceIds: 'Evidence IDs trong bước', viewEvidence: 'Xem bằng chứng', emptyId: '(ID trống)',
+    duplicate: 'ID trùng, chưa thể xác định một mục duy nhất', missing: 'không có trong phản hồi',
+  },
+  graph: {
+    root: 'Phản hồi phân tích', keyboard: 'Nhấn Enter hoặc Space để chọn bằng chứng. Sơ đồ chỉ đọc.', controls: 'Điều khiển sơ đồ', zoomIn: 'Phóng to sơ đồ', zoomOut: 'Thu nhỏ sơ đồ', fit: 'Vừa khung nhìn',
+    idMissing: 'ID chưa được cung cấp', idNone: 'chưa có', edge: 'Bằng chứng nằm trong phản hồi phân tích', node: (title: string, status: string, id: string) => `${title}. ${status}. ID ${id}`,
+  },
+}
+export type InvestigationCopy = typeof vi
+
+const en: InvestigationCopy = {
+  empty: {
+    expired: { title: 'The context has expired', body: 'The data was removed from memory after the temporary retention time. Return to the Scanner to continue.' },
+    stale: { title: 'The context no longer matches', body: 'The reference key belongs to a different result. It cannot be used to open the current response.' },
+    missing: { title: 'No result to investigate yet', body: 'Open Investigation from a Scanner result to see the right engine, message and data.' },
+    open: 'Open Scanner', noteTitle: 'Read only what was received',
+    noteBody: 'This page does not run an engine or open URLs. Reloading the page loses the context held in memory.',
+    noteEmpty: 'With no response there is no evidence or execution trace to show.',
+  },
+  evidenceStatus: { available: 'Available', unavailable: 'Unavailable', error: 'Collection error' },
+  stepStatus: { completed: 'Completed', failed: 'Failed', skipped: 'Skipped', timeout: 'Timed out' },
+  stepTitles: {
+    extract_urls_brands: 'Extract URLs and brand names', redirect_chain: 'Follow the redirect chain', page_text: 'Read the page text',
+    domain_info: 'Look up domain info (WHOIS)', screenshot_capture: 'Capture a page screenshot', page_summary: 'Summarize the page content',
+    screenshot_description: 'Describe the page screenshot', brand_search: 'Find the brand’s official domain', final_decision: 'Make the verdict', user_explanation: 'Write the explanation for the user',
+  },
+  reasons: ['Blocked to protect the system: the address is non-public or invalid.', 'The domain could not be resolved.', 'No API key is configured for this tool.', 'Timed out.'],
+  noKind: 'Type not provided',
+  notProvided: 'Not provided',
+  page: {
+    title: 'Investigation', subtitle: 'Read the source, status and trace of the response.', back: 'Back to Scanner',
+    graphFailed: 'The graph could not be opened', graphFailedBody: 'The full evidence can still be read in the list.', useList: 'Use the list',
+    context: 'Response context', noPrediction: 'No prediction', partial: 'Partial result', complete: 'Response complete', clear: 'Clear context',
+    analysisId: 'Analysis ID', engineVersion: 'Engine version', latency: 'Processing time',
+    compareNote: (partial: boolean) => `You are viewing one engine from Compare. The independent outcomes are kept when you return to the Scanner${partial ? '; this comparison had a partial result.' : '.'}`,
+    sms: 'Analyzed SMS text',
+    retention: 'Held in memory for 15 minutes at most; reloading the page loses it. Opening Investigation sends no new analysis request.',
+    evidence: 'Evidence', evidenceCount: (n: number) => `${n} ${n === 1 ? 'item' : 'items'} in the response`, viewLabel: 'How to view evidence', graph: 'Graph', list: 'List',
+    noEvidence: 'No evidence in the response', noEvidenceBody: 'No graph is built and nothing is inferred from the prediction or explanation. You can read the trace below if the engine provided one.',
+    association: 'Lines only show that the evidence belongs to this response. They are not inference or verification links between items.',
+    graphLoading: 'Opening the graph… The list is always available.', listLabel: 'Evidence list', idLabel: 'ID:', jump: 'Go to the selected evidence details',
+    inspector: 'Evidence details', selected: (title: string, status: string) => `Selected: ${title}. ${status}.`, noneSelected: 'No evidence selected.',
+    noDescription: 'The engine gave no description for this item.', fed: 'Fed to the model’s decision prompt.', notFed: 'Not fed to the decision prompt.',
+    urlOnly: 'URL (display only, not clickable):', evidenceId: 'Evidence ID', source: 'Source provided by the engine', engine: 'Engine', belongsTo: 'Belongs to response', idMissing: 'ID not provided',
+    limits: '“Available” does not mean verified. The contract has no field for independent verification, collection time or the method of verification.',
+    inspectorEmpty: 'Nothing to inspect. No source or metadata is added.',
+  },
+  trace: {
+    title: 'Execution trace', note: 'Shows only the steps in the response received. This is not a live progress view.',
+    none: 'No execution trace', noneBody: 'The engine gave no execution steps in this response. Tool calls or the investigation process cannot be inferred.',
+    counts: (total: number, done: number, failed: number, skipped: number) => `${total} ${total === 1 ? 'step' : 'steps'}: ${done} completed · ${failed} not completed · ${skipped} skipped`,
+    order: 'Order as returned by the engine; the contract has no timestamps to confirm the time sequence between steps.', unnamed: 'Unnamed step',
+    noSummary: 'The engine gave no summary for this step.', skipReason: 'Reason skipped: ', failReason: 'Reason not completed: ', seeOriginal: 'see the original text below.', noReason: 'The engine gave no reason.', original: 'Original text:',
+    stepId: 'Step ID', source: 'Source', latency: 'Processing time', noLatency: 'Not provided', evidenceIds: 'Evidence IDs in this step', viewEvidence: 'View evidence', emptyId: '(empty ID)',
+    duplicate: 'duplicate ID, a single item cannot be identified', missing: 'not in the response',
+  },
+  graph: {
+    root: 'Analysis response', keyboard: 'Press Enter or Space to select the evidence. The graph is read-only.', controls: 'Graph controls', zoomIn: 'Zoom in', zoomOut: 'Zoom out', fit: 'Fit view',
+    idMissing: 'ID not provided', idNone: 'none', edge: 'The evidence belongs to the analysis response', node: (title: string, status: string, id: string) => `${title}. ${status}. ID ${id}`,
+  },
+}
+
+export const investigationCopy: Record<Lang, InvestigationCopy> = { vi, en }

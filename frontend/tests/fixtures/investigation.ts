@@ -28,9 +28,9 @@ export async function setupInvestigation(page: Page, response = investigationRes
   await page.goto('/scanner')
   await page.getByText('Đã kết nối API v1').waitFor()
   await page.getByRole('tab', { name: 'Deep', exact: true }).click()
-  await page.getByRole('textbox', { name: 'Tin nhắn SMS' }).fill(investigationSms)
-  await page.getByRole('button', { name: 'Phân tích SMS', exact: true }).click()
-  await page.getByRole('button', { name: /Mở Investigation/ }).click()
+  await page.getByRole('textbox', { name: 'SMS message' }).fill(investigationSms)
+  await page.getByRole('button', { name: 'Analyze SMS', exact: true }).click()
+  await page.getByRole('button', { name: /Open Investigation/ }).click()
   await page.getByRole('heading', { name: 'Investigation', exact: true }).waitFor()
 }
 

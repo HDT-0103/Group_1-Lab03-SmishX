@@ -54,7 +54,7 @@ export function useScanner(resumeKey?: unknown) {
   const ready = selected.filter(engine => engine.ready)
   const limits = (mode === 'compare' && ready.length ? ready : selected).map(engine => engine.max_text_codepoints)
   const max = Math.min(messageLimits.max, ...limits)
-  const validation = validateMessage(text, max)
+  const validation = validateMessage(text, max, mode === 'deep' ? 'en' : 'vi')
   const canRun = connection.status === 'connected' && ready.length > 0
   const smishx = connection.engines.find(engine => engine.engine_id === 'smishx-agent')
   const asyncAgent = smishx?.ready === true && isAsyncEngine(smishx)

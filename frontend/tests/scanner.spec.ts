@@ -6,6 +6,8 @@ import { fictionalSms, labelFixture, ready, result } from './fixtures/scanner'
 
 const field = (page: Page) => page.getByRole('textbox', { name: 'Tin nhắn SMS' })
 const submit = (page: Page) => page.getByRole('button', { name: 'Phân tích SMS', exact: true })
+const deepField = (page: Page) => page.getByRole('textbox', { name: 'SMS message' })
+const deepSubmit = (page: Page) => page.getByRole('button', { name: 'Analyze SMS', exact: true })
 const connected = (page: Page) => expect(page.getByText('Đã kết nối API v1')).toBeVisible()
 test.use({ viewport: { width: 1440, height: 1000 } })
 const capture = async (page: Page, name: string) => {
@@ -33,11 +35,12 @@ test('live backend: Quick/Deep/Compare show real not-ready and never send gated 
   await page.setViewportSize({ width: 1440, height: 1000 })
   for (const mode of ['Quick', 'Deep', 'Compare']) {
     await page.getByRole('tab', { name: mode, exact: true }).click()
-    await expect(submit(page)).toHaveAttribute('aria-disabled', 'true')
-    await page.getByRole('button', { name: 'Lời nhắn', exact: true }).click()
-    await submit(page).click({ force: true })
+    const button = mode === 'Deep' ? deepSubmit(page) : submit(page)
+    await expect(button).toHaveAttribute('aria-disabled', 'true')
+    await page.getByRole('button', { name: mode === 'Deep' ? 'Note' : 'Lời nhắn', exact: true }).click()
+    await button.click({ force: true })
     await expect(page.locator('.scanner-readiness .scanner-availability')).toHaveCount(mode === 'Compare' ? 2 : 1)
-    await expect(page.getByText('Engine chưa sẵn sàng để phân tích')).toBeVisible()
+    await expect(page.getByText(mode === 'Deep' ? 'The engine is not ready to analyze' : 'Engine chưa sẵn sàng để phân tích')).toBeVisible()
     await capture(page, `${mode.toLowerCase()}-not-ready-desktop`)
   }
   expect(analyses).toBe(0); expect(errors).toEqual([])
@@ -73,7 +76,9 @@ test('sample selection, clear, keyboard modes and shared indicator preserve one 
   await page.evaluate(() => { Object.assign(window, { scannerInputNode: document.querySelector('textarea') }) })
   await page.getByRole('tab', { name: 'Quick', exact: true }).focus()
   for (const key of ['ArrowRight', 'End', 'Home', 'ArrowLeft', 'ArrowRight']) {
-    await page.keyboard.press(key); await expect(field(page)).toHaveValue(text)
+    await page.keyboard.press(key)
+    const deep = await page.getByRole('tab', { name: 'Deep', exact: true }).getAttribute('aria-selected') === 'true'
+    await expect((deep ? deepField : field)(page)).toHaveValue(text)
   }
   expect(await page.evaluate(() => (window as unknown as { scannerInputNode: Element }).scannerInputNode === document.querySelector('textarea'))).toBe(true)
   await expect(page.locator('textarea')).toHaveCount(1)
@@ -110,15 +115,15 @@ test('TEST ONLY Deep retains native verdict, inert evidence, explanation and raw
   await page.route('**/api/v1/analyze', route => route.fulfill({ json: agent }))
   await page.goto('/scanner'); await connected(page)
   await page.getByRole('tab', { name: 'Deep', exact: true }).click()
-  await field(page).fill(fictionalSms); await submit(page).click()
+  await deepField(page).fill(fictionalSms); await deepSubmit(page).click()
   await expect(page.locator('.result-verdict')).toHaveText('Phishing verdict (test)')
   await expect(page.locator('.result-verdict')).toHaveClass(/neutral/)
-  await page.getByRole('button', { name: 'Bằng chứng (1)' }).click()
+  await page.getByRole('button', { name: 'Evidence (1)' }).click()
   await expect(page.getByText('https://untrusted.example/path', { exact: true })).toBeVisible()
   expect(await page.locator('.engine-result a,.engine-result img').count()).toBe(0)
-  await page.getByRole('button', { name: 'Điểm số từ model' }).click()
-  await expect(page.getByText('0,314159', { exact: true })).toBeVisible()
-  await expect(page.getByText(/không mặc định là xác suất/)).toBeVisible()
+  await page.getByRole('button', { name: 'Model scores' }).click()
+  await expect(page.getByText('0.314159', { exact: true })).toBeVisible()
+  await expect(page.getByText(/not assumed to be probabilities/)).toBeVisible()
   await labelFixture(page); await capture(page, 'deep-success-evidence-TEST-ONLY')
   await page.setViewportSize({ width: 390, height: 1000 })
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
@@ -139,7 +144,7 @@ test('TEST ONLY Compare keeps successful partial results with one ready engine',
   await field(page).fill(fictionalSms); await expect(submit(page)).toHaveAttribute('aria-disabled', 'false')
   await submit(page).click(); await expect(page.getByText('Đã nhận kết quả một phần', { exact: true })).toBeVisible()
   await expect(page.getByTestId('result-viguard-ml')).toContainText('Advertisement')
-  await expect(page.getByTestId('result-smishx-agent')).toContainText('Engine chưa sẵn sàng')
+  await expect(page.getByTestId('result-smishx-agent')).toContainText('Engine not ready')
   await page.getByRole('button', { name: 'Chi tiết phản hồi' }).click()
   await expect(page.locator('.result-verdict')).toHaveText('Advertisement')
   await labelFixture(page); await capture(page, 'compare-partial-TEST-ONLY')
@@ -162,7 +167,7 @@ test('TEST ONLY Compare shows different native verdicts and total failure indepe
   await labelFixture(page); await capture(page, 'compare-success-TEST-ONLY')
   failed = true; await submit(page).click()
   await expect(page.getByTestId('result-viguard-ml')).toContainText('Engine chưa sẵn sàng')
-  await expect(page.getByTestId('result-smishx-agent')).toContainText('Engine xử lý quá thời gian')
+  await expect(page.getByTestId('result-smishx-agent')).toContainText('The engine took too long')
 })
 
 test('TEST ONLY duplicate submit is gated, pending can cancel and explicit retry completes', async ({ page }) => {
@@ -198,11 +203,11 @@ test('TEST ONLY stale responses cannot replace edited SMS or a new mode response
   await page.goto('/scanner'); await connected(page)
   await field(page).fill('Old TEST ONLY'); await submit(page).click(); await expect.poll(() => started).toBe(true)
   await field(page).fill('New TEST ONLY'); await expect(page.getByRole('progressbar')).toHaveCount(0)
-  await page.getByRole('tab', { name: 'Deep', exact: true }).click(); await submit(page).click()
+  await page.getByRole('tab', { name: 'Deep', exact: true }).click(); await deepSubmit(page).click()
   await expect(page.locator('.result-verdict')).toHaveText('Latest agent verdict (test)')
   old.resolve(); await page.waitForLoadState('networkidle')
   await expect(page.locator('.result-verdict')).toHaveText('Latest agent verdict (test)')
-  await field(page).fill('Edited again'); await expect(page.locator('.result-verdict')).toHaveCount(0)
+  await deepField(page).fill('Edited again'); await expect(page.locator('.result-verdict')).toHaveCount(0)
   for (const name of ['Quick', 'Compare', 'Deep', 'Compare', 'Quick']) await page.getByRole('tab', { name, exact: true }).click()
   await expect(field(page)).toHaveValue('Edited again')
 })
@@ -249,10 +254,10 @@ test('mobile, reduced motion, contrast and keyboard remain usable; capture live 
   }
   await page.getByRole('tab', { name: 'Quick', exact: true }).focus()
   await page.keyboard.press('ArrowRight'); await expect(page.getByRole('tab', { name: 'Deep', exact: true })).toBeFocused()
-  await page.keyboard.press('Tab'); await expect(page.getByRole('button', { name: 'Cách hoạt động' })).toBeFocused()
-  await page.keyboard.press('Tab'); await expect(page.getByRole('button', { name: 'Xóa nội dung' })).toBeFocused()
-  await page.keyboard.press('Tab'); await expect(field(page)).toBeFocused()
-  const style = await field(page).evaluate(node => ({ outline: getComputedStyle(node).outlineStyle, font: parseFloat(getComputedStyle(node).fontSize) }))
+  await page.keyboard.press('Tab'); await expect(page.getByRole('button', { name: 'How it works' })).toBeFocused()
+  await page.keyboard.press('Tab'); await expect(page.getByRole('button', { name: 'Clear text' })).toBeFocused()
+  await page.keyboard.press('Tab'); await expect(deepField(page)).toBeFocused()
+  const style = await deepField(page).evaluate(node => ({ outline: getComputedStyle(node).outlineStyle, font: parseFloat(getComputedStyle(node).fontSize) }))
   expect(style.outline).toBe('solid'); expect(style.font).toBeGreaterThanOrEqual(16)
   const contrast = await page.evaluate(() => {
     function luminance(color: string) {
@@ -271,9 +276,9 @@ test('mobile, reduced motion, contrast and keyboard remain usable; capture live 
   await ready(page); await page.getByRole('button', { name: 'Kiểm tra lại kết nối' }).click(); await connected(page)
   const gate = Promise.withResolvers<void>()
   await page.route('**/api/v1/analyze', async route => { await gate.promise; await route.fulfill({ json: result('smishx-agent', 'TEST ONLY') }).catch(() => {}) })
-  await field(page).fill(fictionalSms); await submit(page).click()
+  await deepField(page).fill(fictionalSms); await deepSubmit(page).click()
   await expect(page.locator('.request-spinner')).toHaveCSS('animation-name', 'none')
-  await page.getByRole('button', { name: 'Ngừng chờ' }).click(); gate.resolve()
+  await page.getByRole('button', { name: 'Stop waiting' }).click(); gate.resolve()
 })
 
 test('production Scanner has no test fixtures or playground imports', async ({ page }) => {
