@@ -8,6 +8,7 @@ from starlette.staticfiles import StaticFiles
 DOCUMENT_ROUTES = (
     "/",
     "/scanner",
+    "/check",
     "/investigation",
     "/research",
     "/research/viguard",

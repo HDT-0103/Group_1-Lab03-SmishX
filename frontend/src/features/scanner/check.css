@@ -1,0 +1,44 @@
+/* The /check page, for older readers. Fixed light palette: every text colour is at least 7:1
+   on its background. Sizes are in rem so browser text zoom works. */
+.simple { --s-ink: #12252e; --s-page: #ffffff; --s-action: #04474f; --s-danger: #82111e; --s-safe: #10492a; --s-unsure: #663009; max-width: 45rem; margin-inline: auto; }
+.simple { display: grid; gap: 1.5rem; padding: clamp(8px, 3vw, 24px); background: var(--s-page); color: var(--s-ink); border-radius: var(--radius-panel); font-size: 1.25rem; line-height: 1.65; overflow-wrap: anywhere; }
+.simple h1 { font-size: min(2.25rem, 11vw); line-height: 1.25; letter-spacing: -.02em; }
+.simple form, .simple-card, .simple-result { display: grid; gap: 1rem; min-width: 0; }
+.simple label { font-weight: 700; font-size: 1.5rem; }
+.simple textarea { width: 100%; min-height: 12rem; padding: clamp(8px, 3vw, 16px); font: inherit; color: var(--s-ink); background: var(--s-page); border: 2px solid var(--s-ink); border-radius: var(--radius-control); resize: vertical; }
+.simple textarea::placeholder { color: #3d4f58; opacity: 1; }
+.simple textarea[aria-invalid='true'] { border-color: var(--s-danger); }
+.simple-error { color: var(--s-danger); font-weight: 700; }
+.simple-error:empty { display: none; }
+.simple-button { display: flex; align-items: center; justify-content: center; gap: .75rem; width: 100%; min-height: 3.5rem; padding: .75rem clamp(6px, 3vw, 20px); font-weight: 700; font-size: 1.25rem; line-height: 1.5; text-align: center; border: 2px solid #04474f; border-radius: var(--radius-control); cursor: pointer; }
+.simple-button { background: var(--s-action); color: #ffffff; }
+.simple-button.secondary { background: #ffffff; color: #04474f; }
+.simple-button[aria-disabled='true'] { background: #e4e9eb; color: #12252e; border-style: dashed; cursor: default; }
+.simple :focus-visible { outline: 4px solid #12252e; outline-offset: 3px; }
+.simple-card { padding: clamp(8px, 3vw, 20px); border: 2px solid var(--s-ink); border-radius: var(--radius-panel); }
+.simple-card h2 { display: flex; align-items: center; gap: .75rem; font-size: 1.75rem; line-height: 1.3; }
+.simple-spinner { flex: 0 0 auto; width: 1.75rem; height: 1.75rem; border: 4px solid #04474f; border-right-color: transparent; border-radius: 50%; animation: simple-spin 1s linear infinite; }
+.simple-steps { display: grid; gap: 1rem; list-style: none; padding: 0; }
+.simple-steps li { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: .75rem; align-items: center; }
+.simple-steps li > svg { grid-row: span 2; }
+.simple-steps li[data-state='current'] .simple-step-name, .simple-steps li[data-state='current'] .simple-step-state { font-weight: 700; }
+.simple-steps li[data-state='current'] > svg { animation: simple-spin 1.5s linear infinite; }
+.simple-steps li[data-state='done'] > svg { color: var(--s-safe); }
+.simple-steps li[data-state='problem'] > svg { color: var(--s-danger); }
+.simple-verdict { display: grid; gap: .75rem; padding: clamp(8px, 3vw, 20px); border: 4px solid currentColor; border-radius: var(--radius-panel); }
+.simple-verdict h2 { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; font-size: min(2.25rem, 11vw); line-height: 1.3; }
+.simple-verdict h2 > span { flex: 1 1 12rem; }
+.simple-verdict p { color: var(--s-ink); }
+.simple-verdict[data-tone='danger'] { color: var(--s-danger); background: #fdecee; }
+.simple-verdict[data-tone='safe'] { color: var(--s-safe); background: #eaf6ee; }
+.simple-verdict[data-tone='unsure'] { color: var(--s-unsure); background: #fdf1e6; }
+.simple-verdict[data-tone='failed'] { color: var(--s-ink); background: #eef1f2; }
+.simple-result h3 { font-size: 1.75rem; line-height: 1.3; }
+.simple-result ul { display: grid; gap: .75rem; padding-left: 24px; list-style: disc; }
+.simple-source { display: grid; gap: .5rem; justify-items: start; }
+.simple-source-label { display: inline-flex; align-items: center; gap: .5rem; padding: 4px 12px; font-weight: 700; border: 2px solid var(--s-ink); border-radius: var(--radius-control); }
+.simple-source-label > svg { flex: 0 0 auto; }
+.simple-link { display: flex; align-items: center; justify-content: center; min-height: 3.5rem; text-align: center; text-decoration: underline; color: var(--s-action); font-weight: 700; }
+.simple-announcer { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; white-space: nowrap; }
+@keyframes simple-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .simple-spinner, .simple-steps li[data-state='current'] > svg { animation: none; } }
