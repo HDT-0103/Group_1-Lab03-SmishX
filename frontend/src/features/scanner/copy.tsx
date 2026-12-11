@@ -326,7 +326,7 @@ const viModel = {
   sameSetupFalse: 'Số đo này lấy từ một cách chạy khác với cách web đang gọi model nên có thể không còn đúng.', sameSetupTrue: 'Cùng cách chạy với model đang phục vụ.', measuredWith: 'Cách đo:',
   meter: 'Hạn mức còn lại ước tính',
   legend: 'Model LLM cho SmishX', hint: 'Mỗi lần phân tích dùng đúng một model. Nội dung SMS và ảnh chụp trang được gửi tới nhà cung cấp model bạn chọn.',
-  default: ' · mặc định', local: 'chạy local', api: 'qua API', vision: ' · đọc được ảnh', noVision: ' · không đọc ảnh', selected: 'Đã chọn:',
+  recommended: 'Khuyên dùng', online: 'Lựa chọn trực tuyến khác', textOnly: 'Chỉ đọc chữ, không đọc được ảnh', home: 'Chạy trên máy tính ở nhà', notNow: ', hiện chưa dùng được', details: 'Chi tiết model', local: 'chạy local', api: 'qua API', vision: ' · đọc được ảnh', noVision: ' · không đọc ảnh', selected: 'Đã chọn:',
   limits: (left: string, total: string) => `Còn khoảng ${left} / ${total} lượt phân tích hôm nay trên toàn dịch vụ.`,
 }
 export type ModelCopy = typeof viModel
@@ -339,7 +339,7 @@ const enModel: ModelCopy = {
   sameSetupFalse: 'This figure was measured with a different setup than the one the web calls, so it may no longer hold.', sameSetupTrue: 'Same setup as the model being served.', measuredWith: 'Measured with:',
   meter: 'Estimated quota left',
   legend: 'LLM model for SmishX', hint: 'Each analysis uses exactly one model. The SMS text and page screenshots are sent to the provider of the model you choose.',
-  default: ' · default', local: 'runs locally', api: 'via API', vision: ' · can read images', noVision: ' · cannot read images', selected: 'Selected:',
+  recommended: 'Recommended', online: 'Online alternative', textOnly: 'Text only, cannot read pictures', home: 'Runs on a home computer', notNow: ', not available now', details: 'Model details', local: 'runs locally', api: 'via API', vision: ' · can read images', noVision: ' · cannot read images', selected: 'Selected:',
   limits: (left: string, total: string) => `About ${left} / ${total} analyses left today across the whole service.`,
 }
 export const modelCopy: Record<Lang, ModelCopy> = { vi: viModel, en: enModel }

@@ -170,7 +170,7 @@ test('model picker: one status chip per model with icon and text, details only w
     await expect(chip).toHaveAttribute('data-tone', tone)
     await expect(chip.locator('svg')).toHaveCount(1)
   }
-  await expect(picker.getByTestId('model-details-qwen3-vl-8b')).toHaveCount(0)
+  await expect(picker.getByTestId('model-details-qwen3-vl-8b')).toBeHidden()
   await expect(picker.getByTestId('model-details-groq-gpt-oss-20b').locator('meter')).toHaveAttribute('max', '1000')
 })
 
