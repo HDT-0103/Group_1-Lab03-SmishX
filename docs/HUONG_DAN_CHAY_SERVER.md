@@ -5,16 +5,17 @@
 Tài liệu này chỉ cách chạy backend theo từng kiểu và những gì cần gửi cho Sơn.
 
 **Cấu hình đang dùng (cập nhật 2026-12-10):**
+
 - Backend chạy trên Mac này bằng Docker, kèm tunnel **ngrok** có domain cố định.
 - Model mặc định: **Gemini 3.5 Flash-Lite**.
 - Model local: **Qwen3.5 4B** (qua app Ollama).
 - Code nằm ở repo `HDT-0103/SmishX-Code` (trước đây tên là SmishX-Paper), branch `backend-api`.
-
 - Chi tiết kỹ thuật của API: [`api-contract.md`](api-contract.md).
 - Chi tiết triển khai bằng tiếng Anh: [`../deploy/README.md`](../deploy/README.md).
 
 **Mục lục**
 0. Chuẩn bị (làm một lần)
+
 1. Chạy trên Mac kèm tunnel (cách chính, dùng khi demo)
 2. Render free (dự phòng khi Mac tắt, chỉ có model API)
 3. Chạy nhanh không cần Docker (để phát triển hoặc gỡ lỗi)
@@ -39,14 +40,14 @@ Tài liệu này chỉ cách chạy backend theo từng kiểu và những gì c
 
 File này chứa key. Nó đã được gitignore: **không commit, không gửi qua chat**.
 
-| Biến                                                 | Bắt buộc    | Ghi chú                                                                                                                                            |
-| ----------------------------------------------------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `SMISHX_BACKEND_TOKEN`                              | **có** | Mật khẩu giữa backend và server của Sơn. Tạo bằng `openssl rand -hex 32`. Đã có trong file.                                            |
-| `GROQ_API_KEY` | nên có | Model `groq-gpt-oss-20b`, để dự phòng khi Gemini lỗi |
-| `GEMINI_API_KEY` | nên có | Model Gemini 3.5 Flash-Lite (mặc định) và Flash. Key hiện tại chạy được. Nếu một ngày báo `403` "free tier is not available", tạo key mới ở **project mới** trên [AI Studio](https://aistudio.google.com/apikey), không bật billing. |
-| `JINA_API_KEY`                                      | nên có      | Đọc trang và chụp ảnh trang web. Không có key vẫn chạy, nhưng hạn mức thấp hơn.                                                       |
-| `GOOGLE_CLOUD_API_KEY`, `GOOGLE_SEARCH_ENGINE_ID` | không        | Tìm domain chính thức của brand. Thiếu thì job thành `partial`.                                                                            |
-| `DEFAULT_MODEL` | không | Đang đặt `gemini-3.5-flash-lite`. Model dùng khi web không chọn model nào. |
+| Biến                                                 | Bắt buộc    | Ghi chú                                                                                                                                                                                                                                                         |
+| ----------------------------------------------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SMISHX_BACKEND_TOKEN`                              | **có** | Mật khẩu giữa backend và server của Sơn. Tạo bằng `openssl rand -hex 32`. Đã có trong file.                                                                                                                                                         |
+| `GROQ_API_KEY`                                      | nên có      | Model `groq-gpt-oss-20b`, để dự phòng khi Gemini lỗi                                                                                                                                                                                                      |
+| `GEMINI_API_KEY`                                    | nên có      | Model Gemini 3.5 Flash-Lite (mặc định) và Flash. Key hiện tại chạy được. Nếu một ngày báo `403` "free tier is not available", tạo key mới ở **project mới** trên [AI Studio](https://aistudio.google.com/apikey), không bật billing. |
+| `JINA_API_KEY`                                      | nên có      | Đọc trang và chụp ảnh trang web. Không có key vẫn chạy, nhưng hạn mức thấp hơn.                                                                                                                                                                    |
+| `GOOGLE_CLOUD_API_KEY`, `GOOGLE_SEARCH_ENGINE_ID` | không        | Tìm domain chính thức của brand. Thiếu thì job thành `partial`.                                                                                                                                                                                         |
+| `DEFAULT_MODEL`                                     | không        | Đang đặt `gemini-3.5-flash-lite`. Model dùng khi web không chọn model nào.                                                                                                                                                                              |
 
 `OPENROUTER_API_KEY` và `GITHUB_TOKEN` hiện không được dùng. Gemma 3 12B đã chuyển sang chạy local, và model GitHub đang tắt.
 
@@ -56,12 +57,12 @@ File này chứa key. Nó đã được gitignore: **không commit, không gửi
 
 File này cũng được gitignore. Trên máy này nó đã được điền sẵn:
 
-| Biến | Giá trị hiện tại |
-|---|---|
-| `TUNNEL` | `ngrok` |
-| `NGROK_AUTHTOKEN` | đã điền (bí mật, không gửi ai) |
-| `NGROK_DOMAIN` | domain cố định của bạn, dạng `xxxx.ngrok-free.dev`, không có `https://` |
-| `LOCAL_MODELS_HOSTED` | `qwen3.5-4b` |
+| Biến                   | Giá trị hiện tại                                                                |
+| ----------------------- | ----------------------------------------------------------------------------------- |
+| `TUNNEL`              | `ngrok`                                                                           |
+| `NGROK_AUTHTOKEN`     | đã điền (bí mật, không gửi ai)                                              |
+| `NGROK_DOMAIN`        | domain cố định của bạn, dạng `xxxx.ngrok-free.dev`, không có `https://` |
+| `LOCAL_MODELS_HOSTED` | `qwen3.5-4b`                                                                      |
 
 **Đừng điền nhầm 2 file:** biến `NGROK_*` để ở `deploy/local/.env`; các key model và token để ở `worker/.env`.
 
@@ -91,9 +92,9 @@ Với ngrok, URL **giữ nguyên qua mọi lần `up`/`down`**.
 
 **Đổi kiểu tunnel** bằng biến `TUNNEL` trong `deploy/local/.env`. Máy này đang dùng `ngrok`; `quick` là phương án dự phòng không cần tài khoản:
 
-| `TUNNEL=`             | URL                                                                               | Cần gì                                                                                                                                       |
-| ----------------------- | --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `quick` (dự phòng) | Ngẫu nhiên, **đổi sau mỗi lần `up`**. Phải gửi lại URL cho Sơn. | Không cần tài khoản                                                                                                                        |
+| `TUNNEL=`                       | URL                                                                               | Cần gì                                                                                                                                       |
+| --------------------------------- | --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `quick` (dự phòng)            | Ngẫu nhiên, **đổi sau mỗi lần `up`**. Phải gửi lại URL cho Sơn. | Không cần tài khoản                                                                                                                        |
 | `ngrok` (**đang dùng**) | **Cố định**: Sơn chỉ đặt một lần                                   | Tài khoản ngrok free. Lấy `NGROK_AUTHTOKEN` (Your Authtoken) và `NGROK_DOMAIN` (mục Domains, mỗi tài khoản free được 1 domain). |
 
 **Dùng ngrok:**
@@ -106,12 +107,12 @@ Với ngrok, URL **giữ nguyên qua mọi lần `up`/`down`**.
 
 **Thời gian đã đo trên máy này** (Intel i5, 16 GB; model local chạy bằng CPU; đo qua ngrok ngày 2026-12-10):
 
-| Model            | Tin không có link | Tin có link                                                               |
-| ---------------- | ------------------- | -------------------------------------------------------------------------- |
-| Gemini 3.5 Flash-Lite (mặc định) | ~2–3 giây | ~10–20 giây |
-| Gemini 3.5 Flash | vài giây | ~30–100 giây (lâu hơn khi Google quá tải) |
-| Groq GPT-OSS 20B | ~3–10 giây | ~10–35 giây (không phân tích ảnh) |
-| Qwen3.5 4B       | ~80–130 giây      | ~150–350 giây (riêng bước quyết định cuối có thể mất ~3 phút) |
+| Model                               | Tin không có link | Tin có link                                                               |
+| ----------------------------------- | ------------------- | -------------------------------------------------------------------------- |
+| Gemini 3.5 Flash-Lite (mặc định) | ~2–3 giây         | ~10–20 giây                                                              |
+| Gemini 3.5 Flash                    | vài giây          | ~30–100 giây (lâu hơn khi Google quá tải)                            |
+| Groq GPT-OSS 20B                    | ~3–10 giây        | ~10–35 giây (không phân tích ảnh)                                    |
+| Qwen3.5 4B                          | ~80–130 giây      | ~150–350 giây (riêng bước quyết định cuối có thể mất ~3 phút) |
 
 Qwen3-VL 8B và Gemma 3 12B chạy được về RAM nhưng rất chậm, nên để "not hosted" và trình bày bằng số benchmark.
 
@@ -166,10 +167,10 @@ Dùng `deploy/docker-compose.yml`: backend + Ollama + Cloudflare Tunnel. Xem `de
 
 | Thứ                     | Gửi qua đâu                                                        | Ghi chú                                                                                                                                                                                |
 | ------------------------ | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `SMISHX_BACKEND_URL` | chat bình thường | `https://` + `NGROK_DOMAIN` trong `deploy/local/.env` (hoặc URL Render). Không có `/v1` ở cuối. Gửi **một lần**, vì URL ngrok không đổi. |
+| `SMISHX_BACKEND_URL`   | chat bình thường                                                   | `https://` + `NGROK_DOMAIN` trong `deploy/local/.env` (hoặc URL Render). Không có `/v1` ở cuối. Gửi **một lần**, vì URL ngrok không đổi.                      |
 | `SMISHX_BACKEND_TOKEN` | **kênh riêng** (tin nhắn riêng, tự xóa sau khi Sơn lưu) | Lấy bằng `grep SMISHX_BACKEND_TOKEN worker/.env`. Sơn lưu trong biến môi trường của server Render, **không** đặt trong code frontend (vì trình duyệt sẽ thấy). |
-| Hợp đồng API | link GitHub | `https://github.com/HDT-0103/SmishX-Code/blob/backend-api/docs/api-contract.md` |
-| JSON mẫu | link GitHub | `https://github.com/HDT-0103/SmishX-Code/tree/backend-api/docs/golden` |
+| Hợp đồng API          | link GitHub                                                           | `https://github.com/HDT-0103/SmishX-Code/blob/backend-api/docs/api-contract.md`                                                                                                       |
+| JSON mẫu                | link GitHub                                                           | `https://github.com/HDT-0103/SmishX-Code/tree/backend-api/docs/golden`                                                                                                                |
 
 **Những điểm Sơn cần làm đúng** (đều có trong hợp đồng):
 
@@ -206,20 +207,20 @@ curl -s $SMISHX_BACKEND_URL/v1/engine -H "Authorization: Bearer $SMISHX_BACKEND_
 
 ## 6. Xử lý sự cố
 
-| Triệu chứng                                          | Nguyên nhân thường gặp                                                                      | Cách xử lý                                                     |
-| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------- |
-| `smishx.sh up` báo Docker is not running            | Docker Desktop chưa mở                                                                         | Mở Docker Desktop, chờ biểu tượng chuyển xanh               |
-| `qwen3.5-4b` hiện `unavailable`: "not reachable"  | App Ollama chưa chạy                                                                           | Mở app Ollama                                                    |
-| `qwen3.5-4b` hiện `unavailable`: "not downloaded" | Chưa tải model                                                                                 | `ollama pull qwen3.5:4b`                                        |
-| Job Gemini lỗi, thông báo có `403` / "free tier is not available" | Project chứa key không có free tier | Tạo key mới ở project mới trên AI Studio, sửa `worker/.env`, rồi `smishx.sh up` lại |
-| Gemini 3.5 Flash chạy rất lâu hoặc lỗi `503` / "high demand" | Google đang quá tải (tạm thời, không phải lỗi key) | Dùng Flash-Lite hoặc Groq, thử lại sau |
-| Đã đổi key mà backend vẫn dùng key cũ | Backend chỉ đọc `worker/.env` lúc khởi động | `deploy/local/smishx.sh up` lại |
-| `409 MODEL_NOT_READY` với `rate_limited`          | Hết hạn mức free của model                                                                   | Chờ `retry_after_s` hoặc chọn model khác                    |
-| Sơn nhận `401`                                     | Token sai hoặc thiếu chữ `Bearer `                                                          | So lại token; header phải là `Authorization: Bearer <token>` |
-| Sơn nhận `404` khi poll                            | `X-Client-Id` khác lúc tạo job, kết quả quá 1 giờ, hoặc backend vừa khởi động lại | Dùng đúng `X-Client-Id` đã lưu; gửi lại job             |
-| URL ngrok không trả lời | Tunnel chưa lên: sai token hoặc domain, hoặc đang có tunnel ngrok khác chạy | Xem log: `docker compose -f deploy/local/docker-compose.yml --env-file deploy/local/.env --profile ngrok logs tunnel-ngrok`; kiểm tra `deploy/local/.env`; tắt ngrok ở chỗ khác |
-| `smishx.sh up` báo "needs NGROK_AUTHTOKEN and NGROK_DOMAIN" | Thiếu 2 biến trong `deploy/local/.env` (hay gặp khi điền nhầm vào `worker/.env`) | Điền vào `deploy/local/.env` |
-| Mở URL bằng trình duyệt thấy trang cảnh báo ngrok | Gói free luôn hiện trang này cho trình duyệt | Bình thường. Server của Sơn không bị; nếu bị thì thêm header `ngrok-skip-browser-warning: 1` |
+| Triệu chứng                                                           | Nguyên nhân thường gặp                                                                      | Cách xử lý                                                                                                                                                                            |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `smishx.sh up` báo Docker is not running                             | Docker Desktop chưa mở                                                                         | Mở Docker Desktop, chờ biểu tượng chuyển xanh                                                                                                                                      |
+| `qwen3.5-4b` hiện `unavailable`: "not reachable"                   | App Ollama chưa chạy                                                                           | Mở app Ollama                                                                                                                                                                           |
+| `qwen3.5-4b` hiện `unavailable`: "not downloaded"                  | Chưa tải model                                                                                 | `ollama pull qwen3.5:4b`                                                                                                                                                               |
+| Job Gemini lỗi, thông báo có `403` / "free tier is not available" | Project chứa key không có free tier                                                           | Tạo key mới ở project mới trên AI Studio, sửa `worker/.env`, rồi `smishx.sh up` lại                                                                                          |
+| Gemini 3.5 Flash chạy rất lâu hoặc lỗi `503` / "high demand"     | Google đang quá tải (tạm thời, không phải lỗi key)                                       | Dùng Flash-Lite hoặc Groq, thử lại sau                                                                                                                                               |
+| Đã đổi key mà backend vẫn dùng key cũ                           | Backend chỉ đọc `worker/.env` lúc khởi động                                             | `deploy/local/smishx.sh up` lại                                                                                                                                                       |
+| `409 MODEL_NOT_READY` với `rate_limited`                           | Hết hạn mức free của model                                                                   | Chờ `retry_after_s` hoặc chọn model khác                                                                                                                                           |
+| Sơn nhận `401`                                                      | Token sai hoặc thiếu chữ `Bearer `                                                          | So lại token; header phải là `Authorization: Bearer <token>`                                                                                                                        |
+| Sơn nhận `404` khi poll                                             | `X-Client-Id` khác lúc tạo job, kết quả quá 1 giờ, hoặc backend vừa khởi động lại | Dùng đúng `X-Client-Id` đã lưu; gửi lại job                                                                                                                                    |
+| URL ngrok không trả lời                                              | Tunnel chưa lên: sai token hoặc domain, hoặc đang có tunnel ngrok khác chạy              | Xem log: `docker compose -f deploy/local/docker-compose.yml --env-file deploy/local/.env --profile ngrok logs tunnel-ngrok`; kiểm tra `deploy/local/.env`; tắt ngrok ở chỗ khác |
+| `smishx.sh up` báo "needs NGROK_AUTHTOKEN and NGROK_DOMAIN"          | Thiếu 2 biến trong `deploy/local/.env` (hay gặp khi điền nhầm vào `worker/.env`)      | Điền vào `deploy/local/.env`                                                                                                                                                        |
+| Mở URL bằng trình duyệt thấy trang cảnh báo ngrok                | Gói free luôn hiện trang này cho trình duyệt                                               | Bình thường. Server của Sơn không bị; nếu bị thì thêm header `ngrok-skip-browser-warning: 1`                                                                                |
 
 ---
 
