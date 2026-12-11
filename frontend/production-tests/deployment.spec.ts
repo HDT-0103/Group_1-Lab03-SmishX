@@ -9,7 +9,7 @@ for (const width of [1440, 390]) {
     page.on('pageerror', error => errors.push(error.message))
     page.on('console', message => { if (message.type() === 'error') errors.push(message.text()) })
     page.on('request', request => requests.push(request.url()))
-    for (const route of ['/', '/scanner', '/investigation', '/research', '/research/viguard', '/research/lab03']) {
+    for (const route of ['/', '/scanner', '/check', '/investigation', '/research', '/research/viguard', '/research/lab03']) {
       const response = await page.goto(route)
       expect(response?.status()).toBe(200)
       await page.waitForLoadState('networkidle')

@@ -1,0 +1,43 @@
+/* The /check page, for older readers. Fixed light palette: every text colour is at least 7:1
+   on its background. Sizes are in rem so browser text zoom works. */
+.check { --c-ink: #12252e; --c-page: #ffffff; --c-action: #04474f; --c-danger: #82111e; --c-safe: #10492a; --c-unsure: #663009;
+  display: grid; gap: 1rem; max-width: 48rem; margin: 1rem auto 3rem; padding: clamp(12px, 3vw, 24px); background: var(--c-page); color: var(--c-ink); border-radius: var(--radius-panel); font-size: 1.25rem; line-height: 1.6; overflow-wrap: anywhere; }
+.check h1 { font-size: min(2.25rem, 10vw); line-height: 1.25; letter-spacing: -.02em; }
+.check form, .check-card, .check-result { display: grid; gap: .75rem; min-width: 0; }
+.check label { font-weight: 700; font-size: 1.5rem; }
+.check textarea { width: 100%; min-height: 9rem; padding: clamp(8px, 3vw, 16px); font: inherit; color: var(--c-ink); background: var(--c-page); border: 2px solid var(--c-ink); border-radius: var(--radius-control); resize: vertical; }
+.check textarea[aria-invalid='true'] { border-color: var(--c-danger); }
+.check-error { color: var(--c-danger); font-weight: 700; }
+.check-error:empty { display: none; }
+.check-button { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 3.5rem; padding: .75rem clamp(8px, 3vw, 20px); font-weight: 700; font-size: 1.375rem; line-height: 1.4; text-align: center; background: var(--c-action); color: #ffffff; border: 2px solid var(--c-action); border-radius: var(--radius-control); cursor: pointer; }
+.check-button.secondary { background: #ffffff; color: var(--c-action); }
+.check-button[aria-disabled='true'] { background: #e4e9eb; color: var(--c-ink); border-style: dashed; cursor: default; }
+.check :focus-visible { outline: 4px solid var(--c-ink); outline-offset: 3px; }
+.check-card { padding: clamp(12px, 3vw, 20px); border: 2px solid var(--c-ink); border-radius: var(--radius-panel); }
+.check-card h2 { display: flex; align-items: center; gap: .75rem; font-size: 1.75rem; line-height: 1.3; }
+.check-spinner { flex: 0 0 auto; width: 1.75rem; height: 1.75rem; border: 4px solid var(--c-action); border-right-color: transparent; border-radius: 50%; animation: check-spin 1s linear infinite; }
+.check-steps { display: grid; gap: 1rem; list-style: none; padding: 0; }
+.check-steps li { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: .75rem; align-items: center; }
+.check-steps li > svg { grid-row: span 2; }
+.check-steps li[data-state='current'] { font-weight: 700; }
+.check-steps li[data-state='done'] > svg { color: var(--c-safe); }
+.check-steps li[data-state='problem'] > svg { color: var(--c-danger); }
+.check-verdict { display: grid; gap: .5rem; padding: clamp(12px, 3vw, 20px); border: 4px solid currentColor; border-radius: var(--radius-panel); }
+.check-verdict h2 { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; font-size: min(2.25rem, 10vw); line-height: 1.3; }
+.check-verdict h2 > span { flex: 1 1 12rem; }
+.check-verdict p { color: var(--c-ink); }
+.check-verdict[data-tone='danger'] { color: var(--c-danger); background: #fdecee; }
+.check-verdict[data-tone='safe'] { color: var(--c-safe); background: #eaf6ee; }
+.check-verdict[data-tone='unsure'] { color: var(--c-unsure); background: #fdf1e6; }
+.check-result > h3 { font-size: 1.75rem; line-height: 1.3; }
+.check-advice-source { font-size: 1.125rem; }
+.check-result > ul { display: grid; gap: .5rem; padding-left: 28px; list-style: disc; }
+.check-technical { min-width: 0; border: 2px solid var(--c-ink); border-radius: var(--radius-control); padding: 0 clamp(8px, 2vw, 16px); }
+.check-technical > summary, .check-raw > summary { min-height: 3.5rem; align-content: center; font-weight: 700; cursor: pointer; }
+.check-technical > a { display: inline-flex; align-items: center; min-height: 3rem; color: var(--c-action); font-weight: 700; text-decoration: underline; }
+/* The scanner block keeps its own type scale; only its page padding is removed. */
+.check .check-technical .scanner { padding: 0; font-size: 1rem; }
+.check-raw pre { max-height: 24rem; overflow: auto; padding: 12px; font: .875rem/1.5 var(--font-code); white-space: pre-wrap; border: 1px solid var(--c-ink); border-radius: var(--radius-control); }
+.check-announcer { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; white-space: nowrap; }
+@keyframes check-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .check-spinner { animation: none; } }

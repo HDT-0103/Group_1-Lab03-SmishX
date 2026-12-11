@@ -7,6 +7,8 @@
 .production-hero-copy h1 span { display:inline-block; margin-left:48px; }
 .production-hero-description { max-width:40ch; margin-block:36px 28px; color:var(--muted); font-size:1rem; line-height:1.9; pointer-events:auto; }
 .production-hero-actions { display:flex; align-items:center; gap:28px; flex-wrap:wrap; pointer-events:auto; width:fit-content; }
+.production-hero .hero-check { min-height:64px; padding-inline:32px; border-radius:4px; font-size:1.25rem; background:#fff; border-color:#fff; color:#0B1D26; }
+.production-hero .hero-check:hover { background:#E9A882; border-color:#E9A882; }
 .hero-readiness { margin-top:20px; font-size:.8125rem; color:var(--muted); }
 .production-hero .prototype-cta { min-height:56px; padding-inline:24px; border-radius:4px; }
 .hero-research-link { display:inline-flex; align-items:center; gap:8px; text-decoration:none; font-size:.8125rem; padding-block:14px; }

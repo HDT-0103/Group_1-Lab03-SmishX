@@ -23,7 +23,16 @@ def production(build):
 
 
 @pytest.mark.parametrize(
-    "path", ["/", "/scanner", "/investigation", "/research", "/research/viguard", "/research/lab03"]
+    "path",
+    [
+        "/",
+        "/scanner",
+        "/check",
+        "/investigation",
+        "/research",
+        "/research/viguard",
+        "/research/lab03",
+    ],
 )
 def test_direct_document_navigation_and_head(production, path):
     response = production.get(path)
