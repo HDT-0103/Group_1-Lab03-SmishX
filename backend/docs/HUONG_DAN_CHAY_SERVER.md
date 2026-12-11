@@ -70,7 +70,7 @@ File này cũng được gitignore. Trên máy này nó đã được điền s�
 
 ## 1. Chạy trên Mac kèm tunnel ngrok (cách chính, dùng khi demo)
 
-Mở Docker Desktop (và Ollama nếu dùng Qwen), rồi chạy các lệnh dưới đây từ thư mục dự án (`cd ~/Project/Lab/ML/lab_03/SmishX-Paper`):
+Mở Docker Desktop (và Ollama nếu dùng Qwen), rồi chạy các lệnh dưới đây từ thư mục `backend/` của repo (`cd ~/Project/Lab/ML/lab_03/SmishX-Paper/backend`):
 
 ```bash
 deploy/local/smishx.sh up        # bật backend + tunnel, giữ Mac không ngủ, in URL công khai

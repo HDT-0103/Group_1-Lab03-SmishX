@@ -1,4 +1,4 @@
-name: Foundation checks
+name: Web app (frontend/) checks
 on: [push, pull_request]
 
 jobs:
@@ -13,22 +13,22 @@ jobs:
         with:
           node-version: '24'
           cache: npm
-          cache-dependency-path: frontend/package-lock.json
+          cache-dependency-path: frontend/frontend/package-lock.json
       - name: Backend environment
         run: |
-          python -m venv backend/.venv
-          backend/.venv/bin/python -m pip install -r backend/requirements.txt
+          python -m venv frontend/backend/.venv
+          frontend/backend/.venv/bin/python -m pip install -r frontend/backend/requirements.txt
       - name: Backend lint, contracts and tests
         run: |
-          backend/.venv/bin/ruff check backend
-          backend/.venv/bin/ruff format --check backend
-          backend/.venv/bin/python backend/scripts/export_openapi.py --check
-          backend/.venv/bin/python -m pytest -q backend
+          frontend/backend/.venv/bin/ruff check frontend/backend
+          frontend/backend/.venv/bin/ruff format --check frontend/backend
+          frontend/backend/.venv/bin/python frontend/backend/scripts/export_openapi.py --check
+          frontend/backend/.venv/bin/python -m pytest -q frontend/backend
       - name: Frontend dependencies
-        working-directory: frontend
+        working-directory: frontend/frontend
         run: npm ci
       - name: Contract types, lint, typecheck and build
-        working-directory: frontend
+        working-directory: frontend/frontend
         run: |
           npm run api:generate
           git diff --exit-code -- src/lib/api/schema.d.ts
@@ -36,19 +36,19 @@ jobs:
           npm run typecheck
           npm run build
       - name: Chromium
-        working-directory: frontend
+        working-directory: frontend/frontend
         env:
           PLAYWRIGHT_BROWSERS_PATH: node_modules/.cache/ms-playwright
         run: npx playwright install --with-deps chromium
       - name: Browser tests with real backend
-        working-directory: frontend
+        working-directory: frontend/frontend
         run: npm run test:browser
       - name: Production container
         run: |
-          docker build -t viguard:ci .
+          docker build -t viguard:ci frontend
           docker run -d --name viguard-ci -p 127.0.0.1:10000:10037 -e PORT=10037 -e RESEARCH_ARTIFACT_PATH=/app/research_release --memory=512m --read-only --tmpfs /tmp viguard:ci
       - name: Production routing and security smoke
-        working-directory: frontend
+        working-directory: frontend/frontend
         run: npx playwright test --config playwright.production.config.ts
       - name: Stop production container
         if: always()

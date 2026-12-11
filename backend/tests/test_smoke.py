@@ -51,13 +51,14 @@ class TestRepositoryIntegrity(unittest.TestCase):
             "experiments/templates",
             "scripts",
             "tests",
-            ".github",
-            ".github/ISSUE_TEMPLATE",
-            ".github/workflows",
         ]
         for rel_path in essential_dirs:
             dir_path = REPO_ROOT / rel_path
             self.assertTrue(dir_path.is_dir(), f"Expected directory missing: {rel_path}")
+        # GitHub only reads .github/ at the top of the monorepo, one level above backend/.
+        for rel_path in (".github", ".github/ISSUE_TEMPLATE", ".github/workflows"):
+            dir_path = REPO_ROOT.parent / rel_path
+            self.assertTrue(dir_path.is_dir(), f"Expected directory missing: ../{rel_path}")
 
 
 class TestConfigurationHandling(unittest.TestCase):
