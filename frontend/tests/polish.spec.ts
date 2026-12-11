@@ -6,7 +6,7 @@ test('mobile current-page navigation returns focus to visible content', async ({
   await page.goto('/scanner')
   const menu = page.getByRole('button', { name: 'Menu', exact: true })
   await menu.focus(); await page.keyboard.press('Enter')
-  const current = page.getByRole('navigation', { name: 'Điều hướng mobile' }).getByRole('link', { name: 'Scanner', exact: true })
+  const current = page.getByRole('navigation', { name: 'Mobile navigation' }).getByRole('link', { name: 'Scanner', exact: true })
   await current.focus(); await page.keyboard.press('Enter')
   await expect(menu).toHaveAttribute('aria-expanded', 'false')
   await expect(page.locator('main')).toBeFocused()

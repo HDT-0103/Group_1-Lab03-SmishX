@@ -17,7 +17,7 @@ test('Home interaction, repeated navigation cleanup, screenshots and recording',
   const rect = (await art.boundingBox())!
   await page.mouse.move(rect.x + rect.width * .85, rect.y + rect.height * .6, { steps: 30 })
   await expect.poll(() => art.evaluate(n => parseFloat(getComputedStyle(n).getPropertyValue('--scene-x')))).toBeGreaterThan(4)
-  await page.getByRole('button', { name: 'Tạm dừng chuyển động' }).click()
+  await page.getByRole('button', { name: 'Pause motion' }).click()
   const image = await page.locator('canvas').evaluate(c => (c as HTMLCanvasElement).toDataURL())
   await page.waitForTimeout(150)
   expect(await page.locator('canvas').evaluate(c => (c as HTMLCanvasElement).toDataURL())).toBe(image)
@@ -32,7 +32,7 @@ test('Home interaction, repeated navigation cleanup, screenshots and recording',
     await expect(art).toHaveAttribute('data-scene-state', 'running')
   }
   await page.goBack(); await expect(page).toHaveURL(/scanner$/)
-  await page.goForward(); await expect(page.locator('h1')).toContainText('Đọc kỹ hơn.')
+  await page.goForward(); await expect(page.locator('h1')).toContainText('Read closely.')
   await page.goto('/__motion')
   await page.getByTestId('motion-studies').scrollIntoViewIfNeeded()
   await page.getByRole('button', { name: 'Giới hạn của bản minh họa' }).click()
@@ -76,7 +76,7 @@ test('mobile and high DPR Canvas resize stay bounded and provide touch fallback'
 
 test('production includes selected Signal Field and excludes comparison and B/C', async ({ page }) => {
   await page.goto('http://127.0.0.1:4173/')
-  await expect(page.locator('h1')).toContainText('Đọc kỹ hơn.')
+  await expect(page.locator('h1')).toContainText('Read closely.')
   await expect(page.getByTestId('hero-art')).toHaveAttribute('data-kind', 'signal')
   await page.goto('http://127.0.0.1:4173/__motion')
   await expect(page.getByTestId('hero-comparison')).toHaveCount(0)

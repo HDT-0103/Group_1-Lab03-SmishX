@@ -269,18 +269,18 @@ const footer = (page: Page) => page.getByTestId('footer-engines')
 test('footer reports the real state of the selected engines, never a fixed sentence', async ({ page }) => {
   await open(page)
   await expect(footer(page)).toHaveText('SmishX Agent: Ready · Live agent')
-  await expect(footer(page).locator('[lang="en"]')).toHaveCount(1)
+  await expect(page.locator('footer')).toHaveAttribute('lang', 'en')
   await page.getByRole('tab', { name: 'Quick', exact: true }).click()
-  await expect(footer(page)).toHaveText('ViGuard ML: Chưa sẵn sàng')
+  await expect(footer(page)).toHaveText('ViGuard ML: Not ready')
   await page.getByRole('tab', { name: 'Compare', exact: true }).click()
-  await expect(footer(page)).toContainText('ViGuard ML: Chưa sẵn sàng')
+  await expect(footer(page)).toContainText('ViGuard ML: Not ready')
   await expect(footer(page)).toContainText('SmishX Agent: Ready · Live agent')
-  await expect(page.locator('footer')).not.toContainText('Chưa kết nối engine')
+  await expect(page.locator('footer')).not.toContainText('not connected')
   // No engine is selected away from the Scanner, so the footer claims nothing about one.
   await page.getByRole('link', { name: 'Home', exact: true }).first().click()
   await expect(footer(page)).toHaveCount(0)
-  await expect(page.locator('footer')).toContainText('Bản phát triển')
-  await expect(page.locator('footer')).not.toContainText(/engine|Ready|sẵn sàng/i)
+  await expect(page.locator('footer')).toContainText('Development version')
+  await expect(page.locator('footer')).not.toContainText(/engine|ready/i)
 })
 
 test('footer never says ready when the engine is not, or when the API cannot be reached', async ({ page, request }) => {
@@ -291,7 +291,7 @@ test('footer never says ready when the engine is not, or when the API cannot be 
   await expect(footer(page)).toHaveText('SmishX Agent: Not ready')
   await page.route('**/api/v1/engines', route => route.abort())
   await page.reload()
-  await expect(footer(page)).toHaveText('Engine: chưa xác định (mất kết nối)')
+  await expect(footer(page)).toHaveText('Engine: unknown (connection lost)')
   // The footer must not repeat the Scanner's own sentences, or the page states the same thing twice.
   await expect(page.getByText('Chưa kết nối được backend.', { exact: true })).toHaveCount(1)
 })

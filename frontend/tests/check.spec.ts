@@ -41,7 +41,7 @@ test('Home has a large button that leads to /check, and keeps the scanner link',
   const button = page.getByRole('link', { name: 'Check a suspicious message' })
   await expect(button).toBeInViewport()
   expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(56)
-  await expect(page.getByRole('link', { name: 'Khám phá Scanner' })).toHaveAttribute('href', '/scanner')
+  await expect(page.getByRole('link', { name: 'Open the full scanner' })).toHaveAttribute('href', '/scanner')
   await button.click()
   await expect(page).toHaveURL(/\/check$/)
 })

@@ -4,7 +4,7 @@ test('routes, navigation and local fonts work without runtime errors', async ({ 
   const errors: string[] = []; const failures: string[] = []
   page.on('pageerror', error => errors.push(error.message))
   page.on('response', response => { if (response.status() >= 400) failures.push(response.url()) })
-  for (const [route, title] of [['/', 'Đọc kỹ hơn.'], ['/scanner', 'Scanner'], ['/investigation', 'Investigation'], ['/research', 'Research']]) {
+  for (const [route, title] of [['/', 'Read closely.'], ['/scanner', 'Scanner'], ['/investigation', 'Investigation'], ['/research', 'Research']]) {
     await page.goto(route)
     await expect(page.getByRole('heading', { level: 1 }).first()).toContainText(title)
     if (route === '/scanner') await expect(page.getByText('Đã kết nối API v1')).toBeVisible()
@@ -45,7 +45,7 @@ test('keyboard focus, tabs and text entry remain accessible', async ({ page }) =
   await page.goto('/__motion')
   await expect(page.getByRole('heading', { name: 'Motion foundation', exact: true })).toBeVisible()
   await page.keyboard.press('Tab')
-  await expect(page.getByRole('link', { name: 'Đến nội dung chính' })).toBeFocused()
+  await expect(page.getByRole('link', { name: 'Skip to main content' })).toBeFocused()
   await page.keyboard.press('Enter'); await expect(page.locator('main')).toBeFocused()
   const quick = page.getByRole('tab', { name: 'Quick' }); await quick.focus()
   const outline = await quick.evaluate(node => ({ style: getComputedStyle(node).outlineStyle, width: getComputedStyle(node).outlineWidth }))

@@ -46,7 +46,7 @@ test('production mobile keyboard navigation and reduced motion', async ({ page }
   await page.keyboard.press('Enter')
   await expect(menu).toHaveAttribute('aria-expanded', 'true')
   await page.keyboard.press('Tab')
-  await expect(page.getByRole('navigation', { name: 'Điều hướng mobile' }).getByRole('link', { name: 'Home', exact: true })).toBeFocused()
+  await expect(page.getByRole('navigation', { name: 'Mobile navigation' }).getByRole('link', { name: 'Home', exact: true })).toBeFocused()
   await page.keyboard.press('Escape')
   await expect(menu).toBeFocused()
   await expect(menu).toHaveAttribute('aria-expanded', 'false')
