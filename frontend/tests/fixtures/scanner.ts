@@ -20,6 +20,11 @@ export function engines(mlReady = true, agentReady = true): EngineInfo[] {
   ]
 }
 
+// The technical blocks of a SmishX result sit inside two collapsed sections.
+export async function openTechnical(page: Page) {
+  await page.getByTestId('more-details').locator('> summary').click()
+  await page.getByTestId('technical-details').locator('> summary').click()
+}
 export async function ready(page: Page, mlReady = true, agentReady = true) {
   await page.route('**/api/v1/engines', route => route.fulfill({ json: { engines: engines(mlReady, agentReady) } }))
 }

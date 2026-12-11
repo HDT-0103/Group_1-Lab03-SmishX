@@ -1,6 +1,7 @@
 // SMISHX_BACKEND_TEST_ONLY — P8 requirements checklist for the SmishX Deep result, run against the fake backend.
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
+import { openTechnical } from './fixtures/scanner'
 
 test.use({ baseURL: 'http://127.0.0.1:5174', viewport: { width: 1440, height: 900 } })
 const MOCK = 'http://127.0.0.1:8765'
@@ -37,9 +38,9 @@ for (const [scenario, tone] of [['completed', 'danger'], ['partial', 'danger']] 
     await expect(banner(page).locator('.result-verdict')).toHaveText('Phishing or spam')
     await expect(banner(page).locator('.result-verdict svg')).toHaveCount(1)  // icon + text, not colour alone
     await expect(banner(page).locator('.result-verdict')).toHaveCSS('font-size', '32px')  // the verdict leads the hierarchy
-    await expect(banner(page)).toContainText('Verdict from the engine')
-    await expect(banner(page)).toContainText('Original engine label: phishing_or_spam')
-    await expect(banner(page)).toContainText('USPS')
+    await expect(banner(page)).toContainText('Result of the check')
+    await expect(page.getByTestId('technical-details')).toContainText('Original engine label: phishing_or_spam')
+    await expect(page.getByTestId('technical-details').getByTestId('brand')).toContainText('USPS')
     await expect(banner(page).getByTestId('brief-reason')).toContainText('3-day-old domain')
     await expect(page.getByTestId('advice')).toContainText('Do not respond')
     await expect(page.getByTestId('decision-urls').locator('code')).toHaveText('https://dik.si/postal')
@@ -49,6 +50,7 @@ for (const [scenario, tone] of [['completed', 'danger'], ['partial', 'danger']] 
     // U1: the answer fits in one screenful of the result, with nothing expanded.
     for (const [width, height] of [[1440, 900], [390, 844]]) {
       await page.setViewportSize({ width, height })
+      await page.evaluate(() => scrollTo(0, 0))  // measure the unscrolled layout: the sticky result body follows the scroll
       const top = (await results(page).boundingBox())!.y
       const advice = (await page.getByTestId('advice').boundingBox())!
       expect(advice.y + advice.height - top).toBeLessThanOrEqual(height)
@@ -59,6 +61,7 @@ for (const [scenario, tone] of [['completed', 'danger'], ['partial', 'danger']] 
     for (const text of ['Live agent', 'gemini-3.5-flash', 'google-ai-studio', 'Not comparable to the paper.']) await expect(provenance).toContainText(text)
     await provenance.getByText(/Deviations from the paper/).click()
     await expect(provenance).toContainText('not GPT-4o')
+    await openTechnical(page)
     await page.getByRole('button', { name: 'Response details' }).click()
     for (const text of ['1.0.0+1261e6a0b2c3', 'Analysis ID', '18,432 ms']) await expect(result(page)).toContainText(text)
 
@@ -178,6 +181,7 @@ test('responsive: no horizontal scroll, 44px touch targets on mobile (U8)', asyn
   await open(page)
   await run(page, 'completed')
   await expect(banner(page)).toBeVisible()
+  await openTechnical(page)
   await page.getByRole('button', { name: /Show evidence/ }).click()
   await page.getByRole('button', { name: /Execution trace/ }).click()
   for (const width of [1440, 1024, 768, 390]) {
@@ -271,6 +275,7 @@ test('a failed step is caution; red stays reserved for the verdict (U3)', async 
   await open(page)
   await run(page, 'completed')
   await expect(banner(page).getByTestId('verdict-source')).toHaveCount(0)
+  await openTechnical(page)
   await page.getByRole('button', { name: /Execution trace/ }).click()
   await expect(page.getByTestId('trace-list').locator('.trace-status.failed')).toHaveCSS('color', 'rgb(133, 80, 12)')
 })

@@ -2,7 +2,7 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import { readFile, readdir } from 'node:fs/promises'
-import { fictionalSms, labelFixture, ready, result } from './fixtures/scanner'
+import { fictionalSms, labelFixture, ready, result, openTechnical } from './fixtures/scanner'
 
 const field = (page: Page) => page.getByRole('textbox', { name: 'Tin nhắn SMS' })
 const submit = (page: Page) => page.getByRole('button', { name: 'Phân tích SMS', exact: true })
@@ -118,6 +118,7 @@ test('TEST ONLY Deep retains native verdict, inert evidence, explanation and raw
   await deepField(page).fill(fictionalSms); await deepSubmit(page).click()
   await expect(page.locator('.result-verdict')).toHaveText('Phishing verdict (test)')
   await expect(page.locator('.result-verdict')).toHaveClass(/neutral/)
+  await openTechnical(page)
   await page.getByRole('button', { name: 'Evidence (1)' }).click()
   await expect(page.getByText('https://untrusted.example/path', { exact: true })).toBeVisible()
   expect(await page.locator('.engine-result a,.engine-result img').count()).toBe(0)

@@ -3,6 +3,7 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import { resolve } from 'node:path'
+import { openTechnical } from './fixtures/scanner'
 
 test.use({ baseURL: 'http://127.0.0.1:5174', viewport: { width: 1440, height: 1100 } })
 const MOCK = 'http://127.0.0.1:8765'
@@ -49,6 +50,7 @@ test('completed job shows queue, step, then the three parts and the evidence', a
   await expect(page.getByTestId('english-note')).toContainText('in English, following the paper’s original prompt')
   await expect(page.getByTestId('brief-reason')).toContainText('3-day-old domain')
   await expect(page.getByTestId('advice')).toContainText('Do not respond')
+  await openTechnical(page)
   const reportToggle = page.getByRole('button', { name: /Show detailed report/ })
   await expect(reportToggle).toHaveAttribute('aria-expanded', 'false')  // collapsed by default
   await reportToggle.click()
@@ -83,6 +85,7 @@ test('partial job keeps its decision and marks skipped steps and warnings', asyn
   await expect(page.locator('.result-partial')).toHaveText('Partial result')
   await expect(page.locator('.result-verdict')).toHaveText('Phishing or spam')
   await expect(page.getByTestId('engine-notes')).toContainText('brand search')
+  await openTechnical(page)
   await page.getByRole('button', { name: /Execution trace/ }).click()
   await expect(page.locator('.trace-status.skipped')).toContainText('Skipped')
   await shot(page, 'partial')
@@ -224,6 +227,7 @@ test('XSS: hostile backend strings stay inert text and URLs are not links', asyn
   await open(page)
   await run(page, 'xss')
   await expect(page.getByTestId('explanation-message')).toContainText('<img src=x onerror=')
+  await openTechnical(page)
   await page.getByRole('button', { name: /Show detailed report/ }).click()
   await page.getByRole('button', { name: /Show evidence/ }).click()
   await expect(page.getByTestId('evidence-list')).toContainText('<script>window.__pwned=1</script>')

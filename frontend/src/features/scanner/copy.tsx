@@ -203,15 +203,15 @@ const en: ScannerResultsCopy = {
     title: 'Engine notes', verbatim: (count: number) => `Verbatim from the engine (${count})`,
   },
   outcome: {
-    caption: 'Classification from the engine', captionAgent: 'Verdict from the engine', noVerdict: 'No verdict',
-    labelRaw: 'Original engine label:', partial: 'Partial result', noPrediction: 'The engine gave no prediction for this run.',
+    caption: 'Classification from the engine', captionAgent: 'Result of the check', noVerdict: 'No result',
+    labelRaw: 'Original engine label:', partial: 'Partial result', noPrediction: 'No result was given this time.',
     brand: 'Brand impersonated:', urls: 'URLs the model extracted from the message',
     urlsNote: 'Shown as text only, not clickable links. Do not open them unless you are sure.',
     explanationHeading: 'Explanation',
-    explanationMissing: 'The engine’s explanation step returned no text; the web does not substitute a default sentence.',
+    explanationMissing: 'No explanation text was returned. We do not make one up.',
     languageNote: 'The explanation is in English, following the paper’s original prompt.',
-    briefReason: 'Brief reason:', detailedReport: 'Show detailed report', advice: 'Advice', adviceGeneric: 'Advice from the engine',
-    noExplanation: 'The engine gave no explanation',
+    briefReason: 'Brief reason:', detailedReport: 'Show detailed report', advice: 'Advice', adviceGeneric: 'Advice',
+    noExplanation: 'No explanation was given',
     scores: 'Model scores', scoresNote: 'Model scores are not assumed to be probabilities or calibrated confidence.',
     evidenceRich: (count: number) => `Show evidence (${count})`, evidencePlain: (count: number) => `Evidence (${count})`,
     noEvidence: 'No evidence in the response',
@@ -221,6 +221,17 @@ const en: ScannerResultsCopy = {
 }
 
 export const resultsCopy: Record<Lang, ScannerResultsCopy> = { vi, en }
+
+// Plain wording for the SmishX result, which is always English. Technical wording stays in `en` above.
+export const plainCopy = {
+  more: 'More details', found: 'What we found in the message', checked: 'How we checked it', technical: 'Technical details (for researchers)',
+  links: 'Links:', noLinks: 'Links: none found in this message', names: 'Companies or brands mentioned:',
+  steps: {
+    extract_urls_brands: 'Looked for links and company names in the message', redirect_chain: 'Checked where the link really goes', page_text: 'Read the words on the web page',
+    page_summary: 'Made a short summary of the web page', domain_info: 'Checked who registered the web address and when', screenshot_capture: 'Took a picture of the web page',
+    screenshot_description: 'Looked at the picture of the web page', brand_search: 'Looked for the company’s own website', final_decision: 'Decided whether it looks like a scam', user_explanation: 'Wrote the explanation',
+  } as Record<string, string>,
+}
 
 // One wording for an engine's readiness, shared by the Scanner panel and the footer.
 export function engineStateLabel(engine: EngineInfo | undefined, id: string, lang: Lang): string {

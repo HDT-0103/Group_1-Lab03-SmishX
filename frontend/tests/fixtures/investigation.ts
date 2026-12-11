@@ -1,7 +1,7 @@
 // INVESTIGATION_TEST_ONLY_2026 — isolated transport data, never imported by app source.
 import type { Page } from '@playwright/test'
 import type { AnalysisResult } from '../../src/lib/api/client'
-import { ready, result } from './scanner'
+import { ready, result, openTechnical } from './scanner'
 
 export const investigationSms = 'TEST ONLY: Tin nhắn hư cấu cần đọc lại, không truy cập dieu-tra.example.'
 
@@ -30,6 +30,7 @@ export async function setupInvestigation(page: Page, response = investigationRes
   await page.getByRole('tab', { name: 'Deep', exact: true }).click()
   await page.getByRole('textbox', { name: 'SMS message' }).fill(investigationSms)
   await page.getByRole('button', { name: 'Analyze SMS', exact: true }).click()
+  await openTechnical(page)
   await page.getByRole('button', { name: /Open Investigation/ }).click()
   await page.getByRole('heading', { name: 'Investigation', exact: true }).waitFor()
 }

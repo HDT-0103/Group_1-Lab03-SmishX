@@ -9,7 +9,7 @@ import type { Outcome } from './model'
 import type { Progress } from './asyncJob'
 import { langForEngine, langProps, locale } from '../../lib/lang'
 import type { Lang } from '../../lib/lang'
-import { engineStateLabel, resultsCopy, smishxLabelName } from './copy'
+import { engineStateLabel, plainCopy, resultsCopy, smishxLabelName } from './copy'
 
 function retryText(lang: Lang, seconds: number | null | undefined): string | null {
   if (seconds === null || seconds === undefined) return null
@@ -25,9 +25,9 @@ const clientCodes: string[] = ['NETWORK_ERROR', 'TIMEOUT', 'CANCELLED', 'INVALID
 const neutralCodes: string[] = ['MODEL_NOT_READY', 'NOT_FOUND', 'CANCELLED']
 
 const stepIcons = { completed: Check, failed: X, skipped: Minus, timeout: Clock, current: LoaderCircle, unreported: CircleDashed }
-function StepStatus({ state, label }: { state: keyof typeof stepIcons; label: string }) {
+function StepStatus({ state, label, base = 'trace-status' }: { state: keyof typeof stepIcons; label: string; base?: 'trace-status' | 'plain-status' }) {
   const Icon = stepIcons[state]
-  return <span className={`trace-status ${state}`}><Icon size={14} aria-hidden="true" />{label}</span>
+  return <span className={`${base} ${state}`}><Icon size={14} aria-hidden="true" />{label}</span>
 }
 
 // `lang` is the language of the engine whose message this is; shared/top-level errors stay Vietnamese.
@@ -247,7 +247,30 @@ function Investigate({ engineId, lang, onInvestigate }: { engineId: string; lang
 const verdictTones = { phishing_or_spam: { tone: 'danger', css: 'scam', Icon: TriangleAlert }, legitimate: { tone: 'safe', css: 'safe', Icon: Check } } as const
 const unknownVerdict = { tone: 'caution', css: 'neutral', Icon: Info } as const
 
-// Order: verdict and reason, what to do, provenance, then the detail the reader can open.
+// A list of text values, or null when the response does not carry one: "none" is only said for an empty list.
+const textList = (value: unknown): string[] | null => Array.isArray(value) && value.every(item => typeof item === 'string') ? value.filter(Boolean) : null
+
+function PlainFound({ evidence }: { evidence: AnalysisResult['evidence'] }) {
+  const data = evidence.find(item => item.kind === 'sms_extraction' && item.status === 'available')?.data as Record<string, unknown> | null | undefined
+  const links = textList(data?.urls)
+  const names = textList(data?.brands)
+  if (!links && !names?.length) return null
+  return <div className="plain-section" data-testid="plain-found"><h4>{plainCopy.found}</h4>
+    {links && (links.length ? <><p>{plainCopy.links}</p><ul>{links.map((link, index) => <li key={index}><bdi>{link}</bdi></li>)}</ul><p>{resultsCopy.en.outcome.urlsNote}</p></> : <p>{plainCopy.noLinks}</p>)}
+    {names && names.length > 0 && <p>{plainCopy.names} <bdi>{names.join(', ')}</bdi></p>}
+  </div>
+}
+
+function PlainSteps({ steps }: { steps: AnalysisResult['execution_trace'] }) {
+  if (!steps.length) return null
+  return <div className="plain-section" data-testid="plain-steps"><h4>{plainCopy.checked}</h4>
+    <ol>{steps.map((step, index) => <li key={index}>
+      <span>{Object.hasOwn(plainCopy.steps, step.name) ? plainCopy.steps[step.name] : <bdi>{step.name}</bdi>}</span> <StepStatus base="plain-status" state={step.status} label={resultsCopy.en.traceStatus[step.status]} />
+    </li>)}</ol>
+  </div>
+}
+
+// Order: verdict and reason, what to do, provenance; everything else waits under "More details".
 function SmishxResult({ outcome, engine, onInvestigate, noticeShownFor }: { outcome: Success; engine?: EngineInfo; onInvestigate?: () => void; noticeShownFor?: string }) {
   const reduced = useReducedMotion()
   const t = resultsCopy.en
@@ -258,41 +281,52 @@ function SmishxResult({ outcome, engine, onInvestigate, noticeShownFor }: { outc
   const explanation = result.explanation
   const model = engine?.models?.find(item => item.model_id === result.provenance?.model)
   const shownLabel = label ? smishxLabelName(label) : label
+  const urls = result.prediction?.urls?.filter(Boolean) ?? []
   // A partly checked message never gets the all-clear.
   const known = label && Object.hasOwn(verdictTones, label) && !(outcome.status === 'partial' && label === 'legitimate')
   const { tone, css, Icon } = known ? verdictTones[label as keyof typeof verdictTones] : unknownVerdict
-  return <m.article className="engine-result" data-testid="result-smishx-agent" lang="en" initial={reduced ? false : { opacity: .7, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduced ? 0 : motionTokens.duration.normal, ease: motionTokens.easing.out }}>
+  return <m.article className="engine-result smishx-result" data-testid="result-smishx-agent" lang="en" initial={reduced ? false : { opacity: .7, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduced ? 0 : motionTokens.duration.normal, ease: motionTokens.easing.out }}>
     <h3 className="result-engine-name">{engineName('smishx-agent')}</h3>
-    <div className="verdict-banner" data-testid="verdict-banner" data-tone={tone}>
-      <p className="result-label-caption">{o.captionAgent}</p>
-      {result.provenance?.source === 'recorded' && <p className="result-source-chip" data-testid="verdict-source">{t.provenance.recorded}</p>}
-      <p className={`result-verdict ${css}`} data-label={label}><Icon size={28} aria-hidden="true" />{shownLabel ?? o.noVerdict}</p>
-      {label && label !== shownLabel && <p className="result-label-gloss">{o.labelRaw} <code>{label}</code></p>}
-      {outcome.status === 'partial' && <p className="result-partial"><TriangleAlert size={14} aria-hidden="true" />{o.partial}</p>}
-      {!result.prediction && <p>{o.noPrediction}</p>}
-      {rich && result.prediction?.brand_impersonated && <p className="result-brand" data-testid="brand">{o.brand} <strong><bdi>{result.prediction.brand_impersonated}</bdi></strong></p>}
-      {rich && explanation?.brief_reason && <p className="result-brief" data-testid="brief-reason"><strong>{o.briefReason}</strong> <bdi>{explanation.brief_reason}</bdi></p>}
+    <div className="plain-result">
+      <div className="verdict-banner" data-testid="verdict-banner" data-tone={tone}>
+        <p className="result-label-caption">{o.captionAgent}</p>
+        {result.provenance?.source === 'recorded' && <p className="result-source-chip" data-testid="verdict-source">{t.provenance.recorded}</p>}
+        <p className={`result-verdict ${css}`} data-label={label}><Icon size={28} aria-hidden="true" />{shownLabel ?? o.noVerdict}</p>
+        {outcome.status === 'partial' && <p className="result-partial"><TriangleAlert size={14} aria-hidden="true" />{o.partial}</p>}
+        {!result.prediction && <p>{o.noPrediction}</p>}
+        {rich && explanation?.brief_reason && <p className="result-brief" data-testid="brief-reason"><strong>{o.briefReason}</strong> <bdi>{explanation.brief_reason}</bdi></p>}
+      </div>
+      {explanation && explanation.advice.length > 0 && <div className="result-advice" data-testid="advice"><h4>{rich ? o.advice : o.adviceGeneric}</h4><ul>{explanation.advice.map((advice, index) => <li key={index}>{advice}</li>)}</ul></div>}
+      <ProvenanceBadge provenance={result.provenance} lang="en" />
+      {!explanation ? <p className="result-missing">{o.noExplanation}</p> : (rich || explanation.summary) && <div className="result-explanation">
+        {rich && <h4 className="result-part">{o.explanationHeading}</h4>}
+        {explanation.summary ? <p data-testid="explanation-message">{explanation.summary}</p> : <p className="result-missing" data-testid="explanation-missing">{o.explanationMissing}</p>}
+      </div>}
+      {model?.data_notice && model.model_id !== noticeShownFor && <p className="result-data-notice" data-testid="data-notice"><bdi>{model.data_notice}</bdi></p>}
     </div>
-    {explanation && explanation.advice.length > 0 && <div className="result-advice" data-testid="advice"><h4>{rich ? o.advice : o.adviceGeneric}</h4><ul>{explanation.advice.map((advice, index) => <li key={index}>{advice}</li>)}</ul></div>}
-    <ProvenanceBadge provenance={result.provenance} lang="en" />
-    {explanation ? <div className="result-explanation">
-      {rich && <h4 className="result-part">{o.explanationHeading}</h4>}
-      {explanation.summary ? <p data-testid="explanation-message">{explanation.summary}</p> : rich ? <p className="result-missing" data-testid="explanation-missing">{o.explanationMissing}</p> : <p>{explanation.summary}</p>}
-      {rich && explanation.summary && <p className="result-language-note" data-testid="english-note">{o.languageNote}</p>}
-      {rich && explanation.detailed_report && <Disclosure title={o.detailedReport}><p className="result-report" data-testid="detailed-report">{explanation.detailed_report}</p></Disclosure>}
-    </div> : <p className="result-missing">{o.noExplanation}</p>}
-    {rich && result.prediction?.urls && result.prediction.urls.length > 0 && <div className="result-urls" data-testid="decision-urls"><h4>{o.urls}</h4>
-      <ul>{result.prediction.urls.map((url, index) => <li key={index}><code>{url}</code></li>)}</ul>
-      <p className="result-disclaimer">{o.urlsNote}</p></div>}
-    <EngineNotes result={result} lang="en" />
-    {model?.data_notice && model.model_id !== noticeShownFor && <p className="result-data-notice" data-testid="data-notice"><bdi>{model.data_notice}</bdi></p>}
-    <Scores scores={result.prediction?.scores} lang="en" />
-    {!rich ? <PlainEvidence result={result} lang="en" /> : <>
-      {result.evidence.length > 0 && <Disclosure title={o.evidenceRich(result.evidence.length)}><RichEvidence items={result.evidence} lang="en" /></Disclosure>}
-      {result.execution_trace.length > 0 && <Disclosure title={t.traceTitle(result.execution_trace.length)}><TraceList steps={result.execution_trace} lang="en" /></Disclosure>}
-    </>}
-    <Investigate engineId={result.engine_id} lang="en" onInvestigate={onInvestigate} />
-    <ResponseDetails result={result} lang="en" />
+    <details className="more-details" data-testid="more-details"><summary>{plainCopy.more}</summary>
+      <div className="plain-result">
+        <PlainFound evidence={result.evidence} />
+        <PlainSteps steps={result.execution_trace} />
+      </div>
+      <details className="technical-details" data-testid="technical-details"><summary>{plainCopy.technical}</summary>
+        {label && label !== shownLabel && <p className="result-label-gloss">{o.labelRaw} <code>{label}</code></p>}
+        {rich && result.prediction?.brand_impersonated && <p className="result-brand" data-testid="brand">{o.brand} <strong><bdi>{result.prediction.brand_impersonated}</bdi></strong></p>}
+        {rich && explanation?.summary && <p className="result-language-note" data-testid="english-note">{o.languageNote}</p>}
+        {rich && explanation?.detailed_report && <Disclosure title={o.detailedReport}><p className="result-report" data-testid="detailed-report">{explanation.detailed_report}</p></Disclosure>}
+        {rich && urls.length > 0 && <div className="result-urls" data-testid="decision-urls"><h4>{o.urls}</h4>
+          <ul>{urls.map((url, index) => <li key={index}><code>{url}</code></li>)}</ul>
+          <p className="result-disclaimer">{o.urlsNote}</p></div>}
+        <EngineNotes result={result} lang="en" />
+        <Scores scores={result.prediction?.scores} lang="en" />
+        {!rich ? <PlainEvidence result={result} lang="en" /> : <>
+          {result.evidence.length > 0 && <Disclosure title={o.evidenceRich(result.evidence.length)}><RichEvidence items={result.evidence} lang="en" /></Disclosure>}
+          {result.execution_trace.length > 0 && <Disclosure title={t.traceTitle(result.execution_trace.length)}><TraceList steps={result.execution_trace} lang="en" /></Disclosure>}
+        </>}
+        <Investigate engineId={result.engine_id} lang="en" onInvestigate={onInvestigate} />
+        <ResponseDetails result={result} lang="en" />
+      </details>
+    </details>
   </m.article>
 }
 

@@ -40,6 +40,24 @@
 .engine-result[lang='en'] :is(.result-explanation, .result-urls, .result-warnings) { margin-top: 24px; margin-bottom: 0; padding-top: 16px; border-top: 1px solid var(--border); }
 .engine-result[lang='en'] .motion-disclosure { margin-top: 16px; }
 
+/* The part a non-technical reader sees: 18px, dark text (at least 7:1), tone colour on borders and icons only. */
+.scanner .engine-result.smishx-result[lang='en'] .result-engine-name,
+.scanner .engine-result.smishx-result[lang='en'] .plain-result *:not(.result-verdict),
+.scanner .engine-result.smishx-result[lang='en'] :is(.more-details, .technical-details) > summary { font-size: 1.125rem; color: var(--text); }
+.scanner .engine-result.smishx-result[lang='en'] .plain-result .verdict-banner .result-verdict { color: var(--text); }
+.scanner .engine-result.smishx-result[lang='en'] .result-verdict svg { color: var(--tone); }
+.scanner .engine-result.smishx-result[lang='en'] :is(summary, button) { min-height: 48px; align-content: center; cursor: pointer; }
+.engine-result.smishx-result .more-details { margin-top: 24px; border-top: 1px solid var(--border); }
+.engine-result.smishx-result .more-details > summary, .engine-result.smishx-result .technical-details > summary { padding-block: 8px; font-weight: 600; }
+.engine-result.smishx-result .plain-section { margin-block: 16px; }
+.engine-result.smishx-result .plain-section :is(p, ul, ol) { margin-top: 8px; }
+.engine-result.smishx-result .plain-section ul { list-style: disc; }
+.engine-result.smishx-result .plain-section ol { list-style: decimal; padding-left: 24px; margin-bottom: 0; }
+.engine-result.smishx-result .technical-details { border-top: 1px solid var(--border); }
+.engine-result.smishx-result .plain-status { display: inline-flex; align-items: center; gap: 4px; padding: 0 8px; border: 1px solid currentColor; border-radius: 4px; font-weight: 700; }
+.engine-result.smishx-result .plain-status.skipped { border-style: dashed; }
+.engine-result.smishx-result .plain-status:is(.failed, .timeout) { border-width: 2px; }
+
 /* Errors, limits and an engine that is not ready: a tinted box with an icon and words. */
 .scanner [lang='en'] .scanner-error, .scanner [lang='en'].scanner-availability[data-ready='false'] { padding: 16px; border: 2px solid var(--tone, var(--risk-neutral)); border-radius: var(--radius-panel); background: var(--tint, #E8EDEF); }
 .scanner [lang='en'] .scanner-error > svg { color: var(--tone); }

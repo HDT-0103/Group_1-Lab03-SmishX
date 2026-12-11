@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import { readdir, readFile } from 'node:fs/promises'
-import { ready } from './fixtures/scanner'
+import { ready, openTechnical } from './fixtures/scanner'
 import { investigationResult, investigationSms, markInvestigationFixture, setupInvestigation } from './fixtures/investigation'
 
 test.use({ viewport: { width: 1440, height: 1000 } })
@@ -143,12 +143,14 @@ test('TEST ONLY Compare partial handoff restores input and independent outcomes 
   await page.getByRole('tab', { name: 'Compare', exact: true }).click()
   await page.getByRole('textbox', { name: 'Tin nhắn SMS' }).fill(investigationSms)
   await page.getByRole('button', { name: 'Phân tích SMS', exact: true }).click()
+  await openTechnical(page)
   await page.getByRole('button', { name: /Open Investigation/ }).click()
   await expect(page.getByText('You are viewing one engine from Compare.', { exact: false })).toBeVisible()
   await page.getByRole('link', { name: 'Back to Scanner', exact: true }).click()
   await expect(page.getByRole('textbox', { name: 'Tin nhắn SMS' })).toHaveValue(investigationSms)
   await expect(page.getByRole('tab', { name: 'Compare', exact: true })).toHaveAttribute('aria-selected', 'true')
   await expect(page.getByTestId('result-viguard-ml')).toContainText('Engine chưa sẵn sàng')
+  await openTechnical(page)
   await expect(page.getByRole('button', { name: /Open Investigation/ })).toHaveCount(1)
   expect(posts).toBe(1)
   await page.getByRole('textbox', { name: 'Tin nhắn SMS' }).fill('TEST ONLY: nội dung đã đổi')
@@ -183,6 +185,7 @@ test('TEST ONLY browser Back restores Scanner and mobile list remains usable by 
   await page.goBack()
   await expect(page.getByRole('textbox', { name: 'SMS message' })).toHaveValue(investigationSms)
   await expect(page.getByRole('tab', { name: 'Deep', exact: true })).toHaveAttribute('aria-selected', 'true')
+  await openTechnical(page)
   await expect(page.getByRole('button', { name: /Open Investigation/ })).toBeVisible()
 })
 
