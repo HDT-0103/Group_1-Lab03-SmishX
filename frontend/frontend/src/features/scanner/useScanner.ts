@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { api, ApiError } from '../../lib/api/client'
 import type { EngineInfo } from '../../lib/api/client'
-import { engineIds, idsForMode, isAsyncEngine, messageLimits, validComparison, validDiscovery, validResult, validateMessage } from './model'
+import { defaultMode, engineIds, idsForMode, isAsyncEngine, isModeEnabled, messageLimits, validComparison, validDiscovery, validResult, validateMessage } from './model'
 import type { EngineId, Mode, Outcome } from './model'
 import { runSmishxJob } from './asyncJob'
 import type { Progress } from './asyncJob'
@@ -17,10 +17,10 @@ type Analysis = { status: 'idle' | 'cancelled' } | { status: 'pending'; progress
 export function useScanner(resumeKey?: unknown) {
   const [resume] = useState(() => readInvestigation(resumeKey))
   const [text, setText] = useState(resume.status === 'ready' ? resume.context.text : '')
-  const [mode, setMode] = useState<Mode>(resume.status === 'ready' ? resume.context.mode : 'quick')
+  const [mode, setMode] = useState<Mode>(resume.status === 'ready' && isModeEnabled(resume.context.mode) ? resume.context.mode : defaultMode)
   const [connection, setConnection] = useState<Connection>({ status: 'checking', engines: [] })
   const [attempt, setAttempt] = useState(0)
-  const [analysis, setAnalysis] = useState<Analysis>(resume.status === 'ready' ? resume.context.analysis : { status: 'idle' })
+  const [analysis, setAnalysis] = useState<Analysis>(resume.status === 'ready' && isModeEnabled(resume.context.mode) ? resume.context.analysis : { status: 'idle' })
   const active = useRef<AbortController | null>(null)
   const revision = useRef(0)
   const discovery = useRef<AbortController | null>(null)

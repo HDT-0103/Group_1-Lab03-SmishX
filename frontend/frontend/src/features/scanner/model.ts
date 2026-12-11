@@ -8,11 +8,17 @@ export type EngineId = typeof engineIds[number]
 export type Mode = 'quick' | 'deep' | 'compare'
 // `job` is set only for outcomes that came from an async SmishX job; an errored job keeps the evidence it collected.
 export type Outcome = CompareResponse['engines'][number] & { job?: AsyncAnalysis }
-export const modes: { id: Mode; label: string; description: string; lang: Lang }[] = [
+const allModes: { id: Mode; label: string; description: string; lang: Lang }[] = [
   { id: 'quick', label: 'Quick', description: 'Phân loại SMS tiếng Việt với ViGuard ML', lang: 'vi' },
   { id: 'deep', label: 'Deep', description: 'Read the verdict and evidence from the SmishX Agent', lang: 'en' },
   { id: 'compare', label: 'Compare', description: 'Đọc hai kết quả độc lập, giữ nguyên nhãn của từng engine', lang: 'vi' },
 ]
+// Tabs shown on the Scanner. Only Deep (SmishX) by default; VITE_SCANNER_MODES=quick,deep,compare at
+// build/dev time brings Quick (ViGuard ML) and Compare back. Deep is always kept.
+const enabledModes = new Set(String(import.meta.env.VITE_SCANNER_MODES ?? 'deep').split(',').map(item => item.trim()).concat('deep'))
+export const modes = allModes.filter(item => enabledModes.has(item.id))
+export const defaultMode: Mode = modes[0].id
+export const isModeEnabled = (mode: Mode) => modes.some(item => item.id === mode)
 // API v1 MessageRequest envelope; discovery may impose a smaller engine limit.
 export const messageLimits = { min: 1, max: 5000 } as const
 export const idsForMode = (mode: Mode): readonly EngineId[] => mode === 'compare' ? engineIds : [mode === 'quick' ? engineIds[0] : engineIds[1]]

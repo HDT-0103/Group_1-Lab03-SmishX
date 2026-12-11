@@ -284,6 +284,15 @@ test('mobile, reduced motion, contrast and keyboard remain usable; capture live 
   await page.getByRole('button', { name: 'Stop waiting' }).click(); gate.resolve()
 })
 
+test('default build shows only the Deep tab', async ({ page }) => {
+  await page.goto('http://127.0.0.1:4173/scanner')
+  await expect(page.getByRole('heading', { name: 'Scanner SMS', exact: true })).toBeVisible()
+  const tabs = page.getByRole('tab')
+  await expect(tabs).toHaveCount(1)
+  await expect(tabs.first()).toHaveText('Deep')
+  await expect(tabs.first()).toHaveAttribute('aria-selected', 'true')
+})
+
 test('production Scanner has no test fixtures or playground imports', async ({ page }) => {
   await page.goto('http://127.0.0.1:4173/scanner')
   await expect(page.getByRole('heading', { name: 'Scanner SMS', exact: true })).toBeVisible()

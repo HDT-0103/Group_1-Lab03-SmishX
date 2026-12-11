@@ -105,7 +105,7 @@ Kiểm tra: [http://127.0.0.1:8000/api/v1/health](http://127.0.0.1:8000/api/v1/h
 npm --prefix frontend/frontend run dev
 ```
 
-Mở [http://127.0.0.1:5173/](http://127.0.0.1:5173/): trang [Scanner](http://127.0.0.1:5173/scanner) để dán tin nhắn và chọn model, [Research](http://127.0.0.1:5173/research) để xem kết quả benchmark Lab03. Nhấn `Ctrl+C` ở từng terminal để dừng.
+Mở [http://127.0.0.1:5173/](http://127.0.0.1:5173/): trang [Scanner](http://127.0.0.1:5173/scanner) để dán tin nhắn và chọn model (chỉ có tab **Deep**, tức SmishX), [Research](http://127.0.0.1:5173/research) để xem kết quả benchmark Lab03. Nhấn `Ctrl+C` ở từng terminal để dừng.
 
 > Chỉ gửi tin nhắn hư cấu hoặc không nhạy cảm: backend sẽ mở các link trong tin nhắn và gửi nội dung tới nhà cung cấp LLM.
 
@@ -113,11 +113,11 @@ Mở [http://127.0.0.1:5173/](http://127.0.0.1:5173/): trang [Scanner](http://12
 
 Ngoài các model gọi qua API, web cho chọn 3 model chạy ngay trên máy chạy SmishX backend, thông qua [Ollama](https://ollama.com). Backend gọi Ollama bằng API tương thích OpenAI (`/v1/chat/completions`), nên không cần key. Danh sách model nằm trong [backend/worker/models.yaml](backend/worker/models.yaml):
 
-| Model trên web (`model_id`) | Tag Ollama | Dung lượng tải | RAM nên có | Đọc ảnh | Kết quả benchmark (1.200 SMS) |
-|---|---|---|---|---|---|
-| Qwen3.5 4B (`qwen3.5-4b`) | `qwen3.5:4b` | ~3,3 GB | 8 GB | có | chưa đo |
-| Qwen3-VL 8B (`qwen3-vl-8b`) | `qwen3-vl:8b-instruct` | ~6 GB | 16 GB | có | accuracy 90,75%, F1 0,905 |
-| Gemma 3 12B (`gemma3-12b`) | `gemma3:12b` | ~8 GB | 16 GB trở lên | có | accuracy 83,75% |
+| Model trên web (`model_id`) | Tag Ollama               | Dung lượng tải | RAM nên có    | Đọc ảnh | Kết quả benchmark (1.200 SMS) |
+| ------------------------------ | ------------------------ | ----------------- | --------------- | ---------- | ------------------------------- |
+| Qwen3.5 4B (`qwen3.5-4b`)    | `qwen3.5:4b`           | ~3,3 GB           | 8 GB            | có        | chưa đo                       |
+| Qwen3-VL 8B (`qwen3-vl-8b`)  | `qwen3-vl:8b-instruct` | ~6 GB             | 16 GB           | có        | accuracy 90,75%, F1 0,905       |
+| Gemma 3 12B (`gemma3-12b`)   | `gemma3:12b`           | ~8 GB             | 16 GB trở lên | có        | accuracy 83,75%                 |
 
 Số benchmark được đo bằng Ollama với context 8192 trên Kaggle (2×T4), xem [backend/experiments/benchmark_summary.json](backend/experiments/benchmark_summary.json). Qwen3.5 4B chạy với `reasoning_effort: none` (tắt chế độ "thinking"), vì khi bật thì một bước có thể mất hơn 8 phút trên CPU.
 
@@ -148,7 +148,7 @@ ollama pull gemma3:12b
 launchctl setenv OLLAMA_CONTEXT_LENGTH 8192
 ```
 
-   - Trên Linux: chạy `OLLAMA_CONTEXT_LENGTH=8192 ollama serve`, hoặc thêm `Environment="OLLAMA_CONTEXT_LENGTH=8192"` vào service `ollama` của systemd.
+- Trên Linux: chạy `OLLAMA_CONTEXT_LENGTH=8192 ollama serve`, hoặc thêm `Environment="OLLAMA_CONTEXT_LENGTH=8192"` vào service `ollama` của systemd.
 
 4. Kiểm tra Ollama đang chạy và đã có model:
 
@@ -160,10 +160,10 @@ curl -s http://127.0.0.1:11434/api/version && ollama list
 
 Backend đọc 2 biến môi trường:
 
-| Biến | Ý nghĩa | Giá trị |
-|---|---|---|
-| `OLLAMA_BASE_URL` | Địa chỉ của Ollama | Chạy bằng Python: `http://127.0.0.1:11434/v1`. Chạy bằng Docker: `http://host.docker.internal:11434/v1` (đã đặt sẵn). Mặc định trong `models.yaml` là `http://ollama:11434/v1`, chỉ đúng khi Ollama là một service trong docker compose của VM. |
-| `LOCAL_MODELS_HOSTED` | Model local nào được bật | Danh sách `model_id` cách nhau bằng dấu phẩy, vd. `qwen3.5-4b` hoặc `qwen3.5-4b,qwen3-vl-8b`. `none` để tắt hết. Bỏ trống = bật cả 3. |
+| Biến                   | Ý nghĩa                     | Giá trị                                                                                                                                                                                                                                                                  |
+| ----------------------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `OLLAMA_BASE_URL`     | Địa chỉ của Ollama        | Chạy bằng Python: `http://127.0.0.1:11434/v1`. Chạy bằng Docker: `http://host.docker.internal:11434/v1` (đã đặt sẵn). Mặc định trong `models.yaml` là `http://ollama:11434/v1`, chỉ đúng khi Ollama là một service trong docker compose của VM. |
+| `LOCAL_MODELS_HOSTED` | Model local nào được bật | Danh sách `model_id` cách nhau bằng dấu phẩy, vd. `qwen3.5-4b` hoặc `qwen3.5-4b,qwen3-vl-8b`. `none` để tắt hết. Bỏ trống = bật cả 3.                                                                                                                |
 
 Có thể ghi 2 biến này vào `backend/worker/.env` cho khỏi gõ lại.
 
@@ -201,10 +201,10 @@ Model local nào có `"status": "available"` là dùng được. Trên trang Sca
 
 Đo trên MacBook Intel i5, RAM 16 GB, không có GPU (2026-12-10):
 
-| Model | Tin không có link | Tin có link |
-|---|---|---|
-| Qwen3.5 4B | ~80–130 giây | ~150–350 giây |
-| Qwen3-VL 8B, Gemma 3 12B | vài phút | có thể trên 10 phút |
+| Model                    | Tin không có link | Tin có link            |
+| ------------------------ | ------------------- | ----------------------- |
+| Qwen3.5 4B               | ~80–130 giây      | ~150–350 giây         |
+| Qwen3-VL 8B, Gemma 3 12B | vài phút          | có thể trên 10 phút |
 
 - Mỗi lần chỉ chạy **1 phân tích** với model local (`LOCAL_WORKERS=1`). Các yêu cầu khác xếp hàng, web hiện số thứ tự.
 - Giới hạn thời gian mỗi phân tích: 15 phút (Qwen3.5 4B), 20 phút (Qwen3-VL 8B), 25 phút (Gemma 3 12B). Máy có GPU (Apple Silicon, NVIDIA) sẽ nhanh hơn nhiều.
@@ -213,12 +213,12 @@ Model local nào có `"status": "available"` là dùng được. Trên trang Sca
 
 ### 5.5 Xử lý sự cố
 
-| Hiện tượng | Nguyên nhân thường gặp | Cách xử lý |
-|---|---|---|
-| Web ghi "Runs on a home computer, not available now" | Backend không gọi được Ollama, hoặc thiếu `OLLAMA_BASE_URL` khi chạy bằng Python | Mở Ollama, kiểm tra `curl http://127.0.0.1:11434/api/version`, chạy lại backend với `OLLAMA_BASE_URL` |
-| Model vẫn unavailable dù Ollama chạy | Chưa `ollama pull` đúng tag, hoặc `model_id` không có trong `LOCAL_MODELS_HOSTED` | `ollama list` phải có đúng tag ở bảng trên; kiểm tra lại biến |
-| Phân tích báo lỗi timeout | Máy quá chậm, hoặc context quá lớn làm tràn RAM | Dùng Qwen3.5 4B, đóng bớt ứng dụng, giữ context 8192 |
-| Kết quả rỗng hoặc sai định dạng | Context nhỏ hơn 8192 | Đặt lại context length (mục 5.1 bước 3) rồi khởi động lại Ollama |
+| Hiện tượng                                        | Nguyên nhân thường gặp                                                                   | Cách xử lý                                                                                                  |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Web ghi "Runs on a home computer, not available now" | Backend không gọi được Ollama, hoặc thiếu `OLLAMA_BASE_URL` khi chạy bằng Python   | Mở Ollama, kiểm tra `curl http://127.0.0.1:11434/api/version`, chạy lại backend với `OLLAMA_BASE_URL` |
+| Model vẫn unavailable dù Ollama chạy              | Chưa `ollama pull` đúng tag, hoặc `model_id` không có trong `LOCAL_MODELS_HOSTED` | `ollama list` phải có đúng tag ở bảng trên; kiểm tra lại biến                                      |
+| Phân tích báo lỗi timeout                        | Máy quá chậm, hoặc context quá lớn làm tràn RAM                                       | Dùng Qwen3.5 4B, đóng bớt ứng dụng, giữ context 8192                                                    |
+| Kết quả rỗng hoặc sai định dạng               | Context nhỏ hơn 8192                                                                        | Đặt lại context length (mục 5.1 bước 3) rồi khởi động lại Ollama                                    |
 
 ## 6. Kiểm thử
 
@@ -237,6 +237,8 @@ cd frontend/frontend && npm run lint && npm run typecheck && npm run build
 ```bash
 cd frontend/frontend && npm run browser:install && npm run test:browser
 ```
+
+Scanner mặc định chỉ hiện tab **Deep**. Hai tab Quick (ViGuard ML) và Compare vẫn còn trong code. Muốn bật lại thì đặt biến khi chạy dev hoặc build, ví dụ `VITE_SCANNER_MODES=quick,deep,compare npm --prefix frontend/frontend run dev`. Bộ browser test tự bật đủ 3 tab cho các dev server nó khởi động, nên trước khi chạy `npm run test:browser` cần tắt dev server đang chạy ở cổng 5173 (nếu không, Playwright sẽ dùng lại server đó và các test của Quick/Compare sẽ lỗi).
 
 Bộ browser test (Playwright) tự khởi động gateway và một SmishX giả lập (`frontend/backend/tests/mock_smishx_backend.py`), nên không cần key. CI trên GitHub chạy cả hai phần: [`.github/workflows/ci.yml`](.github/workflows/ci.yml) cho `backend/`, [`.github/workflows/web.yml`](.github/workflows/web.yml) cho `frontend/`.
 
