@@ -1,0 +1,29 @@
+# Allowlist the build inputs. Secrets, datasets, fixtures and local artifacts
+# never enter the build context, even when they are ignored by Git.
+**
+!Dockerfile
+!.dockerignore
+!backend/
+!backend/requirements-runtime.txt
+!backend/app/
+!backend/app/*.py
+# Reviewed aggregate research export (no SMS text).
+!backend/research_release/
+!backend/research_release/lab03/
+!backend/research_release/lab03/research.json
+!frontend/
+!frontend/package.json
+!frontend/package-lock.json
+!frontend/tsconfig.json
+!frontend/vite.config.ts
+!frontend/index.html
+!frontend/src/
+!frontend/src/**
+!frontend/public/
+!frontend/public/licenses/
+!frontend/public/licenses/**
+# TypeScript checks dev imports in the builder; Vite removes the DEV-only
+# playground and unused hero modules. Only dist enters the final image.
+**/.env*
+**/*.map
+**/__pycache__/

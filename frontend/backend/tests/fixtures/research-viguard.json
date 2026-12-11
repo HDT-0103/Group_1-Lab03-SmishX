@@ -1,0 +1,29 @@
+{
+  "schema_version": "1.0", "artifact_version": "RESEARCH_TEST_ONLY_2026",
+  "project_id": "viguard",
+  "release": { "permission": "public_aggregate", "reviewed_by": "TEST ONLY fixture, no real approval", "reviewed_at": "2026-11-30" },
+  "summary": "TEST ONLY: aggregate research fixture. No real dataset, model or experiment.",
+  "protocol": "TEST ONLY protocol; never use for research claims.", "source_ids": ["test-source"],
+  "citations": [{ "id": "test-source", "title": "TEST ONLY fictional source, not a paper citation", "url": "https://research-fixture.example/test-only", "locator": "TEST ONLY synthetic table" }],
+  "sections": [
+    { "key": "methodology", "origin": "group", "title": "TEST ONLY methodology", "paragraphs": ["TEST ONLY: deterministic browser fixture, not a trained pipeline."], "source_ids": ["test-source"] },
+    { "key": "reproducibility", "origin": "group", "title": "TEST ONLY reproducibility", "paragraphs": ["TEST ONLY: no training or model artifact."], "source_ids": ["test-source"], "configuration": [{ "name": "Seed — TEST ONLY", "value": "7" }] }
+  ],
+  "datasets": [{ "id": "test-data", "name": "TEST ONLY synthetic aggregate", "version": "test-v1", "origin": "group", "availability": "restricted", "description": "TEST ONLY: no SMS records exist.", "source_ids": ["test-source"], "size": 12, "annotation": "TEST ONLY annotation", "quality": "TEST ONLY quality note", "duplicates": 0 }],
+  "models": [
+    { "id": "test-model-a", "name": "TEST ONLY model A", "version": "test-a", "origin": "group", "description": "TEST ONLY model metadata", "labels": ["Safe", "Advertisement", "Scam"], "source_ids": ["test-source"] },
+    { "id": "test-model-b", "name": "TEST ONLY model B", "version": "test-b", "origin": "group", "description": "TEST ONLY second model", "labels": ["Safe", "Advertisement", "Scam"], "source_ids": ["test-source"] }
+  ],
+  "distributions": [{ "id": "test-class", "title": "TEST ONLY class distribution", "kind": "class", "dataset_id": "test-data", "population": "TEST ONLY labeled subset", "sample_size": 12, "source_ids": ["test-source"], "bins": [{ "label": "Safe", "count": 3 }, { "label": "Advertisement", "count": 5 }, { "label": "Scam", "count": 4 }] }],
+  "evaluations": [{ "id": "test-eval", "title": "TEST ONLY group evaluation", "origin": "group", "dataset_id": "test-data", "split": "TEST ONLY holdout", "protocol": "TEST ONLY fixed split; no real experiment.", "sample_size": 12, "source_ids": ["test-source"],
+    "metrics": [
+      { "id": "accuracy", "name": "Accuracy", "definition": "Correct predictions divided by evaluated samples — TEST ONLY", "unit": "fraction", "averaging": "not_applicable" },
+      { "id": "f1-macro", "name": "F1", "definition": "Unweighted mean of class F1 — TEST ONLY", "unit": "fraction", "averaging": "macro" }
+    ],
+    "results": [
+      { "model_id": "test-model-a", "scores": [{ "metric_id": "accuracy", "value": 0.75 }, { "metric_id": "f1-macro", "value": 0.73 }], "confusion_matrix": { "orientation": "rows_actual_columns_predicted", "labels": ["Scam", "Safe", "Advertisement"], "counts": [[3, 0, 1], [1, 2, 0], [0, 1, 4]] } },
+      { "model_id": "test-model-b", "scores": [{ "metric_id": "accuracy", "value": 0.5 }, { "metric_id": "f1-macro", "value": 0.48 }] }
+    ]
+  }],
+  "error_analysis": [{ "evaluation_id": "test-eval", "model_id": "test-model-a", "category": "TEST ONLY aggregate error", "summary": "TEST ONLY summary; no raw SMS or invented live failure.", "count": 3, "source_ids": ["test-source"] }]
+}

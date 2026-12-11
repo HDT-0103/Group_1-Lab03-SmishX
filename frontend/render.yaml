@@ -1,0 +1,38 @@
+services:
+  - type: web
+    name: viguard-intelligence
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: main
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/v1/health
+    autoDeployTrigger: "off"
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: FRONTEND_DIST_PATH
+        value: /app/frontend
+      - key: ALLOWED_ORIGINS
+        value: ""
+      # Reviewed aggregate research export baked into the image (Lab03 only).
+      - key: RESEARCH_ARTIFACT_PATH
+        value: /app/research_release
+      # SmishX is not-ready until a backend is connected; no recorded runs ship in the image.
+      # Live backend: leave unset until a stable HTTPS endpoint following the worker contract exists;
+      # then set BOTH in the Render dashboard (the token is a secret, never in Git).
+      # - key: SMISHX_WORKER_URL
+      #   sync: false
+      # - key: SMISHX_WORKER_TOKEN
+      #   sync: false
+      # Async SmishX backend (P7.A, takes precedence over the worker above). All three are secrets or
+      # deployment-specific: set them in the dashboard, never in Git. See docs/DEPLOYMENT.md.
+      # - key: SMISHX_BACKEND_URL
+      #   sync: false
+      # - key: SMISHX_BACKEND_TOKEN
+      #   sync: false
+      # - key: SMISHX_CLIENT_ID_SALT
+      #   sync: false
+      # - key: TRUSTED_PROXY_HOPS
+      #   value: "0"

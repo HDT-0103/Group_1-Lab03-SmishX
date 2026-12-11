@@ -1,0 +1,13 @@
+{
+  "notice": "TEST ONLY: invented messages and verdicts for arithmetic checks. Not research data.",
+  "rows": [
+    { "label": "legitimate", "if_URL": "0", "category": "False", "brief_reason": "TEST ONLY", "SMS": "TEST ONLY message 0", "seconds": 1.0 },
+    { "label": "legitimate", "if_URL": "0", "category": false, "brief_reason": "TEST ONLY", "SMS": "TEST ONLY message 1", "seconds": 2.0 },
+    { "label": "legitimate", "if_URL": "1", "category": true, "brief_reason": "The link returns a 404 page.", "SMS": "TEST ONLY message 2", "seconds": 3.0 },
+    { "label": "legitimate", "if_URL": "0", "category": "True", "brief_reason": "Vague message without context.", "SMS": "TEST ONLY message 3", "seconds": 4.0 },
+    { "label": "smishing", "if_URL": "1", "category": true, "brief_reason": "TEST ONLY", "SMS": "TEST ONLY message 4", "seconds": 5.0 },
+    { "label": "smishing", "if_URL": "1", "category": "False", "brief_reason": "An official app store page.", "SMS": "TEST ONLY message 5", "seconds": 6.0 },
+    { "label": "spam", "if_URL": "1", "category": true, "brief_reason": "TEST ONLY", "SMS": "TEST ONLY message 6", "seconds": 7.0 },
+    { "label": "spam", "if_URL": "0", "category": " true ", "brief_reason": "TEST ONLY", "SMS": "TEST ONLY message 7", "seconds": 8.0 }
+  ]
+}

@@ -1,0 +1,786 @@
+{
+  "schema_version": "1.0",
+  "artifact_version": "lab03-benchmark-1",
+  "project_id": "lab03",
+  "release": {
+    "permission": "public_aggregate",
+    "reviewed_by": "Nguyen Truong Son",
+    "reviewed_at": "2026-12-08"
+  },
+  "summary": "The team ran the SmishX pipeline on the paper's 1,200 SMS with two open models and pre-collected web evidence. These are not GPT-4o results and are not directly comparable with the paper.",
+  "protocol": "Binary legitimate / malicious (smishing + spam) classification. Paper and group results differ in model, time and evidence collection.",
+  "source_ids": [
+    "paper",
+    "code",
+    "dataset",
+    "runs"
+  ],
+  "citations": [
+    {
+      "id": "paper",
+      "title": "Wang et al. Can You Walk Me Through It? Explainable SMS Phishing Detection using LLM-based Agents. SOUPS 2025.",
+      "url": "https://www.usenix.org/system/files/soups2025-wang.pdf",
+      "locator": "§3, §4.1–4.2, Tables 1–2; Appendix A, Table 9; pp. 37–56"
+    },
+    {
+      "id": "code",
+      "title": "SmishX-Code, branch Tri_Test_Models",
+      "url": "https://github.com/HDT-0103/SmishX-Code/tree/04ba7b50db52abef6c3aab4e7abfb3b9a55b01da",
+      "locator": "commit 04ba7b50db52abef6c3aab4e7abfb3b9a55b01da: main.py, experiments/, kaggle/, scripts/"
+    },
+    {
+      "id": "dataset",
+      "title": "The 1,200-SMS set released with the paper",
+      "url": "https://github.com/HDT-0103/SmishX-Code/blob/04ba7b50db52abef6c3aab4e7abfb3b9a55b01da/data/dataset.csv",
+      "locator": "data/dataset.csv"
+    },
+    {
+      "id": "runs",
+      "title": "Per-message results of the two runs (not public: they contain SMS)",
+      "url": "https://github.com/HDT-0103/SmishX-Code/blob/04ba7b50db52abef6c3aab4e7abfb3b9a55b01da/experiments/evaluate.py",
+      "locator": "Scoring: experiments/evaluate.py; input files identified by SHA-256"
+    }
+  ],
+  "sections": [
+    {
+      "key": "methodology",
+      "origin": "paper",
+      "title": "How the paper measured",
+      "paragraphs": [
+        "The paper classifies in two classes: legitimate and malicious (phishing + spam). Per-type accuracy is the share of messages of that type classified correctly. The paper reports no precision or F1 and does not say how failed samples were handled.",
+        "Web evidence was collected at run time, and messages with a URL were selected while the URL was still live.",
+        "Appendix A of the paper also reports 87.4% accuracy with Qwen2.5-VL 72B and 96.2% with DeepSeek-v3; those are not the two models the team ran."
+      ],
+      "source_ids": [
+        "paper"
+      ],
+      "configuration": []
+    },
+    {
+      "key": "reproduction",
+      "origin": "group",
+      "title": "Configuration of the team's run",
+      "paragraphs": [
+        "Web evidence (redirects, page content, WHOIS, screenshots) was collected once on a local machine; no URL was accessed while the models ran. Prompts are unchanged.",
+        "The configuration below is read from the code at the stated commit and has not been checked against the run logs."
+      ],
+      "source_ids": [
+        "code",
+        "runs"
+      ],
+      "configuration": [
+        {
+          "name": "Model serving",
+          "value": "Ollama 4-bit on Kaggle, 2 × T4"
+        },
+        {
+          "name": "Context length",
+          "value": "8192 (kaggle/make_offline_notebook.py)"
+        },
+        {
+          "name": "Parallelism",
+          "value": "3 workers per GPU"
+        },
+        {
+          "name": "Temperature / seed",
+          "value": "Not set by the code (Ollama default)"
+        },
+        {
+          "name": "Retries",
+          "value": "Up to 3 times on invalid JSON; JSON mode off on the last try"
+        },
+        {
+          "name": "Screenshots",
+          "value": "Scaled to fit 2048×2048, short side at most 768"
+        },
+        {
+          "name": "Brand search",
+          "value": "Off"
+        },
+        {
+          "name": "Run date",
+          "value": "Not provided"
+        },
+        {
+          "name": "Evidence collection date",
+          "value": "Not provided (2026)"
+        },
+        {
+          "name": "Metrics command",
+          "value": "backend/scripts/lab03_metrics.py"
+        },
+        {
+          "name": "SHA-256 of gemma3:12b results",
+          "value": "9973163886c9ea72de7ef0acdf5f86fa248a4b2f064d52806b7b101295b7fd97"
+        },
+        {
+          "name": "SHA-256 of qwen3-vl:8b-instruct results",
+          "value": "3fbb8ee32d8fe4a51e14f7e44656930aaa42dd2ba4bc4a31d7b785bcbb3740c5"
+        }
+      ]
+    },
+    {
+      "key": "limitations",
+      "origin": "group",
+      "title": "Limits when reading the figures",
+      "paragraphs": [
+        "A different model (Gemma 3 12B and Qwen3-VL 8B instead of GPT-4o), different evidence (pre-collected in 2026, brand search off) and added retries: not directly comparable with the paper.",
+        "Unverified hypothesis: many links in the dataset had stopped working by the time the team collected them, which changes the evidence the model received.",
+        "The pipeline only returns True/False, so there are no three-class (legitimate / spam / smishing) figures: not available.",
+        "Each model ran once; there are no confidence intervals. Fallback verdicts (detection_failed) are still scored — qwen3-vl:8b-instruct: 1.",
+        "These figures are not from the SmishX demo on the Scanner page (the demo uses a Gemini model on synthetic messages)."
+      ],
+      "source_ids": [
+        "code",
+        "runs"
+      ],
+      "configuration": []
+    }
+  ],
+  "datasets": [
+    {
+      "id": "smishx-1200",
+      "name": "SmishX SMS (the paper's set)",
+      "version": "04ba7b5",
+      "origin": "paper",
+      "availability": "available",
+      "description": "Real SMS compiled and relabelled by the paper's authors.",
+      "source_ids": [
+        "paper",
+        "dataset"
+      ],
+      "size": 1200,
+      "annotation": "Two annotators labelled independently, then agreed (paper §4.1).",
+      "quality": "13 verbatim duplicate rows (same label), kept for scoring. The if_URL column marks 628 messages; the paper states 636.",
+      "duplicates": 13
+    }
+  ],
+  "models": [
+    {
+      "id": "gemma3-12b",
+      "name": "Gemma 3 12B",
+      "version": "gemma3-12b",
+      "origin": "group",
+      "description": "Ollama tag gemma3:12b (4-bit), replacing GPT-4o in every LLM step.",
+      "labels": [
+        "Legitimate",
+        "Malicious"
+      ],
+      "source_ids": [
+        "code",
+        "runs"
+      ]
+    },
+    {
+      "id": "qwen3-vl-8b",
+      "name": "Qwen3-VL 8B Instruct",
+      "version": "qwen3-vl-8b-instruct",
+      "origin": "group",
+      "description": "Ollama tag qwen3-vl:8b-instruct (4-bit), replacing GPT-4o in every LLM step.",
+      "labels": [
+        "Legitimate",
+        "Malicious"
+      ],
+      "source_ids": [
+        "code",
+        "runs"
+      ]
+    },
+    {
+      "id": "gpt-4o",
+      "name": "GPT-4o",
+      "version": "gpt-4o-2024-08-06",
+      "origin": "paper",
+      "description": "The model SmishX uses in the paper.",
+      "labels": [
+        "Legitimate",
+        "Malicious"
+      ],
+      "source_ids": [
+        "paper"
+      ]
+    }
+  ],
+  "distributions": [
+    {
+      "id": "labels",
+      "title": "Original label distribution",
+      "kind": "class",
+      "dataset_id": "smishx-1200",
+      "population": "Whole set",
+      "sample_size": 1200,
+      "source_ids": [
+        "dataset"
+      ],
+      "bins": [
+        {
+          "label": "legitimate",
+          "count": 622
+        },
+        {
+          "label": "smishing",
+          "count": 259
+        },
+        {
+          "label": "spam",
+          "count": 319
+        }
+      ]
+    }
+  ],
+  "evaluations": [
+    {
+      "id": "paper-gpt4o",
+      "title": "SmishX with GPT-4o (figures published in the paper)",
+      "origin": "paper",
+      "dataset_id": "smishx-1200",
+      "split": "Whole set, no train/test split",
+      "protocol": "Paper §4.2, Tables 1 and 2.",
+      "evidence": "Live at run time; URLs still working when sampled",
+      "sample_size": 1200,
+      "source_ids": [
+        "paper"
+      ],
+      "metrics": [
+        {
+          "id": "accuracy",
+          "name": "Accuracy",
+          "definition": "Share of all messages correctly classified as legitimate or malicious.",
+          "unit": "percent",
+          "averaging": "not_applicable",
+          "class_label": null
+        },
+        {
+          "id": "recall-malicious",
+          "name": "Recall — malicious",
+          "definition": "Share of smishing + spam messages flagged (paper: Malicious).",
+          "unit": "percent",
+          "averaging": "per_class",
+          "class_label": "Malicious"
+        },
+        {
+          "id": "recall-legit",
+          "name": "Correct on legitimate messages",
+          "definition": "Share of legitimate messages not flagged (legitimate-class recall).",
+          "unit": "percent",
+          "averaging": "per_class",
+          "class_label": "Legitimate"
+        },
+        {
+          "id": "recall-smishing",
+          "name": "Correct on smishing messages",
+          "definition": "Share of originally smishing (paper: phishing) messages flagged as malicious.",
+          "unit": "percent",
+          "averaging": "not_applicable",
+          "class_label": null
+        },
+        {
+          "id": "recall-spam",
+          "name": "Correct on spam messages",
+          "definition": "Share of originally spam messages flagged as malicious.",
+          "unit": "percent",
+          "averaging": "not_applicable",
+          "class_label": null
+        }
+      ],
+      "results": [
+        {
+          "model_id": "gpt-4o",
+          "scores": [
+            {
+              "metric_id": "accuracy",
+              "value": 98.8
+            },
+            {
+              "metric_id": "recall-malicious",
+              "value": 99.5
+            },
+            {
+              "metric_id": "recall-legit",
+              "value": 98.2
+            },
+            {
+              "metric_id": "recall-smishing",
+              "value": 100.0
+            },
+            {
+              "metric_id": "recall-spam",
+              "value": 99.1
+            }
+          ],
+          "confusion_matrix": null
+        }
+      ]
+    },
+    {
+      "id": "group-benchmark",
+      "title": "Team reproduction with open models",
+      "origin": "group",
+      "dataset_id": "smishx-1200",
+      "split": "Whole set, no train/test split",
+      "protocol": "Scored as in experiments/evaluate.py: the positive class is smishing + spam; category is normalised from bool or string; unreadable samples are not scored and are counted separately.",
+      "evidence": "Pre-collected (cached) in 2026; brand search off",
+      "sample_size": 1200,
+      "source_ids": [
+        "code",
+        "runs",
+        "dataset"
+      ],
+      "metrics": [
+        {
+          "id": "accuracy",
+          "name": "Accuracy",
+          "definition": "Share of all messages correctly classified as legitimate or malicious.",
+          "unit": "percent",
+          "averaging": "not_applicable",
+          "class_label": null
+        },
+        {
+          "id": "precision-malicious",
+          "name": "Precision — malicious",
+          "definition": "Share of flagged messages that are really malicious.",
+          "unit": "percent",
+          "averaging": "per_class",
+          "class_label": "Malicious"
+        },
+        {
+          "id": "recall-malicious",
+          "name": "Recall — malicious",
+          "definition": "Share of smishing + spam messages flagged (paper: Malicious).",
+          "unit": "percent",
+          "averaging": "per_class",
+          "class_label": "Malicious"
+        },
+        {
+          "id": "f1-malicious",
+          "name": "F1 — malicious",
+          "definition": "Harmonic mean of P and R.",
+          "unit": "percent",
+          "averaging": "per_class",
+          "class_label": "Malicious"
+        },
+        {
+          "id": "precision-legit",
+          "name": "Precision — legitimate",
+          "definition": "Share of passed messages that are really legitimate.",
+          "unit": "percent",
+          "averaging": "per_class",
+          "class_label": "Legitimate"
+        },
+        {
+          "id": "recall-legit",
+          "name": "Correct on legitimate messages",
+          "definition": "Share of legitimate messages not flagged (legitimate-class recall).",
+          "unit": "percent",
+          "averaging": "per_class",
+          "class_label": "Legitimate"
+        },
+        {
+          "id": "f1-legit",
+          "name": "F1 — legitimate",
+          "definition": "Harmonic mean of P and R.",
+          "unit": "percent",
+          "averaging": "per_class",
+          "class_label": "Legitimate"
+        },
+        {
+          "id": "fpr",
+          "name": "False positives",
+          "definition": "Share of legitimate messages wrongly flagged (FPR).",
+          "unit": "percent",
+          "averaging": "not_applicable",
+          "class_label": null
+        },
+        {
+          "id": "recall-smishing",
+          "name": "Correct on smishing messages",
+          "definition": "Share of originally smishing (paper: phishing) messages flagged as malicious.",
+          "unit": "percent",
+          "averaging": "not_applicable",
+          "class_label": null
+        },
+        {
+          "id": "recall-spam",
+          "name": "Correct on spam messages",
+          "definition": "Share of originally spam messages flagged as malicious.",
+          "unit": "percent",
+          "averaging": "not_applicable",
+          "class_label": null
+        },
+        {
+          "id": "scored",
+          "name": "Scored samples",
+          "definition": "category readable as True/False.",
+          "unit": "count",
+          "averaging": "not_applicable",
+          "class_label": null
+        },
+        {
+          "id": "unparsed",
+          "name": "Unreadable samples",
+          "definition": "Not scored, counted separately.",
+          "unit": "count",
+          "averaging": "not_applicable",
+          "class_label": null
+        },
+        {
+          "id": "errors",
+          "name": "Run errors",
+          "definition": "The error field is not empty.",
+          "unit": "count",
+          "averaging": "not_applicable",
+          "class_label": null
+        },
+        {
+          "id": "fallbacks",
+          "name": "detection_failed",
+          "definition": "The pipeline returned a fallback verdict; still scored, as in evaluate.py.",
+          "unit": "count",
+          "averaging": "not_applicable",
+          "class_label": null
+        },
+        {
+          "id": "mean-time",
+          "name": "Mean time per message",
+          "definition": "Measured with parallel workers; not the latency of a single request.",
+          "unit": "ms",
+          "averaging": "not_applicable",
+          "class_label": null
+        }
+      ],
+      "results": [
+        {
+          "model_id": "gemma3-12b",
+          "scores": [
+            {
+              "metric_id": "accuracy",
+              "value": 83.75
+            },
+            {
+              "metric_id": "precision-malicious",
+              "value": 75.4993
+            },
+            {
+              "metric_id": "recall-malicious",
+              "value": 98.0969
+            },
+            {
+              "metric_id": "f1-malicious",
+              "value": 85.3273
+            },
+            {
+              "metric_id": "precision-legit",
+              "value": 97.5501
+            },
+            {
+              "metric_id": "recall-legit",
+              "value": 70.418
+            },
+            {
+              "metric_id": "f1-legit",
+              "value": 81.7927
+            },
+            {
+              "metric_id": "fpr",
+              "value": 29.582
+            },
+            {
+              "metric_id": "recall-smishing",
+              "value": 99.2278
+            },
+            {
+              "metric_id": "recall-spam",
+              "value": 97.1787
+            },
+            {
+              "metric_id": "scored",
+              "value": 1200.0
+            },
+            {
+              "metric_id": "unparsed",
+              "value": 0.0
+            },
+            {
+              "metric_id": "errors",
+              "value": 0.0
+            },
+            {
+              "metric_id": "fallbacks",
+              "value": 0.0
+            },
+            {
+              "metric_id": "mean-time",
+              "value": 52544.0
+            }
+          ],
+          "confusion_matrix": {
+            "orientation": "rows_actual_columns_predicted",
+            "labels": [
+              "Legitimate",
+              "Malicious"
+            ],
+            "counts": [
+              [
+                438,
+                184
+              ],
+              [
+                11,
+                567
+              ]
+            ]
+          }
+        },
+        {
+          "model_id": "qwen3-vl-8b",
+          "scores": [
+            {
+              "metric_id": "accuracy",
+              "value": 90.75
+            },
+            {
+              "metric_id": "precision-malicious",
+              "value": 89.3761
+            },
+            {
+              "metric_id": "recall-malicious",
+              "value": 91.6955
+            },
+            {
+              "metric_id": "f1-malicious",
+              "value": 90.5209
+            },
+            {
+              "metric_id": "precision-legit",
+              "value": 92.0923
+            },
+            {
+              "metric_id": "recall-legit",
+              "value": 89.8714
+            },
+            {
+              "metric_id": "f1-legit",
+              "value": 90.9683
+            },
+            {
+              "metric_id": "fpr",
+              "value": 10.1286
+            },
+            {
+              "metric_id": "recall-smishing",
+              "value": 91.5058
+            },
+            {
+              "metric_id": "recall-spam",
+              "value": 91.8495
+            },
+            {
+              "metric_id": "scored",
+              "value": 1200.0
+            },
+            {
+              "metric_id": "unparsed",
+              "value": 0.0
+            },
+            {
+              "metric_id": "errors",
+              "value": 0.0
+            },
+            {
+              "metric_id": "fallbacks",
+              "value": 1.0
+            },
+            {
+              "metric_id": "mean-time",
+              "value": 64867.5833
+            }
+          ],
+          "confusion_matrix": {
+            "orientation": "rows_actual_columns_predicted",
+            "labels": [
+              "Legitimate",
+              "Malicious"
+            ],
+            "counts": [
+              [
+                559,
+                63
+              ],
+              [
+                48,
+                530
+              ]
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "error_analysis": [
+    {
+      "evaluation_id": "group-benchmark",
+      "model_id": "gemma3-12b",
+      "category": "False alarm — no URL, stated reason: missing context / unclear",
+      "summary": "Grouped by keywords in the model's stated reason; the cause is not verified. Examples: idx 364 (a short reply in a conversation); idx 506 (an unfinished sentence).",
+      "count": 99,
+      "source_ids": [
+        "runs",
+        "code"
+      ]
+    },
+    {
+      "evaluation_id": "group-benchmark",
+      "model_id": "gemma3-12b",
+      "category": "False alarm — no URL, stated reason: sexual, offensive or illegal",
+      "summary": "Grouped by keywords in the model's stated reason; the cause is not verified. Examples: idx 265 (a sexual joke between acquaintances).",
+      "count": 25,
+      "source_ids": [
+        "runs",
+        "code"
+      ]
+    },
+    {
+      "evaluation_id": "group-benchmark",
+      "model_id": "gemma3-12b",
+      "category": "False alarm — no URL, other reason",
+      "summary": "Grouped by keywords in the model's stated reason; the cause is not verified. Examples: idx 474 (asking an acquaintance for an email address).",
+      "count": 30,
+      "source_ids": [
+        "runs",
+        "code"
+      ]
+    },
+    {
+      "evaluation_id": "group-benchmark",
+      "model_id": "gemma3-12b",
+      "category": "False alarm — has URL, stated reason: broken link / not accessible",
+      "summary": "Grouped by keywords in the model's stated reason; the cause is not verified. Examples: idx 705 (order confirmation, the link returns error 502).",
+      "count": 20,
+      "source_ids": [
+        "runs",
+        "code"
+      ]
+    },
+    {
+      "evaluation_id": "group-benchmark",
+      "model_id": "gemma3-12b",
+      "category": "False alarm — has URL, other reason (domain, redirect, form…)",
+      "summary": "Grouped by keywords in the model's stated reason; the cause is not verified. Examples: idx 1 (the link redirects to an Amazon sign-in page).",
+      "count": 10,
+      "source_ids": [
+        "runs",
+        "code"
+      ]
+    },
+    {
+      "evaluation_id": "group-benchmark",
+      "model_id": "gemma3-12b",
+      "category": "Missed — stated reason: broken link / not accessible",
+      "summary": "Grouped by keywords in the model's stated reason; the cause is not verified. Examples: idx 889 (survey invitation, the survey is closed).",
+      "count": 1,
+      "source_ids": [
+        "runs",
+        "code"
+      ]
+    },
+    {
+      "evaluation_id": "group-benchmark",
+      "model_id": "gemma3-12b",
+      "category": "Missed — stated reason: the landing page or service looks legitimate",
+      "summary": "Grouped by keywords in the model's stated reason; the cause is not verified. Examples: idx 1015 (app promotion with a Google Play link); idx 1121 (high-income job offer through a WhatsApp link).",
+      "count": 10,
+      "source_ids": [
+        "runs",
+        "code"
+      ]
+    },
+    {
+      "evaluation_id": "group-benchmark",
+      "model_id": "qwen3-vl-8b",
+      "category": "False alarm — no URL, stated reason: missing context / unclear",
+      "summary": "Grouped by keywords in the model's stated reason; the cause is not verified. Examples: idx 506 (an unfinished sentence).",
+      "count": 27,
+      "source_ids": [
+        "runs",
+        "code"
+      ]
+    },
+    {
+      "evaluation_id": "group-benchmark",
+      "model_id": "qwen3-vl-8b",
+      "category": "False alarm — no URL, stated reason: sexual, offensive or illegal",
+      "summary": "Grouped by keywords in the model's stated reason; the cause is not verified. Examples: idx 285 (swearing in a private conversation).",
+      "count": 10,
+      "source_ids": [
+        "runs",
+        "code"
+      ]
+    },
+    {
+      "evaluation_id": "group-benchmark",
+      "model_id": "qwen3-vl-8b",
+      "category": "False alarm — no URL, other reason",
+      "summary": "Grouped by keywords in the model's stated reason; the cause is not verified. Examples: idx 43 (an AWS verification code).",
+      "count": 10,
+      "source_ids": [
+        "runs",
+        "code"
+      ]
+    },
+    {
+      "evaluation_id": "group-benchmark",
+      "model_id": "qwen3-vl-8b",
+      "category": "False alarm — has URL, stated reason: broken link / not accessible",
+      "summary": "Grouped by keywords in the model's stated reason; the cause is not verified. Examples: idx 938 (order confirmation, the link returns error 502).",
+      "count": 12,
+      "source_ids": [
+        "runs",
+        "code"
+      ]
+    },
+    {
+      "evaluation_id": "group-benchmark",
+      "model_id": "qwen3-vl-8b",
+      "category": "False alarm — has URL, other reason (domain, redirect, form…)",
+      "summary": "Grouped by keywords in the model's stated reason; the cause is not verified. Examples: idx 159 (a WhatsApp code with a verification link).",
+      "count": 4,
+      "source_ids": [
+        "runs",
+        "code"
+      ]
+    },
+    {
+      "evaluation_id": "group-benchmark",
+      "model_id": "qwen3-vl-8b",
+      "category": "Missed — stated reason: broken link / not accessible",
+      "summary": "Grouped by keywords in the model's stated reason; the cause is not verified. Examples: idx 754 (parcel notice impersonating the postal service, the link returns 404); idx 1116 (a message with only a shortened link that has been blocked).",
+      "count": 27,
+      "source_ids": [
+        "runs",
+        "code"
+      ]
+    },
+    {
+      "evaluation_id": "group-benchmark",
+      "model_id": "qwen3-vl-8b",
+      "category": "Missed — stated reason: the landing page or service looks legitimate",
+      "summary": "Grouped by keywords in the model's stated reason; the cause is not verified. Examples: idx 1017 (invitation to a Bitcoin group on WhatsApp).",
+      "count": 19,
+      "source_ids": [
+        "runs",
+        "code"
+      ]
+    },
+    {
+      "evaluation_id": "group-benchmark",
+      "model_id": "qwen3-vl-8b",
+      "category": "Missed — other reason",
+      "summary": "Grouped by keywords in the model's stated reason; the cause is not verified.",
+      "count": 2,
+      "source_ids": [
+        "runs",
+        "code"
+      ]
+    }
+  ]
+}
