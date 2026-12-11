@@ -111,13 +111,14 @@ Mở [http://127.0.0.1:5173/](http://127.0.0.1:5173/): trang [Scanner](http://12
 
 ## 5. Chạy model local (Ollama)
 
-Ngoài các model gọi qua API, web cho chọn 3 model chạy ngay trên máy chạy SmishX backend, thông qua [Ollama](https://ollama.com). Backend gọi Ollama bằng API tương thích OpenAI (`/v1/chat/completions`), nên không cần key. Danh sách model nằm trong [backend/worker/models.yaml](backend/worker/models.yaml):
+Ngoài các model gọi qua API, web cho chọn 4 model chạy ngay trên máy chạy SmishX backend, thông qua [Ollama](https://ollama.com). Backend gọi Ollama bằng API tương thích OpenAI (`/v1/chat/completions`), nên không cần key. Danh sách model nằm trong [backend/worker/models.yaml](backend/worker/models.yaml):
 
 | Model trên web (`model_id`) | Tag Ollama               | Dung lượng tải | RAM nên có    | Đọc ảnh | Kết quả benchmark (1.200 SMS) |
 | ------------------------------ | ------------------------ | ----------------- | --------------- | ---------- | ------------------------------- |
 | Qwen3.5 4B (`qwen3.5-4b`)    | `qwen3.5:4b`           | ~3,3 GB           | 8 GB            | có        | chưa đo                       |
 | Qwen3-VL 8B (`qwen3-vl-8b`)  | `qwen3-vl:8b-instruct` | ~6 GB             | 16 GB           | có        | accuracy 90,75%, F1 0,905       |
 | Gemma 3 12B (`gemma3-12b`)   | `gemma3:12b`           | ~8 GB             | 16 GB trở lên | có        | accuracy 83,75%                 |
+| Gemma 3 4B (`gemma3-4b`)     | `gemma3:4b`            | ~3,4 GB           | 8 GB            | có        | chưa đo                       |
 
 Số benchmark được đo bằng Ollama với context 8192 trên Kaggle (2×T4), xem [backend/experiments/benchmark_summary.json](backend/experiments/benchmark_summary.json). Qwen3.5 4B chạy với `reasoning_effort: none` (tắt chế độ "thinking"), vì khi bật thì một bước có thể mất hơn 8 phút trên CPU.
 
@@ -126,7 +127,7 @@ Số benchmark được đo bằng Ollama với context 8192 trên Kaggle (2×T4
 1. Cài Ollama từ [ollama.com/download](https://ollama.com/download):
    - macOS và Windows: cài app rồi mở app.
    - Linux: chạy `curl -fsSL https://ollama.com/install.sh | sh`.
-2. Tải model muốn dùng. Chỉ cần model định bật; Qwen3.5 4B là lựa chọn hợp lý cho laptop.
+2. Tải model muốn dùng. Chỉ cần model định bật; Qwen3.5 4B hoặc Gemma 3 4B là lựa chọn hợp lý cho laptop.
 
 ```bash
 ollama pull qwen3.5:4b
@@ -138,6 +139,10 @@ ollama pull qwen3-vl:8b-instruct
 
 ```bash
 ollama pull gemma3:12b
+```
+
+```bash
+ollama pull gemma3:4b
 ```
 
 3. Đặt context length là **8192**, giống lúc benchmark. Prompt của SmishX dài, context nhỏ hơn sẽ làm model bỏ sót bằng chứng.
@@ -163,7 +168,7 @@ Backend đọc 2 biến môi trường:
 | Biến                   | Ý nghĩa                     | Giá trị                                                                                                                                                                                                                                                                  |
 | ----------------------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `OLLAMA_BASE_URL`     | Địa chỉ của Ollama        | Chạy bằng Python: `http://127.0.0.1:11434/v1`. Chạy bằng Docker: `http://host.docker.internal:11434/v1` (đã đặt sẵn). Mặc định trong `models.yaml` là `http://ollama:11434/v1`, chỉ đúng khi Ollama là một service trong docker compose của VM. |
-| `LOCAL_MODELS_HOSTED` | Model local nào được bật | Danh sách `model_id` cách nhau bằng dấu phẩy, vd. `qwen3.5-4b` hoặc `qwen3.5-4b,qwen3-vl-8b`. `none` để tắt hết. Bỏ trống = bật cả 3.                                                                                                                |
+| `LOCAL_MODELS_HOSTED` | Model local nào được bật | Danh sách `model_id` cách nhau bằng dấu phẩy, vd. `qwen3.5-4b` hoặc `qwen3.5-4b,qwen3-vl-8b`. `none` để tắt hết. Bỏ trống = bật cả 4.                                                                                                                |
 
 Có thể ghi 2 biến này vào `backend/worker/.env` cho khỏi gõ lại.
 
@@ -204,10 +209,11 @@ Model local nào có `"status": "available"` là dùng được. Trên trang Sca
 | Model                    | Tin không có link | Tin có link            |
 | ------------------------ | ------------------- | ----------------------- |
 | Qwen3.5 4B               | ~80–130 giây      | ~150–350 giây         |
+| Gemma 3 4B               | ~215–290 giây (đo 2026-12-11) | chưa đo        |
 | Qwen3-VL 8B, Gemma 3 12B | vài phút          | có thể trên 10 phút |
 
 - Mỗi lần chỉ chạy **1 phân tích** với model local (`LOCAL_WORKERS=1`). Các yêu cầu khác xếp hàng, web hiện số thứ tự.
-- Giới hạn thời gian mỗi phân tích: 15 phút (Qwen3.5 4B), 20 phút (Qwen3-VL 8B), 25 phút (Gemma 3 12B). Máy có GPU (Apple Silicon, NVIDIA) sẽ nhanh hơn nhiều.
+- Giới hạn thời gian mỗi phân tích: 15 phút (Qwen3.5 4B, Gemma 3 4B), 20 phút (Qwen3-VL 8B), 25 phút (Gemma 3 12B). Máy có GPU (Apple Silicon, NVIDIA) sẽ nhanh hơn nhiều.
 - Model local không tính vào hạn mức theo ngày của các model API.
 - Tin nhắn chỉ được xử lý trên máy bạn. Riêng nội dung trang web trong link vẫn được đọc và chụp qua Jina.
 
@@ -217,8 +223,46 @@ Model local nào có `"status": "available"` là dùng được. Trên trang Sca
 | ---------------------------------------------------- | --------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | Web ghi "Runs on a home computer, not available now" | Backend không gọi được Ollama, hoặc thiếu `OLLAMA_BASE_URL` khi chạy bằng Python   | Mở Ollama, kiểm tra `curl http://127.0.0.1:11434/api/version`, chạy lại backend với `OLLAMA_BASE_URL` |
 | Model vẫn unavailable dù Ollama chạy              | Chưa `ollama pull` đúng tag, hoặc `model_id` không có trong `LOCAL_MODELS_HOSTED` | `ollama list` phải có đúng tag ở bảng trên; kiểm tra lại biến                                      |
-| Phân tích báo lỗi timeout                        | Máy quá chậm, hoặc context quá lớn làm tràn RAM                                       | Dùng Qwen3.5 4B, đóng bớt ứng dụng, giữ context 8192                                                    |
+| Phân tích báo lỗi timeout                        | Máy quá chậm, hoặc context quá lớn làm tràn RAM                                       | Dùng Qwen3.5 4B hoặc Gemma 3 4B, đóng bớt ứng dụng, giữ context 8192                                                    |
 | Kết quả rỗng hoặc sai định dạng               | Context nhỏ hơn 8192                                                                        | Đặt lại context length (mục 5.1 bước 3) rồi khởi động lại Ollama                                    |
+
+### 5.6 Đổi model local hoặc thêm model Ollama khác
+
+**Đổi giữa các model có sẵn:** không cần sửa code.
+
+1. `ollama pull` tag của model mới (bảng đầu mục 5).
+2. Đổi `LOCAL_MODELS_HOSTED` sang `model_id` mới. Cách A: sửa trong lệnh chạy backend. Cách B: sửa trong `backend/deploy/local/.env`.
+3. Chạy lại backend (Cách B: `backend/deploy/local/smishx.sh down && backend/deploy/local/smishx.sh up`). Backend chỉ đọc biến lúc khởi động.
+
+**Thêm một model Ollama khác** (vd. `llama3.2-vision:11b`): thêm một mục vào [backend/worker/models.yaml](backend/worker/models.yaml), chép theo mục `gemma3-4b`:
+
+```yaml
+  - id: ten-model              # model_id, dùng trong LOCAL_MODELS_HOSTED và trên web
+    display_name: Ten Model (local)
+    provider: ollama
+    kind: local
+    base_url: http://ollama:11434/v1
+    base_url_env: OLLAMA_BASE_URL
+    model: tag:ollama          # đúng tag trong `ollama list`
+    api_key_env: null
+    vision: true               # false nếu model không đọc được ảnh (bỏ bước phân tích ảnh chụp trang)
+    json_mode: true            # false nếu model trả JSON lỗi
+    call_timeout_s: 600
+    deadline_s: 900
+    extra_body: {}             # model kiểu "thinking" (vd. họ Qwen3.5): {reasoning_effort: none}
+    enabled: true
+    benchmark: null            # chỉ ghi số đã tự đo trên đúng cấu hình này
+    data_notice: null
+```
+
+Web tự hiện model mới, không cần sửa frontend. Sau khi sửa, chạy lại test backend. Hai test sẽ báo lỗi vì chúng cố ý đếm số model:
+
+- `tests/test_registry_and_jina.py`: sửa số model local trong `test_shipped_registry_is_valid`.
+- File mẫu `docs/golden/models.json`: tạo lại bằng lệnh dưới.
+
+```bash
+cd backend && UPDATE_GOLDEN=1 .venv/bin/python -m pytest -q tests/test_views.py
+```
 
 ## 6. Kiểm thử
 

@@ -72,6 +72,22 @@
       "data_notice": "High false-positive rate in our tests (184 of 622 legitimate SMS flagged)."
     },
     {
+      "model_id": "gemma3-4b",
+      "display_name": "Gemma 3 4B (local)",
+      "provider": "ollama",
+      "kind": "local",
+      "capabilities": [
+        "vision",
+        "json_mode"
+      ],
+      "ready": true,
+      "status": "available",
+      "reason": null,
+      "quota": null,
+      "benchmark": null,
+      "data_notice": null
+    },
+    {
       "model_id": "gemini-3.5-flash",
       "display_name": "Gemini 3.5 Flash",
       "provider": "google-ai-studio",

@@ -105,6 +105,23 @@ models:
       source: experiments/benchmark_summary.json
     data_notice: "High false-positive rate in our tests (184 of 622 legitimate SMS flagged)."
 
+  - id: gemma3-4b
+    display_name: Gemma 3 4B (local)
+    provider: ollama
+    kind: local
+    base_url: http://ollama:11434/v1
+    base_url_env: OLLAMA_BASE_URL
+    model: gemma3:4b
+    api_key_env: null
+    vision: true
+    json_mode: true
+    call_timeout_s: 600   # one LLM call on a laptop CPU; same budget as Qwen3.5 4B
+    deadline_s: 900
+    extra_body: {}        # Gemma 3 has no "thinking" mode to turn off
+    enabled: true
+    benchmark: null       # not measured on the 1,200-SMS dataset
+    data_notice: null
+
   # ---------------------------------------------------------------- hosted APIs
   - id: gemini-3.5-flash
     display_name: Gemini 3.5 Flash

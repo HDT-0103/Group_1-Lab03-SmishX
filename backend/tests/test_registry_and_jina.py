@@ -52,10 +52,12 @@ def test_shipped_registry_is_valid(monkeypatch):
     assert reg.default_model in reg.models
     assert {"qwen3.5-4b", "qwen3-vl-8b", "gemma3-12b", "groq-gpt-oss-20b"} <= set(reg.models)
     assert reg.get("qwen3.5-4b").kind == "local" and reg.get("qwen3-vl-8b").kind == "local"
+    small = reg.get("gemma3-4b")                         # local, vision, no benchmark claimed
+    assert small.kind == "local" and small.model == "gemma3:4b" and small.vision and small.benchmark is None
     g = reg.get("gemma3-12b")                            # served exactly as benchmarked
     assert (g.kind, g.model, g.benchmark["same_setup_as_served"]) == ("local", "gemma3:12b", True)
     assert reg.get("groq-gpt-oss-20b").vision is False and reg.get("groq-gpt-oss-20b").json_mode is False
-    assert sum(m.kind == "local" for m in reg.enabled()) == 3
+    assert sum(m.kind == "local" for m in reg.enabled()) == 4
     # every benchmark shown on the web is for the setup that is actually served
     assert all(m.benchmark["same_setup_as_served"] for m in reg.enabled() if m.benchmark)
 
